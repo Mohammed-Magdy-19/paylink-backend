@@ -13,3 +13,5 @@ app/test-results.json
 # OS / Editor files
 .DS_Store
 Thumbs.db
+
+graphify-out

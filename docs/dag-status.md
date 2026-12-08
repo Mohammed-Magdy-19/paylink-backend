@@ -1,0 +1,53 @@
+# DAG Status
+
+Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps this file current.
+
+**Statuses:** TODO, DOING, REVIEW, MERGED, CUT.
+**READY** = status TODO and every dependency MERGED.
+**Flags:** ★ critical path, ◆ near-critical (architecture tasks that gate B4a).
+
+**Update rules:** set DOING when a branch starts (write the branch name), REVIEW when the PR opens, MERGED once it is merged to `main`. Update this file in the same PR as the task, and verify against `git log` at the start of each session.
+
+| ID | Flag | Task | Owner | Depends on | Effort (pd) | Level | Status | Branch / PR |
+|---|---|---|---|---|---|---|---|---|
+| X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | REVIEW | feat/X0-decisions-and-setup |
+| A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | TODO |  |
+| A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | TODO |  |
+| C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | TODO |  |
+| D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
+| AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | TODO | |
+| AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | TODO | |
+| A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
+| A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | TODO | |
+| B0 |  | Biller Catalog | Adham | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
+| B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
+| B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
+| C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | TODO |  |
+| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | TODO |  |
+| AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | TODO | |
+| A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | TODO | |
+| A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | TODO | |
+| B3 |  | Fraud chain | Adham | A3 | 1.5 | 3 | TODO | |
+| B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | TODO | |
+| C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | TODO |  |
+| D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | TODO | |
+| D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | TODO |  |
+| AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | TODO | |
+| B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | TODO | |
+| C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | TODO | |
+| C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | TODO |  |
+| C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | TODO |  |
+| C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | TODO | |
+| D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | TODO |  |
+| AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | TODO | |
+| A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
+| B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
+| C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | TODO |  |
+| D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | TODO |  |
+| D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | TODO | |
+| AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | TODO | |
+| D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | TODO |  |
+| AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | TODO |  |
+| D8 | ★ | Final assembly | All (Motaz leads) | D4, D5b, AR5, AR6, AR7 | 2.0 | 7 | TODO | |
+
+Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).

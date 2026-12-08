@@ -30,3 +30,15 @@ Applies to specs now, and to code in Phase 2.
 ## Modules
 - Six modules minimum plus Fraud Checks and Reconciliation: Accounts & Wallet, Biller Catalog, Payment Processing, Biller Integration, Fees & Commissions, Notifications.
 - A module talks to others only through its public interface. A new biller touches only Biller Integration plus configuration.
+
+## Money at the API boundary
+- Amounts are strings such as "350.50" in requests and responses, never JS numbers. Parse them with the money library from the string, never with `parseFloat` or `Number`.
+- Minimum, maximum, daily limit and velocity come from configuration and are checked in the domain (fraud chain). DTO decorators check shape only.
+
+## External calls and resilience
+- Never retry a biller payment submission blindly. Retry only inquiries, status queries and notifications. A payment is resubmitted only with the same biller reference.
+- An open circuit breaker refuses new payments before a payment is created. It adds no state transition; only the transitions in the state table are legal.
+- Never cache wallet balances or ledger data.
+- An Unknown payment is resolved by status queries and reconciliation, never compensated automatically.
+- Broker consumers and callbacks are idempotent (dedupe by event id). Events carry a version so a consumer ignores stale ones.
+- Only one instance runs the retry scheduler and the nightly reconciliation job (PostgreSQL advisory lock).

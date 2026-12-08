@@ -72,10 +72,19 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 
 ---
 
+## Phase 2 X0 Library Decisions
+
+- **ORM & Migrations:** TypeORM (`@nestjs/typeorm@^10`, `typeorm@^0.3`) — supports native `pessimistic_write` row locks for wallet concurrency (`A5`) and built-in migrations (`A2`).
+- **Money Library:** `decimal.js@^10.4` (wrapped in a `Money` value object in `A1`) — parses decimal EGP strings directly and supports explicit half-up rounding.
+- **Messaging Broker Candidate:** RabbitMQ (`@nestjs/microservices@^10`, `amqplib@^0.10`) — designated candidate for pub/sub and dead-letter exchanges; package installation deferred to `AR4`.
+
+---
+
 ## Change history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
+| 1.1 | _2026-12-08_ | _Team (X0)_ | Recorded Phase 2 X0 decisions (TypeORM, `decimal.js`, RabbitMQ candidate) |
 
 Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transactions.md](state-transactions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).

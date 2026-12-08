@@ -1,0 +1,48 @@
+# Distributed Pattern Catalogue
+
+Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan.md` section 6). Each task's PR adds or updates its rows. The Architecture lead checks this file weekly, and the table feeds the one-page pattern table in the final report.
+
+**Classes:** Core = implemented with a failure-mode test. Stretch = only with slack. Considered = documented, not built (reason in the ADR or analysis).
+**Status:** TODO, DOING, DONE. Planned folders are suggestions; correct them to the real layout when the code exists.
+
+## Core patterns
+
+| Pattern | Task | Planned folder | Failure-mode test | Status |
+|---|---|---|---|---|
+| Retry | C2b, C4, D3 | `app/src/modules/biller-integration/resilience/`, `app/src/modules/notifications/` | `test_unknown_requeried_at_1_5_15_minutes`, `test_notification_retried_3_times_then_undelivered`, `test_payment_submit_not_retried_without_biller_reference` | TODO |
+| Circuit Breaker | C2a, C2b | `app/src/modules/biller-integration/resilience/` | `test_circuit_opens_after_threshold_and_refuses_before_payment_created`, `test_half_open_probe_closes_circuit`, `test_biller_outage_does_not_stop_other_billers` | TODO |
+| Bulkhead | C2b, D5a | `app/src/modules/biller-integration/resilience/`, compose worker | `test_slow_aquaco_does_not_starve_electroco` | TODO |
+| Health Endpoint Monitoring | C1, D2, D6 | `app/src/health/`, `docker-compose.yml` | `test_ready_fails_when_database_down`, `test_deploy_rolls_back_when_health_fails` | TODO |
+| Queue-Based Load Leveling | D5a, D7 | `app/src/modules/notifications/` | `test_payment_latency_unaffected_when_sms_provider_slow` | TODO |
+| Quarantine | D5a, A7 | `app/src/modules/notifications/`, `app/src/modules/reconciliation/` | `test_poison_message_goes_to_dead_letter_after_3_attempts`, `test_malformed_settlement_line_listed_not_fatal` | TODO |
+| Index Table | A2 | `app/src/migrations/` | `test_migration_creates_required_indexes` | TODO |
+| Claim Check | D5b, A7 | `app/src/modules/reconciliation/` | `test_reconciliation_event_carries_file_reference_not_content` | TODO |
+| Asynchronous Request-Reply | B4a, C4, C5 | `app/src/modules/payment-processing/`, `app/src/modules/biller-integration/topupnet/` | `test_pay_returns_202_with_status_url_when_unknown`, `test_topupnet_callback_correlated_by_reference` | TODO |
+| Publisher-Subscriber | D3, D5a, D5b | decided in ADR-002 and ADR-004 | `test_completed_event_reaches_notifications_and_reconciliation` | TODO |
+| Competing Consumers | D5a | `docker-compose.yml` (notification worker) | `test_two_workers_no_duplicate_notification` | TODO |
+| Idempotent Consumer | C5, D5a, D5b | decided in ADR-004 | `test_duplicate_callback_ignored`, `test_duplicate_message_processed_once` | TODO |
+| Pipes and Filters | A7 | `app/src/modules/reconciliation/` | `test_reconciliation_stages_parse_validate_match_classify_report` | TODO |
+| Anti-Corruption Layer | C2a, C2b, C6, C7 | `app/src/modules/biller-integration/` | `test_biller_dto_not_imported_outside_integration`, `test_electroco_v2_mapped_to_canonical_model` | TODO |
+| Leader Election (advisory lock) | C4, A7 | `app/src/modules/biller-integration/`, `app/src/modules/reconciliation/` | `test_two_instances_retry_scheduler_runs_once` | TODO |
+| Saga (orchestrated) | B4a, B4b, C3, AR2 | `app/src/modules/payment-processing/` | `test_hold_compensated_by_release_on_failure`, `test_unknown_never_compensated_automatically` | TODO |
+| Choreography | D3, D5a, A7 | decided in ADR-002 | covered by the Publisher-Subscriber test | TODO |
+| Scheduler Agent Supervisor | C4 | `app/src/modules/biller-integration/` | `test_supervisor_marks_awaiting_reconciliation_after_3_failures` | TODO |
+| Locking and Semaphores | A5, B4b, C2b | `app/src/modules/accounts-wallet/`, `app/src/modules/biller-integration/resilience/` | `test_concurrent_payments_one_rejected` | TODO |
+| Gateway Offloading (in-app) | A3, D4 | `app/src/shared/` (guards, interceptors) | `test_role_guard_blocks_customer_from_admin_endpoints`, `test_correlation_id_on_every_request` | TODO |
+| External Configuration Store | A1, D6 | `app/src/shared/config/` | `test_limit_change_without_restart` | TODO |
+| Strangler Fig (light) | C7 | `app/src/modules/biller-integration/electroco/` | `test_electroco_version_switch_by_config` | TODO |
+| Rolling deployment with health gate | D6 | `.github/workflows/`, `docker-compose.yml` | `test_deploy_rolls_back_when_health_fails` | TODO |
+
+## Stretch patterns (only with slack)
+
+| Pattern | Task | Trigger to do it | Status |
+|---|---|---|---|
+| Cache-Aside (config, catalog; never balances) | A1, B0 | Load test shows config or catalog reads are a bottleneck | NOT PLANNED |
+| CQRS (light) | B5 | B5 planned and time remains | NOT PLANNED |
+| Materialized View (balance snapshot, daily totals) | A4, D7 | Ledger `SUM` fails the p95 target | NOT PLANNED |
+| API throttling | D4 | After the load test passes | NOT PLANNED |
+| Blue-Green deployment | D6, AR7 | D6 done early and time remains | NOT PLANNED |
+
+## Considered, not built
+
+Sharding, Replication, Event Sourcing (full), Priority Queue, Sequential Convoy, Messaging Bridge, BFF, Gateway Routing and Aggregation, Sidecar and Ambassador, Static Content Hosting and Geode, Federated Identity and Valet Key, Gatekeeper, Deployment Stamps, Canary deployment. Reasons are in `docs/phase-2-plan.md` section 6.4 and in the "Patterns considered" table of each ADR.
