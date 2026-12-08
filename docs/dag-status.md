@@ -10,7 +10,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 | ID | Flag | Task | Owner | Depends on | Effort (pd) | Level | Status | Branch / PR |
 |---|---|---|---|---|---|---|---|---|
-| X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | TODO |  |
+| X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | REVIEW | feat/X0-decisions-and-setup |
 | A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | TODO |  |
 | A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | TODO |  |
 | C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | TODO |  |
