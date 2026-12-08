@@ -1,0 +1,26 @@
+# Libraries Rules
+
+The approved list, with versions checked on 29 November 2026, is in `docs/phase-2-plan.md` section 7. Follow it.
+
+## Rules
+1. Use only the libraries in plan sections 7.2 to 7.6. To add another, tell me why the existing ones are not enough, and wait for my OK.
+2. Install only with the pinned ranges in plan section 7.7. Never run a bare `npm install <pkg>`: the registry's latest majors (NestJS 12, `@nestjs/typeorm` 12, TypeORM 1.x) do not match our NestJS 10 / TypeORM 0.3 stack.
+3. Keep `package-lock.json` committed. Use `npm ci` in Dockerfiles and CI.
+4. Do not upgrade a major version during the project.
+
+## Do not install
+`@nestjs/prisma` (does not exist), `bull` and `@nestjs/bull` (use BullMQ), `uuid` and `@types/uuid` (use `crypto.randomUUID()`), `prom-client` (deprecated), `cache-manager-ioredis` (stale), `supertest` 6 (use 7), `zod`, `svix`, `raw-body` (NestJS has `rawBody: true`), `envalid` (redundant).
+
+## Decisions that pick one of two
+- Money: `decimal.js` or `dinero.js` (X0). Install only one.
+- Broker: BullMQ or RabbitMQ (AR4). Install only one.
+- ORM: TypeORM is recommended (row locks for A5). Prisma needs raw SQL for locks.
+
+## Tests that need a real database
+Use `testcontainers` with `@testcontainers/postgresql` for row locks, advisory locks, concurrency and migrations. `pg-mem` is for unit tests only.
+
+## Signing
+Use `node:crypto` (`createHmac`, `timingSafeEqual`) for ElectroCo v2 request signing and any callback verification.
+
+## Audit
+Run `npm audit --omit=dev` after installs and note new findings in the report's risk section. Do not run `npm audit fix --force`.
