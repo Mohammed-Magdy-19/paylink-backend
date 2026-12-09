@@ -1,5 +1,5 @@
 # Stage 1: Install all dependencies and compile TypeScript
-FROM node:22.19.0-alpine3.21 AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ COPY src ./src
 RUN npm run build
 
 # Stage 2: Minimal production image running as non-root user
-FROM node:22.19.0-alpine3.21 AS runner
+FROM node:26-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production

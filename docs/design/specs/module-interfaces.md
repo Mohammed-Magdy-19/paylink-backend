@@ -75,7 +75,7 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 ## Phase 2 X0 Library Decisions
 
 - **ORM & Migrations:** TypeORM (`@nestjs/typeorm@^10`, `typeorm@^0.3`) — supports native `pessimistic_write` row locks for wallet concurrency (`A5`) and built-in migrations (`A2`).
-- **Money Library:** `decimal.js@^10.4` (wrapped in a `Money` value object in `A1`) — parses decimal EGP strings directly and supports explicit half-up rounding.
+- **Money Library:** `decimal.js@^10.4` + `dinero.js@^2.0.0` (wrapped in a `Money` value object in `A1`) — use `decimal.js` for exact percentage/commission calculations with explicit half-up rounding, and `dinero.js` to store and display currency amounts.
 - **Messaging Broker Candidate:** RabbitMQ (`@nestjs/microservices@^10`, `amqplib@^0.10`) — designated candidate for pub/sub and dead-letter exchanges; package installation deferred to `AR4`.
 
 ---

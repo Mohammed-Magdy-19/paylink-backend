@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "description": "PayLink Phase 1 bare skeleton",
+  "engines": {
+    "node": ">=26 <27"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "lint:boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "test": "jest"
   },
   "dependencies": {
@@ -50,6 +54,7 @@
     "@types/pg": "8.11.11",
     "@types/supertest": "^7.2.1",
     "autocannon": "^7.15.0",
+    "dependency-cruiser": "^16.10.4",
     "eslint": "9.21.0",
     "graphlib": "^2.1.8",
     "jest": "^29.7.0",
@@ -75,6 +80,29 @@
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
+    "moduleNameMapper": {
+      "^@modules/(.*)$": "<rootDir>/src/modules/$1/index.ts"
+    },
+    "collectCoverageFrom": [
+      "src/**/domain/**/*.ts",
+      "src/shared/money/**/*.ts",
+      "!src/**/*.module.ts",
+      "!src/**/*.dto.ts",
+      "!src/**/*.repository.ts",
+      "!src/main.ts",
+      "!src/**/index.ts",
+      "!src/**/generated/**"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 70
+      }
+    },
+    "coverageReporters": [
+      "text",
+      "json-summary",
+      "lcov"
+    ],
     "testEnvironment": "node"
   }
 }
