@@ -102,6 +102,7 @@ Allowed states: ran, not triggered, unavailable (fallback used), skipped by user
 - Never put secrets, passwords or personal data in any file or prompt. Ask before destructive commands.
 - I must understand every line I commit. Explain non-obvious choices in one or two sentences.
 - Be honest about uncertainty. Draft prompt-log entries but never decide the verdict.
+- GitHub issues: when starting a task, mark its GitHub issue as in progress (`gh issue edit <n> --add-label "in-progress"`, creating the label if missing, plus a comment with the branch name) and set `DOING` in `docs/dag-status.md`. When finishing a task, include `Closes #<n>` in the PR description, remove `in-progress`, and close the issue (`gh issue close <n>`) once done/merged, setting `MERGED` in `docs/dag-status.md`.
 
 ## 8. How to end a reply after work
 
