@@ -5,6 +5,7 @@ export { configureMockApp } from './configure-mock-app';
 export { ElectroCoMockModule } from './electroco/electroco-mock.module';
 export { MOCK_BILLER_CODES, MockBillerCode, isMockBillerCode } from './mock-biller-code';
 export { MockCoreModule } from './mock-core.module';
+export { MockBillerRuntime, resolveMockBiller } from './resolve-mock-biller';
 export {
   BILLER_MODES,
   BillerMode,
