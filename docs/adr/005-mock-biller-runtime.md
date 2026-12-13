@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed (becomes Accepted when the task author confirms and the team reviews it in the C1 pull request) |
+| **Status** | Accepted (the task author confirmed it on 2026-12-13; the team reviews it in the C1 pull request) |
 | **Date** | 2026-12-13 |
 | **Task** | C1 (Mock billers and health endpoints) |
 | **Related NFRs and stories** | NFR-2 (performance), NFR-3 (availability), NFR-4 (modifiability), US-15 |
