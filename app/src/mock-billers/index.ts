@@ -1,5 +1,6 @@
 // Public entry of the mock billers (ADR-005). They are an external system for
 // the application: nothing under src/modules or src/shared may import from here.
+export { AquaCoMockModule } from './aquaco/aquaco-mock.module';
 export { configureMockApp } from './configure-mock-app';
 export { ElectroCoMockModule } from './electroco/electroco-mock.module';
 export { MOCK_BILLER_CODES, MockBillerCode, isMockBillerCode } from './mock-biller-code';
