@@ -18,7 +18,8 @@ export class MockCoreModule {
       controllers: [MockHealthController, SwitchesController],
       providers: [
         { provide: BILLER_CODE, useValue: code },
-        { provide: BILLER_SWITCHES, useValue: BillerSwitches.fromEnv(env) },
+        // A factory, so every application instance gets its own switch state.
+        { provide: BILLER_SWITCHES, useFactory: () => BillerSwitches.fromEnv(env) },
       ],
       exports: [BILLER_CODE, BILLER_SWITCHES],
     };
