@@ -30,6 +30,7 @@
 | P-14 | `2026-11-25` | `Antigravity (AI)` | Design | `Antigravity / Gemini` | [Create component-modules diagram](#p-14-create-component-modules-diagram) | Created `docs/design/diagrams/component-modules.mmd` (`flowchart TB`) showing the 8 modules, `BillerAdapter` + adapters, shared services (`Audit Log`, `Configuration`), async event flow, and DB/externals. | DRAFT: verdict pending — Could not verify rendering (Node.js / mermaid-cli not installed); syntax reviewed manually. Verify layout readability of edges between monolith and DB/externals. |
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
+| P-17 | `2026-12-09` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D1`) | Antigravity / Gemini | [Implement Task D1 (CI quality gates)](#p-17-implement-task-d1-ci-quality-gates) | Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`. | DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`. |
 
 ---
 
@@ -1068,6 +1069,23 @@ Create ONLY these files:
 Answer summary: Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`.
 Verdict: DRAFT: verdict pending
 
+### P-17: Implement Task D1 (CI quality gates)
+
+```text
+Implement Phase 2 Task D1 (`ci/D1-quality-gates`):
+0. Align local, Docker, and GitHub Actions on Node.js 26 via `.nvmrc`, `node:26-alpine`, and `engines.node`.
+1. Rework `.github/workflows/ci.yml` into `lint`, `test`, `images`, and `diagrams` jobs (`permissions: contents: read`, `concurrency`, `timeout-minutes`).
+2. Add Jest 70% line-coverage gate on `app/src/**/domain/**/*.ts` and `app/src/shared/money/**/*.ts`.
+3. Enforce module-boundary (`@modules/<name>`) and biller-DTO isolation lint rules (`eslint-plugin-boundaries` experiment, fallback to `dependency-cruiser@^16`).
+4. Build all Dockerfiles with Buildx (`push: false`) + `docker compose config -q`.
+5. Render all `docs/design/diagrams/*.mmd` files with `@mermaid-js/mermaid-cli` (`--no-sandbox`).
+6. Run `npm audit --omit=dev` as a non-gating report in `$GITHUB_STEP_SUMMARY`.
+7. Document everything in `docs/ci.md` and verify all negative tests locally.
+```
+
+Answer summary: Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`.
+Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`.
+
 ---
 
 ## Prompt evolution
@@ -1107,3 +1125,4 @@ Verdict: DRAFT: verdict pending
 | 1.1 | _2026-11-25_ | _Mohamed Motaz Maher_ | Added P-15 (formerly P-08, Phase 1 biller contract specs) |
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
+| 1.4 | _2026-12-13_ | _Mohammed Magdy Mohammed_ | Added P-17 (Phase 2 Task D1: ci/D1-quality-gates) |
