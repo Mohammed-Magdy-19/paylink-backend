@@ -3,7 +3,7 @@
 Phase 2 is active. This replaces `phase-1-scope.md`. Final tag: `final`, due Friday 18 December.
 
 ## Stack (fixed)
-Node.js 22, NestJS 10, TypeScript 5.7, PostgreSQL 18, Jest 29 + supertest, ESLint 9, Mermaid, Docker + docker compose, GitHub Actions.
+Node.js 26, NestJS 10, TypeScript 5.7, PostgreSQL 18, Prisma 7 (`pg` adapter), `decimal.js` + `dinero.js`, `cockatiel` 3, Jest 29 + supertest, ESLint 9, Mermaid, Docker + docker compose, GitHub Actions.
 
 ## Build order
 1. Shared: money type (exact decimal, never `number`), errors, config loader.
@@ -22,7 +22,7 @@ Node.js 22, NestJS 10, TypeScript 5.7, PostgreSQL 18, Jest 29 + supertest, ESLin
 14. Load test (NFR-2), docs, report, demo.
 
 ## Architecture rules
-- One folder per module under `app/src/modules/<module>/` with a single public entry (`index.ts`). Other modules import only that entry, never deep paths. Enforce with an ESLint restricted-imports rule. This supports NFR-4 and hard case 8.
+- One folder per module under `app/src/modules/<module>/` with a single public entry (`index.ts`). Other modules import only that entry, never deep paths. Enforce with `dependency-cruiser` (or an ESLint restricted-imports rule). This supports NFR-4 and hard case 8.
 - Each module owns its tables. No module reads another module's tables directly (see the data-ownership ADR).
 - Every state transition and its ledger entries commit in ONE database transaction. Lock the wallet row (`SELECT ... FOR UPDATE`) so concurrent payments cannot overdraw (hard case 4).
 - Limits, fees, timeouts, retries, commission and promotion dates come from configuration, editable without restart (FR-24, NFR-10).

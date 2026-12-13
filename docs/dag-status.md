@@ -10,12 +10,12 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 | ID | Flag | Task | Owner | Depends on | Effort (pd) | Level | Status | Branch / PR |
 |---|---|---|---|---|---|---|---|---|
-| X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | REVIEW | feat/X0-decisions-and-setup |
+| X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | MERGED | feat/X0-decisions-and-setup |
 | A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | TODO |  |
 | A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | TODO |  |
 | C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | TODO |  |
 | D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
-| AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | TODO | |
+| AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | REVIEW | docs/AR1-architecture-style |
 | AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | TODO | |
 | A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
 | A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | TODO | |
