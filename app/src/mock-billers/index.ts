@@ -1,0 +1,13 @@
+// Public entry of the mock billers (ADR-005). They are an external system for
+// the application: nothing under src/modules or src/shared may import from here.
+export { configureMockApp } from './configure-mock-app';
+export { MOCK_BILLER_CODES, MockBillerCode, isMockBillerCode } from './mock-biller-code';
+export { MockCoreModule } from './mock-core.module';
+export {
+  BILLER_MODES,
+  BillerMode,
+  BillerSwitches,
+  SwitchUpdate,
+  SwitchValues,
+} from './switches/biller-switches';
+export { FailureSwitchMiddleware } from './switches/failure-switch.middleware';
