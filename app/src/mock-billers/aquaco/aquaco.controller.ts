@@ -94,22 +94,31 @@ export class AquaCoController {
     if ('invalid' in checked) {
       return this.invalidRequest(checked.invalid);
     }
-    const { PayLinkTxRef, PaidAmount } = checked.dto;
+    const { PayLinkTxRef } = checked.dto;
 
     const existing = this.store.find(PayLinkTxRef);
-    if (existing) {
-      return this.replay(existing);
-    }
+    return this.replay(existing ?? this.decide(checked.dto));
+  }
 
+  // First time this PayLinkTxRef is seen: the switch or the amount decides.
+  private decide(dto: PayWaterBillRequestDto): AquaCoPaymentRecord {
     const { mode, errorCode } = this.switches.snapshot();
+
     if (mode === 'ERROR') {
-      this.store.refuse(PayLinkTxRef, errorCode ?? DEFAULT_REFUSAL_CODE, 'Payment refused by AquaCo');
-    } else if (new Decimal(PaidAmount).gt(INVOICE.DueAmount)) {
-      this.store.refuse(PayLinkTxRef, 'AQ-OVERPAY', 'Paid amount exceeds bill due amount');
-    } else {
-      this.store.settle(PayLinkTxRef);
+      return this.store.refuse(
+        dto.PayLinkTxRef,
+        errorCode ?? DEFAULT_REFUSAL_CODE,
+        'Payment refused by AquaCo',
+      );
     }
-    return this.replay(this.store.find(PayLinkTxRef) as AquaCoPaymentRecord);
+    if (new Decimal(dto.PaidAmount).gt(INVOICE.DueAmount)) {
+      return this.store.refuse(
+        dto.PayLinkTxRef,
+        'AQ-OVERPAY',
+        'Paid amount exceeds bill due amount',
+      );
+    }
+    return this.store.settle(dto.PayLinkTxRef);
   }
 
   private queryWaterPayment(fields: Record<string, unknown>): SoapReply {
