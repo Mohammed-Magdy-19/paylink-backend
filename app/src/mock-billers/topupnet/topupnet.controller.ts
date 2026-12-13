@@ -50,9 +50,10 @@ export class TopUpNetController {
       return this.replay(existing);
     }
 
-    const { mode, errorCode, autoCallback } = this.switches.snapshot();
+    const { mode, autoCallback } = this.switches.snapshot();
     if (mode === 'ERROR') {
-      throw this.refusal(this.store.refuse(dto, errorCode ?? DEFAULT_REFUSAL_CODE));
+      const code = this.switches.refusalCode(DEFAULT_REFUSAL_CODE);
+      throw this.refusal(this.store.refuse(dto, code));
     }
 
     const record = this.store.accept(dto);

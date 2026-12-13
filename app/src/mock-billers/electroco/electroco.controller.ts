@@ -65,9 +65,9 @@ export class ElectroCoController {
       return this.replay(existing);
     }
 
-    const { mode, errorCode } = this.switches.snapshot();
-    if (mode === 'ERROR') {
-      throw this.refusal(this.store.refuse(dto, errorCode ?? DEFAULT_REFUSAL_CODE));
+    if (this.switches.snapshot().mode === 'ERROR') {
+      const code = this.switches.refusalCode(DEFAULT_REFUSAL_CODE);
+      throw this.refusal(this.store.refuse(dto, code));
     }
     return this.store.confirm(dto);
   }

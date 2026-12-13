@@ -102,12 +102,10 @@ export class AquaCoController {
 
   // First time this PayLinkTxRef is seen: the switch or the amount decides.
   private decide(dto: PayWaterBillRequestDto): AquaCoPaymentRecord {
-    const { mode, errorCode } = this.switches.snapshot();
-
-    if (mode === 'ERROR') {
+    if (this.switches.snapshot().mode === 'ERROR') {
       return this.store.refuse(
         dto.PayLinkTxRef,
-        errorCode ?? DEFAULT_REFUSAL_CODE,
+        this.switches.refusalCode(DEFAULT_REFUSAL_CODE),
         'Payment refused by AquaCo',
       );
     }

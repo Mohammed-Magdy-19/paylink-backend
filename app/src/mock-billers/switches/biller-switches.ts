@@ -97,6 +97,12 @@ export class BillerSwitches {
     return { ...this.values };
   }
 
+  // The code a biller refuses with in ERROR mode: the configured one, or the
+  // biller's own default when none is configured.
+  refusalCode(billerDefault: string): string {
+    return this.values.errorCode ?? billerDefault;
+  }
+
   // Changes only the fields that are present. null is a real value for errorCode.
   update(change: SwitchUpdate): SwitchValues {
     const given = Object.fromEntries(
