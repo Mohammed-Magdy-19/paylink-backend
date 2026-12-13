@@ -1,17 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { ElectroCoPayDto } from './electroco.dto';
 
-export interface ElectroCoPaymentRecord {
+export interface ConfirmedPayment {
+  status: 'CONFIRMED';
   paymentReference: string;
-  status: 'CONFIRMED' | 'REFUSED';
   amount: string;
   currency: string;
-  // Present when the payment was confirmed.
-  billerTxId?: string;
-  confirmedAtUtc?: string;
-  // Present when the payment was refused.
-  errorCode?: string;
+  billerTxId: string;
+  confirmedAtUtc: string;
 }
+
+export interface RefusedPayment {
+  status: 'REFUSED';
+  paymentReference: string;
+  amount: string;
+  currency: string;
+  errorCode: string;
+}
+
+export type ElectroCoPaymentRecord = ConfirmedPayment | RefusedPayment;
 
 // In-memory payments of the ElectroCo mock, keyed by payment reference so a
 // repeated reference is answered with the first result and never charged twice.
@@ -24,10 +31,10 @@ export class ElectroCoStore {
     return this.records.get(paymentReference);
   }
 
-  confirm(dto: ElectroCoPayDto): ElectroCoPaymentRecord {
-    const record: ElectroCoPaymentRecord = {
-      paymentReference: dto.paymentReference,
+  confirm(dto: ElectroCoPayDto): ConfirmedPayment {
+    const record: ConfirmedPayment = {
       status: 'CONFIRMED',
+      paymentReference: dto.paymentReference,
       amount: dto.amount,
       currency: dto.currency,
       billerTxId: `EL-TX-${this.nextTransactionNumber++}`,
@@ -37,10 +44,10 @@ export class ElectroCoStore {
     return record;
   }
 
-  refuse(dto: ElectroCoPayDto, errorCode: string): ElectroCoPaymentRecord {
-    const record: ElectroCoPaymentRecord = {
-      paymentReference: dto.paymentReference,
+  refuse(dto: ElectroCoPayDto, errorCode: string): RefusedPayment {
+    const record: RefusedPayment = {
       status: 'REFUSED',
+      paymentReference: dto.paymentReference,
       amount: dto.amount,
       currency: dto.currency,
       errorCode,

@@ -12,10 +12,23 @@ import {
 import { BillerSwitches } from '../switches/biller-switches';
 import { BILLER_SWITCHES } from '../tokens';
 import { ElectroCoPayDto } from './electroco.dto';
-import { ElectroCoPaymentRecord, ElectroCoStore } from './electroco.store';
+import {
+  ConfirmedPayment,
+  ElectroCoPaymentRecord,
+  ElectroCoStore,
+  RefusedPayment,
+} from './electroco.store';
 
 const NO_OPEN_BILL_METER = '000000';
 const DEFAULT_REFUSAL_CODE = 'EL_AMOUNT_MISMATCH';
+
+interface ElectroCoBill {
+  meterNumber: string;
+  billReference: string;
+  amount: string;
+  currency: string;
+  dueDate: string;
+}
 
 // ElectroCo v1: synchronous REST / JSON (docs/design/billers/electroco-v1.md).
 // Delay and DOWN are applied by FailureSwitchMiddleware before these methods run;
@@ -28,7 +41,7 @@ export class ElectroCoController {
   ) {}
 
   @Get('bills/:meterNumber')
-  inquiry(@Param('meterNumber') meterNumber: string): Record<string, string> {
+  inquiry(@Param('meterNumber') meterNumber: string): ElectroCoBill {
     if (meterNumber === NO_OPEN_BILL_METER) {
       throw new NotFoundException({
         errorCode: 'EL_BILL_NOT_FOUND',
@@ -46,7 +59,7 @@ export class ElectroCoController {
 
   @Post('payments')
   @HttpCode(200)
-  pay(@Body() dto: ElectroCoPayDto): Record<string, string> {
+  pay(@Body() dto: ElectroCoPayDto): ConfirmedPayment {
     const existing = this.store.find(dto.paymentReference);
     if (existing) {
       return this.replay(existing);
@@ -54,14 +67,13 @@ export class ElectroCoController {
 
     const { mode, errorCode } = this.switches.snapshot();
     if (mode === 'ERROR') {
-      const refused = this.store.refuse(dto, errorCode ?? DEFAULT_REFUSAL_CODE);
-      throw this.refusal(refused);
+      throw this.refusal(this.store.refuse(dto, errorCode ?? DEFAULT_REFUSAL_CODE));
     }
-    return this.confirmation(this.store.confirm(dto));
+    return this.store.confirm(dto);
   }
 
   @Get('payments/:paymentReference')
-  status(@Param('paymentReference') paymentReference: string): Record<string, string> {
+  status(@Param('paymentReference') paymentReference: string): ElectroCoPaymentRecord {
     const record = this.store.find(paymentReference);
     if (!record) {
       throw new NotFoundException({
@@ -70,38 +82,18 @@ export class ElectroCoController {
         message: 'Payment not found',
       });
     }
-    if (record.status === 'REFUSED') {
-      return {
-        paymentReference: record.paymentReference,
-        status: 'REFUSED',
-        errorCode: record.errorCode as string,
-        amount: record.amount,
-        currency: record.currency,
-      };
-    }
-    return this.confirmation(record);
+    return record;
   }
 
   // A repeated payment reference gets the first outcome again.
-  private replay(record: ElectroCoPaymentRecord): Record<string, string> {
+  private replay(record: ElectroCoPaymentRecord): ConfirmedPayment {
     if (record.status === 'REFUSED') {
       throw this.refusal(record);
     }
-    return this.confirmation(record);
+    return record;
   }
 
-  private confirmation(record: ElectroCoPaymentRecord): Record<string, string> {
-    return {
-      paymentReference: record.paymentReference,
-      billerTxId: record.billerTxId as string,
-      status: 'CONFIRMED',
-      amount: record.amount,
-      currency: record.currency,
-      confirmedAtUtc: record.confirmedAtUtc as string,
-    };
-  }
-
-  private refusal(record: ElectroCoPaymentRecord): UnprocessableEntityException {
+  private refusal(record: RefusedPayment): UnprocessableEntityException {
     return new UnprocessableEntityException({
       errorCode: record.errorCode,
       message: 'Payment refused by ElectroCo',
