@@ -1,3 +1,13 @@
+# One image, three mock biller containers (ADR-005). Each container runs
+# node dist/mock-billers/main.js and picks its biller from MOCK_BILLER.
+# Failure switches start from the MOCK_* values and can be changed at runtime
+# with PUT /_control/switches on the biller's port.
+x-mock-biller: &mock-biller
+  build:
+    context: ./app
+  command: ["node", "dist/mock-billers/main.js"]
+  restart: unless-stopped
+
 services:
   db:
     image: postgres:18-alpine
@@ -35,6 +45,76 @@ services:
           "node",
           "-e",
           "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-electroco:
+    <<: *mock-biller
+    environment:
+      MOCK_BILLER: electroco
+      PORT: "4001"
+      MOCK_DELAY_MS: "${MOCK_ELECTROCO_DELAY_MS:-0}"
+      MOCK_MODE: "${MOCK_ELECTROCO_MODE:-NORMAL}"
+      MOCK_ERROR_CODE: "${MOCK_ELECTROCO_ERROR_CODE:-}"
+    ports:
+      - "${MOCK_ELECTROCO_PORT:-4001}:4001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-aquaco:
+    <<: *mock-biller
+    environment:
+      MOCK_BILLER: aquaco
+      PORT: "4002"
+      MOCK_DELAY_MS: "${MOCK_AQUACO_DELAY_MS:-0}"
+      MOCK_MODE: "${MOCK_AQUACO_MODE:-NORMAL}"
+      MOCK_ERROR_CODE: "${MOCK_AQUACO_ERROR_CODE:-}"
+    ports:
+      - "${MOCK_AQUACO_PORT:-4002}:4002"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4002/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-topupnet:
+    <<: *mock-biller
+    environment:
+      MOCK_BILLER: topupnet
+      PORT: "4003"
+      MOCK_DELAY_MS: "${MOCK_TOPUPNET_DELAY_MS:-0}"
+      MOCK_MODE: "${MOCK_TOPUPNET_MODE:-NORMAL}"
+      MOCK_ERROR_CODE: "${MOCK_TOPUPNET_ERROR_CODE:-}"
+      MOCK_DUPLICATE_CALLBACK: "${MOCK_TOPUPNET_DUPLICATE_CALLBACK:-false}"
+    ports:
+      - "${MOCK_TOPUPNET_PORT:-4003}:4003"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4003/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
