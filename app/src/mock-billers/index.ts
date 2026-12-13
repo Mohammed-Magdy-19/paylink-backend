@@ -14,3 +14,4 @@ export {
   SwitchValues,
 } from './switches/biller-switches';
 export { FailureSwitchMiddleware } from './switches/failure-switch.middleware';
+export { TopUpNetMockModule } from './topupnet/topupnet-mock.module';
