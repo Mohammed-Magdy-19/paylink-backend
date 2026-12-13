@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import {
+  DEFAULT_SWITCH_VALUES,
   MOCK_BILLER_CODES,
   MockBillerCode,
   MockCoreModule,
@@ -99,13 +100,7 @@ describe('mock biller control endpoints', () => {
     await request(app.getHttpServer())
       .get('/_control/switches')
       .expect(200)
-      .expect({
-        delayMs: 0,
-        mode: 'NORMAL',
-        errorCode: null,
-        duplicateCallback: false,
-        autoCallback: true,
-      });
+      .expect(DEFAULT_SWITCH_VALUES);
   });
 
   it('test_mock_control_starts_from_environment_defaults', async () => {
@@ -148,13 +143,7 @@ describe('mock biller control endpoints', () => {
 
     const res = await request(server).delete('/_control/switches').expect(200);
 
-    expect(res.body).toEqual({
-      delayMs: 0,
-      mode: 'NORMAL',
-      errorCode: null,
-      duplicateCallback: false,
-      autoCallback: true,
-    });
+    expect(res.body).toEqual(DEFAULT_SWITCH_VALUES);
   });
 
   it('test_mock_control_stays_reachable_while_down', async () => {

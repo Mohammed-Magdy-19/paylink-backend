@@ -7,6 +7,7 @@ export {
   BILLER_MODES,
   BillerMode,
   BillerSwitches,
+  DEFAULT_SWITCH_VALUES,
   SwitchUpdate,
   SwitchValues,
 } from './switches/biller-switches';

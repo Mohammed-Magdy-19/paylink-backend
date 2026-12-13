@@ -1,16 +1,10 @@
-import { BillerSwitches } from '../../src/mock-billers';
+import { BillerSwitches, DEFAULT_SWITCH_VALUES } from '../../src/mock-billers';
 
 describe('BillerSwitches', () => {
   it('test_mock_switches_default_to_normal_and_instant', () => {
     const switches = BillerSwitches.fromEnv({});
 
-    expect(switches.snapshot()).toEqual({
-      delayMs: 0,
-      mode: 'NORMAL',
-      errorCode: null,
-      duplicateCallback: false,
-      autoCallback: true,
-    });
+    expect(switches.snapshot()).toEqual(DEFAULT_SWITCH_VALUES);
   });
 
   it('test_mock_switches_read_defaults_from_environment', () => {

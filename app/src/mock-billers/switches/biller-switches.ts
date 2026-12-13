@@ -21,6 +21,15 @@ export interface SwitchValues {
 
 export type SwitchUpdate = Partial<SwitchValues>;
 
+// What a fresh mock biller does: instant, healthy, callback sent by itself.
+export const DEFAULT_SWITCH_VALUES: Readonly<SwitchValues> = Object.freeze({
+  delayMs: 0,
+  mode: 'NORMAL',
+  errorCode: null,
+  duplicateCallback: false,
+  autoCallback: true,
+});
+
 function parseWholeNumber(key: string, raw: string): number {
   if (!/^\d+$/.test(raw)) {
     throw new Error(`${key} must be a non-negative whole number, got "${raw}"`);
@@ -60,13 +69,7 @@ export class BillerSwitches {
   }
 
   static fromEnv(env: NodeJS.ProcessEnv): BillerSwitches {
-    const defaults: SwitchValues = {
-      delayMs: 0,
-      mode: 'NORMAL',
-      errorCode: null,
-      duplicateCallback: false,
-      autoCallback: true,
-    };
+    const defaults: SwitchValues = { ...DEFAULT_SWITCH_VALUES };
 
     if (env.MOCK_DELAY_MS !== undefined) {
       defaults.delayMs = parseWholeNumber('MOCK_DELAY_MS', env.MOCK_DELAY_MS);
