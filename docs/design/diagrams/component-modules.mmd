@@ -1,5 +1,5 @@
 %% Purpose: Layered modular monolith component diagram for PayLink
-%% Last updated: 2026-11-25
+%% Last updated: 2026-12-14
 %% Related stories & NFRs: NFR-3, NFR-4, US-15, US-29
 %% Note: Extra diagram (diagrams.md). Audit Log and Configuration are shared services, NOT modules.
 %% Note: Each module owns its database tables; no module reads another module's tables directly.
@@ -62,7 +62,7 @@ flowchart TB
     %% =========================================================
     subgraph INFRA["Data & External Systems"]
         direction LR
-        DB[("Relational Database<br/>(TBD / e.g. PostgreSQL)<br/>Module-owned tables only")]:::extBox
+        DB[("Relational Database<br/>PostgreSQL 18<br/>Module-owned tables only")]:::extBox
         BILLERS["Mock Billers<br/>(ElectroCo, AquaCo, TopUpNet, NetCo optional)"]:::extBox
         SMS_EXT["SMS / Push Provider"]:::extBox
     end
