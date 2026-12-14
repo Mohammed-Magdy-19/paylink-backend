@@ -12,7 +12,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Retry | C2b, C4, D3 | `app/src/modules/biller-integration/resilience/`, `app/src/modules/notifications/` | `test_unknown_requeried_at_1_5_15_minutes`, `test_notification_retried_3_times_then_undelivered`, `test_payment_submit_not_retried_without_biller_reference` | TODO |
 | Circuit Breaker | C2a, C2b | `app/src/modules/biller-integration/resilience/` | `test_circuit_opens_after_threshold_and_refuses_before_payment_created`, `test_half_open_probe_closes_circuit`, `test_biller_outage_does_not_stop_other_billers` | TODO |
 | Bulkhead | C2b, D5a | `app/src/modules/biller-integration/resilience/`, compose worker | `test_slow_aquaco_does_not_starve_electroco` | TODO |
-| Health Endpoint Monitoring | C1, D2, D6 | `app/src/health/`, `docker-compose.yml` | `test_ready_fails_when_database_down`, `test_deploy_rolls_back_when_health_fails` | TODO |
+| Health Endpoint Monitoring | C1, D2, D6 | `app/src/health.controller.ts`, `app/src/mock-billers/health/`, `docker-compose.yml` | `test_mock_biller_health_returns_503_when_down`, `test_mock_biller_health_recovers_after_reset`, `test_mock_biller_health_is_never_delayed`, `test_ready_fails_when_database_down`, `test_deploy_rolls_back_when_health_fails` | DOING (C1 part done: mock biller `/health`; D2 and D6 pending) |
 | Queue-Based Load Leveling | D5a, D7 | `app/src/modules/notifications/` | `test_payment_latency_unaffected_when_sms_provider_slow` | TODO |
 | Quarantine | D5a, A7 | `app/src/modules/notifications/`, `app/src/modules/reconciliation/` | `test_poison_message_goes_to_dead_letter_after_3_attempts`, `test_malformed_settlement_line_listed_not_fatal` | TODO |
 | Index Table | A2 | `app/src/migrations/` | `test_migration_creates_required_indexes` | TODO |
@@ -22,7 +22,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Competing Consumers | D5a | `docker-compose.yml` (notification worker) | `test_two_workers_no_duplicate_notification` | TODO |
 | Idempotent Consumer | C5, D5a, D5b | decided in ADR-004 | `test_duplicate_callback_ignored`, `test_duplicate_message_processed_once` | TODO |
 | Pipes and Filters | A7 | `app/src/modules/reconciliation/` | `test_reconciliation_stages_parse_validate_match_classify_report` | TODO |
-| Anti-Corruption Layer | C2a, C2b, C6, C7 | `app/src/modules/biller-integration/` | `test_biller_dto_not_imported_outside_integration`, `test_electroco_v2_mapped_to_canonical_model` | TODO |
+| Anti-Corruption Layer | C2a, C2b, C6, C7 | `app/src/modules/biller-integration/`, `app/src/mock-billers/` | `test_biller_dto_not_imported_outside_integration`, `test_electroco_v2_mapped_to_canonical_model`, `test_mock_biller_types_not_imported_outside_boundary`, `test_mock_billers_import_nothing_from_application_modules` | DOING (C1: mock biller boundary test done; adapters pending) |
 | Leader Election (advisory lock) | C4, A7 | `app/src/modules/biller-integration/`, `app/src/modules/reconciliation/` | `test_two_instances_retry_scheduler_runs_once` | TODO |
 | Saga (orchestrated) | B4a, B4b, C3, AR2 | `app/src/modules/payment-processing/` | `test_hold_compensated_by_release_on_failure`, `test_unknown_never_compensated_automatically` | TODO |
 | Choreography | D3, D5a, A7 | decided in ADR-002 | covered by the Publisher-Subscriber test | TODO |
