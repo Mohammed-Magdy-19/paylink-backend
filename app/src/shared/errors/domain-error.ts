@@ -4,9 +4,8 @@ export class DomainError extends Error {
   readonly code: ErrorCode;
 
   constructor(code: ErrorCode, message: string) {
-    super('not implemented');
+    super(message);
     this.code = code;
-    this.message = message;
-    throw new Error('not implemented');
+    this.name = 'DomainError';
   }
 }
