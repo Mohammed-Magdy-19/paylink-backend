@@ -33,6 +33,7 @@
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
 | P-17 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-17-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
 | P-18 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-18-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
+| P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-19-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1137,6 +1138,24 @@ I approve using `P-15a` for the merged `2026-11-25` report entry so `P-16` throu
 Answer summary: Updated `sequence-pay-bill.mmd` (Unknown→Completed resolution), `class-domain.mmd` (`Wallet.billerId` + `Biller--Wallet` link), and `component-modules.mmd` (`PostgreSQL 18`), renamed `state-transitions.md` with updated `docs/design/` links, consolidated `docs/design/specs/prompt-log.md` (`P-15a`) into `docs/prompt-log.md`, and verified Mermaid rendering.
 Verdict: DRAFT: verdict pending
 
+### P-19: Implement A1a Money and shared errors
+
+```text
+Plan approved, with these amendments:
+1. Do not register the PostgreSQL config adapter or ConfigService in AppModule.
+2. Keep the config seed data-only and add the requested A2 migration/seed-step comment.
+3. Attribute AI-written commits to GitHub Copilot (gpt-6-luna).
+4. Red commits must reach failing assertions using minimal not-implemented stubs.
+
+Create feat/A1-shared-kernel from main. Set A1 DOING and correct X0 to
+MERGED. Implement only A1a with separate red test, green implementation,
+and refactor commits. Include Q22–Q24 in the A1a docs commit and leave a
+DRAFT prompt-log verdict. Stop after the refactor commit.
+```
+
+Answer summary: A1a implementation is in progress; final verification and the team verdict remain pending.
+Verdict: DRAFT: verdict pending
+
 ---
 
 ## Prompt evolution
@@ -1178,3 +1197,4 @@ Verdict: DRAFT: verdict pending
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
 | 1.4 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-17 (Design consistency audit) and P-18 (Diagram & spec consistency fixes) |
+| 1.5 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (A1a implementation, verdict pending) |
