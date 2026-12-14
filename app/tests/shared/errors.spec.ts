@@ -53,7 +53,7 @@ describe('shared errors', () => {
     ],
     [
       ErrorCode.INVALID_AMOUNT,
-      {},
+      { minimum: '0.00' },
       'Please enter a valid amount greater than 0.00 EGP.',
     ],
     [
