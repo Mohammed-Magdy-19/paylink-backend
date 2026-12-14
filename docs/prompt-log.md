@@ -30,6 +30,7 @@
 | P-14 | `2026-11-25` | `Antigravity (AI)` | Design | `Antigravity / Gemini` | [Create component-modules diagram](#p-14-create-component-modules-diagram) | Created `docs/design/diagrams/component-modules.mmd` (`flowchart TB`) showing the 8 modules, `BillerAdapter` + adapters, shared services (`Audit Log`, `Configuration`), async event flow, and DB/externals. | DRAFT: verdict pending — Could not verify rendering (Node.js / mermaid-cli not installed); syntax reviewed manually. Verify layout readability of edges between monolith and DB/externals. |
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
+| P-17 | `2026-12-14` | TO BE FILLED BY THE TEAM (session owner) | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | DRAFT: verdict pending (the team writes accepted / fixed / rejected and why) |
 
 ---
 
@@ -1070,6 +1071,54 @@ Verdict: DRAFT: verdict pending
 
 ---
 
+### P-17: Implement C1 mock billers and health endpoints
+
+```text
+Issue #14 "C1: Mock billers + health endpoints". Implement task C1 ("Mock billers:
+ElectroCo, AquaCo, TopUpNet with failure switches (delay, error, duplicate callback)
+and a health endpoint") for the PayLink Phase 2 backend.
+
+Before writing any code or tests: read the project rules, skills/agent rules,
+phase-2-plan (sections 2, 3.2, 3.3, 4.1, 4.4, 5.4, 6.1, 6.2, 7, 8, 10, 11),
+docs/requirements.md and the architecture docs and Compose file.
+
+Work on the dedicated branch feat/C1-mock-billers with small TDD commits (failing test,
+implementation, refactor). Do not squash.
+
+Requirements: three mock billers that run in Docker Compose; runtime-configurable
+failure switches (delay, error, duplicate callback); a health endpoint for health
+checks and circuit-breaker half-open probes; biller DTOs stay inside the mock-billers
+boundary; only approved libraries; section 8 validation rules.
+
+Definition of done: tests for all three billers, each switch and health; lint green and
+coverage above 70%; US-15 traceability in docs/requirements.md; a row in
+docs/patterns/distributed-patterns.md; diagram updated if Compose changed; a prompt-log
+entry with the suggestions that were rejected or corrected.
+```
+
+Follow-up prompts in the same session (shortened):
+
+- "okay retry and don't create new branch the branch already exists work on it and I give you the permission to push" (after the user declined the first read-only attach request).
+- "the first okay write it short ADR first no need to install the github app try commiting it locally" (layout: one image, three compose services).
+- "okay the element list is fine and the ADR is good I want you to add these changes and then I will push it the repo myself" (ADR accepted; diagram element list approved; the user pushes).
+
+Answer summary: ADR-005 (accepted by the task author on 2026-12-13); mock billers under `app/src/mock-billers/`; one image started three times with `MOCK_BILLER`; switches kept in memory per process and changed through `/_control/switches`; `GET /health` answers 503 only in `DOWN` mode and is never delayed; `docker-compose.yml`, `.env.example`, `deployment-compose.mmd`, README, requirements, pattern catalogue and DAG status updated; 22 commits on `feat/C1-mock-billers` (red, green and refactor per cycle), all local.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Shared switch state bug (corrected).** The first version of `MockCoreModule.forBiller` created the switch state with `useValue`, so every app created in one process shared one state. 14 ElectroCo tests got 503 on fresh apps. The AI found it from the failing tests and fixed it with `useFactory`.
+2. **AquaCo default delay (needs a decision).** The AquaCo contract (section 6) says 2 to 4 seconds, but the plan wants instant mock billers for the load test (D7). The AI chose delay 0 by default and "slow AquaCo" through `PUT {"delayMs":3000}` or `MOCK_AQUACO_DELAY_MS`. The team must confirm this.
+3. **AquaCo fault status codes (assumption).** The contract does not give them. The AI used HTTP 500 for business faults (SOAP Fault) and 400 for malformed requests. Not confirmed by the contract.
+4. **Ports 4001, 4002 and 4003 are an assumption** (ADR-005).
+5. **Local copy of the validation kit.** The shared validation kit belongs to task A1 and did not exist, so the mocks carry a small local copy of the section 8.4 pipe. It must be replaced or reconciled when A1 merges.
+6. **Stale or wrong repo docs, corrected.** The pattern catalogue planned `app/src/health/` but the real file is `app/src/health.controller.ts`; `dag-status.md` still showed X0 as REVIEW although it was merged (PR #50). `AGENTS.md` mentions `state-transitions.md` but the file is `state-transactions.md` (not changed, to be fixed by the team).
+7. **Not verified.** The Docker daemon was missing in the session, so `docker compose up` was never run. `docker compose config` is valid, and the compiled mocks passed the compose health check command when started with production dependencies only.
+8. **No push.** Pushes were refused (403, GitHub App not installed). The user pushes from their own machine.
+
+Verdict: DRAFT: verdict pending
+
+---
+
 ## Prompt evolution
 
 | From | To | What changed in the prompt | Why |
@@ -1086,6 +1135,7 @@ Verdict: DRAFT: verdict pending
 | P-11 | P-12 | From use-case diagram (`use-case.mmd`) to pay-bill sequence diagram (`sequence-pay-bill.mmd`). | Trace the end-to-end bill payment flow with exact worked amounts (`350.00 + 2.50 = 352.50 EGP`), atomic ledger transactions, timeout/refusal branches, and Q20. |
 | P-12 | P-13 | From pay-bill sequence (`sequence-pay-bill.mmd`) to failed-payment refund sequence (`sequence-refund-failed.mmd`). | Detail `Failed -> Refunded` hold release (`352.50 EGP`), `Unknown` no-auto-refund guards (`ILLEGAL_TRANSITION`), and hard case 7 reconciliation flagging. |
 | P-13 | P-14 | From behavioral sequence diagrams to structural modular-monolith architecture (`component-modules.mmd`). | Show public-interface boundaries, `BillerAdapter` extensibility (`NFR-4`, `US-29`), shared services, and async event flow. |
+| P-16 | P-17 | From the Phase 1 DevOps skeleton to the first Phase 2 implementation task (C1), driven by an issue with an explicit TDD, ADR and docs definition of done. | Build the mock billers on a fixed branch with local-only commits. |
 
 ---
 
@@ -1107,3 +1157,4 @@ Verdict: DRAFT: verdict pending
 | 1.1 | _2026-11-25_ | _Mohamed Motaz Maher_ | Added P-15 (formerly P-08, Phase 1 biller contract specs) |
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
+| 1.4 | _2026-12-14_ | _TO BE FILLED BY THE TEAM_ | Added P-17 (Phase 2 task C1, mock billers) |
