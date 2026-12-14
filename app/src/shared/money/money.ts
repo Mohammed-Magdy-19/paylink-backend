@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js';
 
+// Keep this money type's precision and rounding local to its cloned constructor.
 const EgpDecimal = Decimal.clone({
   precision: 40,
   rounding: Decimal.ROUND_HALF_UP,
@@ -8,21 +9,38 @@ const EgpDecimal = Decimal.clone({
 const MONEY_PATTERN = /^\d{1,10}(?:\.\d{1,2})?$/;
 const RATE_PATTERN = /^\d+(?:\.\d+)?$/;
 
+function parseDecimalString(
+  value: unknown,
+  pattern: RegExp,
+  typeError: string,
+  formatError = typeError,
+): Decimal {
+  if (typeof value !== 'string') {
+    throw new TypeError(typeError);
+  }
+
+  if (!pattern.test(value)) {
+    throw new TypeError(formatError);
+  }
+
+  return new EgpDecimal(value);
+}
+
 export class Money {
   private constructor(private readonly amount: Decimal) {
+    // Prevent runtime reassignment of the wrapped Decimal.
     Object.freeze(this);
   }
 
   static fromString(value: string): Money {
-    if (typeof value !== 'string') {
-      throw new TypeError('Money value must be a string');
-    }
-
-    if (!MONEY_PATTERN.test(value)) {
-      throw new TypeError('Money value must be a non-negative EGP decimal string');
-    }
-
-    return new Money(new EgpDecimal(value));
+    return new Money(
+      parseDecimalString(
+        value,
+        MONEY_PATTERN,
+        'Money value must be a string',
+        'Money value must be a non-negative EGP decimal string',
+      ),
+    );
   }
 
   static zero(): Money {
@@ -42,13 +60,15 @@ export class Money {
   }
 
   multiplyByRate(rateString: string): Money {
-    if (typeof rateString !== 'string' || !RATE_PATTERN.test(rateString)) {
-      throw new TypeError('Rate must be a non-negative decimal string');
-    }
-
     return new Money(
       this.amount
-        .times(new EgpDecimal(rateString))
+        .times(
+          parseDecimalString(
+            rateString,
+            RATE_PATTERN,
+            'Rate must be a non-negative decimal string',
+          ),
+        )
         .toDecimalPlaces(2, EgpDecimal.ROUND_HALF_UP),
     );
   }

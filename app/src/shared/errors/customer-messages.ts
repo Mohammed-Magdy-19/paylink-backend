@@ -1,6 +1,6 @@
 import { ErrorCode } from './error-code';
 
-const templates: Record<ErrorCode, string> = {
+const customerMessageTemplates: Record<ErrorCode, string> = {
   [ErrorCode.ALREADY_REGISTERED]: 'This phone number is already registered.',
   [ErrorCode.INVALID_AMOUNT]:
     'Please enter a valid amount greater than {minimum} EGP.',
@@ -34,15 +34,16 @@ export function customerMessageFor(
   code: ErrorCode,
   parameters: Readonly<Record<string, string>> = {},
 ): string {
-  const template = templates[code];
+  // Missing codes or configured values must fail instead of using a fallback.
+  const template = customerMessageTemplates[code];
   if (typeof template !== 'string') {
     throw new RangeError(`Unknown customer message code: ${code}`);
   }
 
-  return template.replace(/\{([^}]+)\}/g, (_placeholder, key: string) => {
-    const value = parameters[key];
+  return template.replace(/\{([^}]+)\}/g, (_match, parameterName: string) => {
+    const value = parameters[parameterName];
     if (value === undefined) {
-      throw new Error(`Missing customer message parameter: ${key}`);
+      throw new Error(`Missing customer message parameter: ${parameterName}`);
     }
 
     return value;
