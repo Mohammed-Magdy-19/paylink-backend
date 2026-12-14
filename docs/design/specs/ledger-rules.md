@@ -67,4 +67,4 @@ Convention: `Debit` (`-`) decreases a wallet/liability/income account or records
 |---|---|---|---|
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 
-Related files: [state-transactions.md](state-transactions.md) (`Unknown` state retry and no-auto-refund rule), [business-rules.md](business-rules.md) (fee and commission calculation rules).
+Related files: [state-transitions.md](state-transitions.md) (`Unknown` state retry and no-auto-refund rule), [business-rules.md](business-rules.md) (fee and commission calculation rules).

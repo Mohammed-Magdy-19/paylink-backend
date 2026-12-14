@@ -29,8 +29,10 @@
 | P-13 | `2026-11-25` | `Antigravity (AI)` | Design | `Antigravity / Gemini` | [Create refund-failed sequence diagram](#p-13-create-refund-failed-sequence-diagram) | Created `docs/design/diagrams/sequence-refund-failed.mmd` covering 3 Failed triggers, atomic 352.50 EGP hold release, async notifications, 3 ILLEGAL_TRANSITION guards, and hard case 7 opt block. | DRAFT: verdict pending — Could not verify rendering (Node.js / mermaid-cli not installed); syntax reviewed manually. Verify `alt` blocks and participant layout in Mermaid renderer. |
 | P-14 | `2026-11-25` | `Antigravity (AI)` | Design | `Antigravity / Gemini` | [Create component-modules diagram](#p-14-create-component-modules-diagram) | Created `docs/design/diagrams/component-modules.mmd` (`flowchart TB`) showing the 8 modules, `BillerAdapter` + adapters, shared services (`Audit Log`, `Configuration`), async event flow, and DB/externals. | DRAFT: verdict pending — Could not verify rendering (Node.js / mermaid-cli not installed); syntax reviewed manually. Verify layout readability of edges between monolith and DB/externals. |
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
+| P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
-
+| P-17 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-17-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
+| P-18 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-18-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
 ---
 
 ## Full prompts
@@ -1033,6 +1035,52 @@ and cross-link style of docs/design/specs/.
 
 Answer summary: Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`.
 Verdict: Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`).
+### P-15a: Create Phase 1 submission report source
+
+```text
+ROLE
+You are a technical writer and software architect preparing the Phase 1
+submission report source for PayLink, an Egyptian bill-payment and digital
+wallet backend.
+
+CONTEXT
+Phase 1 deliverables (Student Brief pp. 11-12) require a PDF report covering
+Requirements, Design, DevOps Foundation, and Prompt Log. The repository
+already contains docs/requirements.md (v1.0), docs/design/specs/*.md,
+docs/design/billers/*.md, and docs/design/specs/prompt-log.md (P-01 to
+P-08), while team/stack metadata, diagrams (docs/design/diagrams/), and
+DevOps skeleton files (app/, Dockerfile, docker-compose.yml, ci.yml) are
+not yet present on this branch.
+
+TASK
+Create docs/reports/phase-1/phase-1-report.md as the Markdown source for
+the Phase 1 PDF deliverable, covering:
+1. Cover header with project metadata, Phase 1 rotating roles, and declared
+   stack.
+2. Requirements pack summary: problem summary, stakeholders, glossary,
+   business rules and worked fee/commission examples, US-01 to US-30
+   priority breakdown, NFR-1 to NFR-10 metrics, and Q1-Q19 decisions.
+3. Design pack summary: 6+2 modules and 6 design patterns, 8-state payment
+   life cycle, double-entry ledger and audit rules, 4 biller contracts, 8
+   hard cases, plus explicit diagram/API/DB placeholders.
+4. DevOps foundation governance rules and verification checklist.
+5. Prompt log summary (P-01 to P-08) and open consistency items before the
+   phase-1 tag.
+
+CONSTRAINTS
+- Follow AGENTS.md: plan first and confirm defaults before writing.
+- Never invent team names, stack choices, CI results, or diagram evidence;
+  mark missing items explicitly as [TO BE FILLED].
+- Use exact decimal EGP figures and exact PayLink state names from the
+  sources of truth.
+
+OUTPUT FORMAT
+One Markdown file at docs/reports/phase-1/phase-1-report.md ready to
+export to PDF.
+```
+
+Answer summary: Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts.
+Verdict: DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export).
 
 ### P-16: Create Phase 1 DevOps foundation
 
@@ -1067,6 +1115,27 @@ Create ONLY these files:
 
 Answer summary: Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`.
 Verdict: DRAFT: verdict pending
+### P-17: Run /check-consistency on all diagrams and specs
+
+```text
+Run the /check-consistency workflow on all diagrams in docs/design/diagrams/ and the specs. Report OK or MISMATCH per item with file and line: the 8 states and 9 transitions across state, class and sequence diagrams; class names vs ER entities; module names; Wallet derived balances; business-rule numbers; ledger entries vs ledger-rules.md. Do not edit anything. Then draft a prompt-log row marked "DRAFT: verdict pending". Wait for my decision before changing any file.
+```
+
+Answer summary: Reviewed 7 diagrams in `docs/design/diagrams/` and 7 spec files in `docs/design/specs/`; marked 9 transitions and Class-vs-ER as `OK` while listing 3 minor notes (`AGENTS.md` filename mismatch, `TBD` DB label in `component-modules.mmd`, and missing `Wallet.billerId` in `class-domain.mmd`).
+Verdict: DRAFT: verdict pending
+### P-18: Apply diagram and spec consistency fixes
+
+```text
+Proceed with the plan, with two corrections:
+
+1. Branch `docs/fix-diagram-consistency` is already checked out locally with `P-17` added to `docs/prompt-log.md`. Do NOT run `git checkout -b` again—just run `git status` to confirm and apply the edits.
+2. Do NOT use `Gemini 4 Hydrogen (Medium)`. Use the exact string `Antigravity / Gemini` for `Tool and model` in `P-18` (both the Summary table row and the detailed section) so it matches `P-17` and the earlier entries (`P-09`–`P-16`) identically, and name the AI tool in the commit message.
+
+I approve using `P-15a` for the merged `2026-11-25` report entry so `P-16` through `P-18` keep their IDs. Execute now.
+```
+
+Answer summary: Updated `sequence-pay-bill.mmd` (Unknown→Completed resolution), `class-domain.mmd` (`Wallet.billerId` + `Biller--Wallet` link), and `component-modules.mmd` (`PostgreSQL 18`), renamed `state-transitions.md` with updated `docs/design/` links, consolidated `docs/design/specs/prompt-log.md` (`P-15a`) into `docs/prompt-log.md`, and verified Mermaid rendering.
+Verdict: DRAFT: verdict pending
 
 ---
 
@@ -1086,6 +1155,7 @@ Verdict: DRAFT: verdict pending
 | P-11 | P-12 | From use-case diagram (`use-case.mmd`) to pay-bill sequence diagram (`sequence-pay-bill.mmd`). | Trace the end-to-end bill payment flow with exact worked amounts (`350.00 + 2.50 = 352.50 EGP`), atomic ledger transactions, timeout/refusal branches, and Q20. |
 | P-12 | P-13 | From pay-bill sequence (`sequence-pay-bill.mmd`) to failed-payment refund sequence (`sequence-refund-failed.mmd`). | Detail `Failed -> Refunded` hold release (`352.50 EGP`), `Unknown` no-auto-refund guards (`ILLEGAL_TRANSITION`), and hard case 7 reconciliation flagging. |
 | P-13 | P-14 | From behavioral sequence diagrams to structural modular-monolith architecture (`component-modules.mmd`). | Show public-interface boundaries, `BillerAdapter` extensibility (`NFR-4`, `US-29`), shared services, and async event flow. |
+| P-17 | P-18 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
 
 ---
 
@@ -1107,3 +1177,4 @@ Verdict: DRAFT: verdict pending
 | 1.1 | _2026-11-25_ | _Mohamed Motaz Maher_ | Added P-15 (formerly P-08, Phase 1 biller contract specs) |
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
+| 1.4 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-17 (Design consistency audit) and P-18 (Diagram & spec consistency fixes) |
