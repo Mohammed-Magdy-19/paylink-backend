@@ -31,6 +31,7 @@
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
 | P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
+| P-17 | `2026-12-09` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D1`) | Antigravity / Gemini | [Implement Task D1 (CI quality gates)](#p-17-implement-task-d1-ci-quality-gates) | Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`. | DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`. |
 | P-17 | `2026-12-14` | Mohamed Motaz Maher | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | pending |
 
 | P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
@@ -1188,6 +1189,23 @@ What the AI got wrong or the team should check (honest notes):
 
 Verdict: DRAFT: verdict pending
 
+### P-17: Implement Task D1 (CI quality gates)
+
+```text
+Implement Phase 2 Task D1 (`ci/D1-quality-gates`):
+0. Align local, Docker, and GitHub Actions on Node.js 26 via `.nvmrc`, `node:26-alpine`, and `engines.node`.
+1. Rework `.github/workflows/ci.yml` into `lint`, `test`, `images`, and `diagrams` jobs (`permissions: contents: read`, `concurrency`, `timeout-minutes`).
+2. Add Jest 70% line-coverage gate on `app/src/**/domain/**/*.ts` and `app/src/shared/money/**/*.ts`.
+3. Enforce module-boundary (`@modules/<name>`) and biller-DTO isolation lint rules (`eslint-plugin-boundaries` experiment, fallback to `dependency-cruiser@^16`).
+4. Build all Dockerfiles with Buildx (`push: false`) + `docker compose config -q`.
+5. Render all `docs/design/diagrams/*.mmd` files with `@mermaid-js/mermaid-cli` (`--no-sandbox`).
+6. Run `npm audit --omit=dev` as a non-gating report in `$GITHUB_STEP_SUMMARY`.
+7. Document everything in `docs/ci.md` and verify all negative tests locally.
+```
+
+Answer summary: Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`.
+Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`.
+
 ---
 
 ## Prompt evolution
@@ -1229,6 +1247,7 @@ Verdict: DRAFT: verdict pending
 | 1.1 | _2026-11-25_ | _Mohamed Motaz Maher_ | Added P-15 (formerly P-08, Phase 1 biller contract specs) |
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
+| 1.4 | _2026-12-13_ | _Mohammed Magdy Mohammed_ | Added P-17 (Phase 2 Task D1: ci/D1-quality-gates) |
 | 1.4 | _2026-12-14_ | _Mohamed Motaz Maher_ | Added P-17 (Phase 2 task C1, mock billers) |
 | 1.5 | _2026-12-13_ | _Mohammed_ | Added P-18 (Phase 2 AR1: ADR-001 and arch-component-layers.mmd) |
 | 1.6 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (Design consistency audit) and P-20 (Diagram & spec consistency fixes) |
