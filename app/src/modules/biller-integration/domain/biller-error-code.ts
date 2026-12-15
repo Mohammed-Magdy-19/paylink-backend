@@ -1,5 +1,12 @@
 import { ErrorCode } from '../../../shared/errors/error-code';
 
+function isOneOf<Member>(
+  members: readonly Member[],
+  value: unknown,
+): value is Member {
+  return (members as readonly unknown[]).includes(value);
+}
+
 // The error codes an adapter may report. They are a subset of the shared
 // ErrorCode, so the taxonomy adds no new customer-facing code (Q30).
 export const BILLER_ERROR_CODES = [
@@ -13,7 +20,7 @@ export const BILLER_ERROR_CODES = [
 export type BillerErrorCode = (typeof BILLER_ERROR_CODES)[number];
 
 export function isBillerErrorCode(value: unknown): value is BillerErrorCode {
-  return (BILLER_ERROR_CODES as readonly unknown[]).includes(value);
+  return isOneOf(BILLER_ERROR_CODES, value);
 }
 
 // Why a biller refused a payment, in PayLink's own words. Raw biller codes
@@ -31,5 +38,5 @@ export type BillerRefusalReason = (typeof BILLER_REFUSAL_REASONS)[number];
 export function isBillerRefusalReason(
   value: unknown,
 ): value is BillerRefusalReason {
-  return (BILLER_REFUSAL_REASONS as readonly unknown[]).includes(value);
+  return isOneOf(BILLER_REFUSAL_REASONS, value);
 }
