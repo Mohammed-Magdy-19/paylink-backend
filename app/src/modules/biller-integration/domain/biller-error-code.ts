@@ -1,30 +1,35 @@
 import { ErrorCode } from '../../../shared/errors/error-code';
 
-export type BillerErrorCode =
-  | ErrorCode.BILL_NOT_FOUND
-  | ErrorCode.NO_LIVE_INQUIRY
-  | ErrorCode.BILLER_UNAVAILABLE
-  | ErrorCode.BILLER_REFUSED
-  | ErrorCode.PAYMENT_PROCESSING;
+// The error codes an adapter may report. They are a subset of the shared
+// ErrorCode, so the taxonomy adds no new customer-facing code (Q30).
+export const BILLER_ERROR_CODES = [
+  ErrorCode.BILL_NOT_FOUND,
+  ErrorCode.NO_LIVE_INQUIRY,
+  ErrorCode.BILLER_UNAVAILABLE,
+  ErrorCode.BILLER_REFUSED,
+  ErrorCode.PAYMENT_PROCESSING,
+] as const;
 
-export type BillerRefusalReason =
-  | 'INVALID_ACCOUNT'
-  | 'AMOUNT_MISMATCH'
-  | 'ALREADY_PAID'
-  | 'OTHER';
-
-// Stubs for the red stage of C2a: the tests fail until the green commit.
-export const BILLER_ERROR_CODES: readonly BillerErrorCode[] = [];
-export const BILLER_REFUSAL_REASONS: readonly BillerRefusalReason[] = [];
+export type BillerErrorCode = (typeof BILLER_ERROR_CODES)[number];
 
 export function isBillerErrorCode(value: unknown): value is BillerErrorCode {
-  void value;
-  throw new Error('not implemented');
+  return (BILLER_ERROR_CODES as readonly unknown[]).includes(value);
 }
+
+// Why a biller refused a payment, in PayLink's own words. Raw biller codes
+// (EL_*, AQ-*, TN_*, NC_*) never leave the adapters; C3 turns the reason into
+// the SMS text.
+export const BILLER_REFUSAL_REASONS = [
+  'INVALID_ACCOUNT',
+  'AMOUNT_MISMATCH',
+  'ALREADY_PAID',
+  'OTHER',
+] as const;
+
+export type BillerRefusalReason = (typeof BILLER_REFUSAL_REASONS)[number];
 
 export function isBillerRefusalReason(
   value: unknown,
 ): value is BillerRefusalReason {
-  void value;
-  throw new Error('not implemented');
+  return (BILLER_REFUSAL_REASONS as readonly unknown[]).includes(value);
 }
