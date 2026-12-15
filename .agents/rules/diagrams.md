@@ -5,7 +5,7 @@ Applies to everything in `docs/design/diagrams/`.
 ## Format
 - Source files only: `.puml` (PlantUML) or `.mmd` (Mermaid). Pick one tool per diagram and keep it. No screenshots.
 - Required diagrams: `use-case`, `class-domain`, `sequence-pay-bill`, `sequence-refund-failed`, `state-payment`, `er-diagram`.
-- Optional extras: `activity-pay-bill`, `component-modules`, `deployment-compose`. Only keep an extra if it adds information and stays consistent.
+- Optional extras / Phase 2 architecture diagrams: `activity-pay-bill`, `component-modules` (replaced by `arch-component-layers`), `arch-component-layers`, `arch-module-communication`, `arch-data-ownership`, `arch-event-driven`, `arch-deployment`, `deployment-compose`. Only keep an extra if it adds information and stays consistent.
 - File names are lowercase with hyphens. Each file starts with a comment: purpose, last updated, related requirements (US/FR ids).
 
 ## Consistency (graded)
