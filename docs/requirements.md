@@ -346,12 +346,16 @@ As the business, I want the balance never to go negative.
 | Q22 | Should `Money.fromString()` trim surrounding whitespace, or reject it while `MoneyString()` trims at the API boundary? | A1 planning, 2026-12-14 | Reject surrounding whitespace in `Money.fromString()`; `MoneyString()` trims at the API boundary. |
 | Q23 | How should fractional rates be returned by `ConfigService` without using JS numbers? | A1 planning, 2026-12-14 | Return validated decimal strings and pass them to `Money.multiplyByRate(rateString)`. |
 | Q24 | Should A1 support promotion date keys even though no active promotion is seeded? | Phase 2 plan §6.2; A1 planning, 2026-12-14 | Include allow-listed promotion date keys and a typed date getter; do not seed an active promotion. |
+| Q25 | Should AR3 assign each A2 table to one owner and prohibit cross-module table access? | Phase 2 plan §5.2; A2 migrations; `er-diagram.mmd` | **Proposed, pending the 20-minute team meeting:** one owner per each of the 20 tables; other modules use the owner's public `index.ts` and ID-only references. See ADR-003 and `arch-data-ownership.mmd`. |
+| Q26 | Should database foreign keys across module boundaries remain in the single-database design? | A2 migrations; Phase 2 plan §5.2 | **Proposed, pending the 20-minute team meeting:** retain current FKs for integrity; they do not authorize foreign-table reads or joins. Revisit only as a deliberate service-split migration. |
+| Q27 | Which module owns the payment state + ledger transaction, and how does an owner join it? | `ledger-rules.md`; ADR-002 pending | **Proposed, pending ADR-002 and the team meeting:** Payment Processing owns the application transaction boundary; Accounts and Wallet joins its transaction for ledger writes. The exact public transaction context remains OPEN for AR2. |
+| Q28 | Which ORM source is authoritative for Phase 2, given the TypeORM A2 code and Prisma 7 documentation? | Phase 2 plan §7.2; A2 migrations and `app/package.json`; `.agents/rules/libraries.md`; ADR-001 | **OPEN for Mohammed, Architecture lead:** for ADR-003 only, treat TypeORM as the current implementation and keep the ownership decision ORM-agnostic. Reconcile the conflicting sources in the team meeting; AR3 changes none of them. |
 
 ---
 
-## 10. Traceability table (requirement → module → planned test)
+## 10. Traceability table (requirement/task → module → planned test)
 
-| FR / NFR | Story / measure | Module | Planned test (name) |
+| FR / NFR / Task | Story / measure | Module | Planned test (name) |
 |---|---|---|---|
 | FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet` |
 | FR-2 | US-02 | Accounts & Wallet | `test_upgrade_raises_daily_limit` |
@@ -383,6 +387,9 @@ As the business, I want the balance never to go negative.
 | FR-28 | US-28 | Reporting | `test_daily_totals_report` |
 | NFR-6 | Testability: at least 70% line coverage on domain logic | Shared Validation | `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected` |
+| NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected` |
+| NFR-4 | Modifiability: adding a biller touches only Biller Integration and configuration | Biller Integration / Shared Configuration | `test_new_biller_added_without_changing_modules` |
+| AR3 | Proposed ownership: all 20 A2 tables assigned exactly once; see Q25–Q28 | All eight modules / Shared Kernel | Manual migration-to-ER-to-ownership-map review |
 | (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` |
 
 ---

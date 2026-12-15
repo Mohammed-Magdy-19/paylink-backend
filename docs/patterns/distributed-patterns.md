@@ -15,7 +15,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Health Endpoint Monitoring | C1, D2, D6 | `app/src/health.controller.ts`, `app/src/mock-billers/health/`, `docker-compose.yml` | `test_mock_biller_health_returns_503_when_down`, `test_mock_biller_health_recovers_after_reset`, `test_mock_biller_health_is_never_delayed`, `test_ready_fails_when_database_down`, `test_deploy_rolls_back_when_health_fails` | DOING (C1 part done: mock biller `/health`; D2 and D6 pending) |
 | Queue-Based Load Leveling | D5a, D7 | `app/src/modules/notifications/` | `test_payment_latency_unaffected_when_sms_provider_slow` | TODO |
 | Quarantine | D5a, A7 | `app/src/modules/notifications/`, `app/src/modules/reconciliation/` | `test_poison_message_goes_to_dead_letter_after_3_attempts`, `test_malformed_settlement_line_listed_not_fatal` | TODO |
-| Index Table | A2 | `app/src/migrations/` | `test_migration_creates_required_indexes` | TODO |
+| Index Table | A2, AR3 — [ADR-003](../adr/003-data-ownership.md) | `app/src/migrations/` | `test_migration_creates_required_indexes` | TODO |
 | Claim Check | D5b, A7 | `app/src/modules/reconciliation/` | `test_reconciliation_event_carries_file_reference_not_content` | TODO |
 | Asynchronous Request-Reply | B4a, C4, C5 | `app/src/modules/payment-processing/`, `app/src/modules/biller-integration/topupnet/` | `test_pay_returns_202_with_status_url_when_unknown`, `test_topupnet_callback_correlated_by_reference` | TODO |
 | Publisher-Subscriber | D3, D5a, D5b | decided in ADR-002 and ADR-004 | `test_completed_event_reaches_notifications_and_reconciliation` | TODO |
@@ -29,7 +29,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Scheduler Agent Supervisor | C4 | `app/src/modules/biller-integration/` | `test_supervisor_marks_awaiting_reconciliation_after_3_failures` | TODO |
 | Locking and Semaphores | A5, B4b, C2b | `app/src/modules/accounts-wallet/`, `app/src/modules/biller-integration/resilience/` | `test_concurrent_payments_one_rejected` | TODO |
 | Gateway Offloading (in-app) | A3, D4 | `app/src/shared/` (guards, interceptors) | `test_role_guard_blocks_customer_from_admin_endpoints`, `test_correlation_id_on_every_request` | TODO |
-| External Configuration Store | A1, D6 | `app/src/shared/config/` | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entry` | DONE |
+| External Configuration Store | A1, D6, AR3 — [ADR-003](../adr/003-data-ownership.md) | `app/src/shared/config/` | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entry` | DONE |
 | Strangler Fig (light) | C7 | `app/src/modules/biller-integration/electroco/` | `test_electroco_version_switch_by_config` | TODO |
 | Rolling deployment with health gate | D6 | `.github/workflows/`, `docker-compose.yml` | `test_deploy_rolls_back_when_health_fails` | TODO |
 

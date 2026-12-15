@@ -45,6 +45,7 @@
 | P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-27-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | Fixed: the Promise assertion uses Jest's asynchronous rejection matcher rather than the synchronous capture helper. |
 | P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4. |
 | P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | Fixed: the fixture error was corrected and the red run then failed at assertions as intended. |
+| P-30 | `2026-12-15` | Mahmoud Khaled Anwar | Architecture (`AR3`) | GitHub Copilot (model not surfaced in session) | [Create ADR-003 data ownership and diagram](#p-30-create-adr-003-data-ownership-and-diagram) | Drafted the proposed single-database ownership decision, mapped all 20 A2 tables, and added the matching ownership diagram, Q25–Q28 and traceability updates. Mermaid rendered to a temporary SVG using installed Chrome; the ORM source conflict and transaction-context details remain explicit OPEN items. | DRAFT: verdict pending — Team must verify the ownership map, cross-module FK policy, transaction interface, future C4/C5/AR4 tables, ORM source conflict and rendered diagram before accepting. |
 ---
 
 ## Full prompts
@@ -1264,6 +1265,33 @@ referenced before declaration, causing a runtime initialization failure before
 assertions. The initial output was retained separately and the red suite rerun.
 
 Verdict: Fixed: the fixture error was corrected and the red run then failed at assertions as intended.
+
+### P-30: Create ADR-003 data ownership and diagram
+
+```text
+Follow AGENTS.md and the p2-adr/new-diagram workflows for AR3. Propose
+one owner for every table in the real A2 migrations, compare the three
+ownership options against NFR-1/NFR-4 and the plan's delivery/reporting/
+deployment criteria, define the transaction and foreign-key proposal,
+and document all unresolved items explicitly. Create the required
+arch-data-ownership.mmd, update traceability, relevant pattern rows,
+the DAG status and this prompt log. Keep the ADR Proposed until the
+20-minute meeting. Documentation and diagram only; do not change code,
+migrations, packages, the ER diagram, or A1/A2 files. Do not commit or push.
+```
+
+Answer summary: Proposed Option B with an ORM-agnostic, exact 20-table owner
+map, owner interfaces, ID-only cross-module references and a single payment
+transaction boundary. The diagram and traceability are aligned; Q25–Q28 and
+future retry, event-deduplication and outbox choices remain OPEN for review.
+
+Verdict: DRAFT: verdict pending — An unrelated Pylance documentation skill was
+activated by mistake and had no repository effect. The first Mermaid render
+attempts lacked a configured browser / had a temporary config encoding issue;
+rendering then succeeded with installed Chrome and a temporary Puppeteer
+configuration. The user resolved the ORM source conflict for this task only;
+the wider conflict remains an Architecture-lead agenda item. Confirm all OPEN
+items in the team meeting.
 
 
 ---
