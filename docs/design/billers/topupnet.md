@@ -64,7 +64,7 @@ TopUpNet calls PayLink minutes later with `"success"` or `"failed"`:
 ```
 - **Duplicate callback rule (`US-14`, Hard Case 6):** If `callbackId` was already processed, or the payment is already in a final state (`Completed` or `Refunded`), PayLink **ignores the duplicate, logs it in payment history (`US-20`), creates zero new state transitions or ledger entries, and returns `200 OK`**.
 
-### 2.3 Status Re-Query (`GET /v1/topups/{paymentReference}`) (`US-13`, `state-transactions.md`)
+### 2.3 Status Re-Query (`GET /v1/topups/{paymentReference}`) (`US-13`, `state-transitions.md`)
 Used only if the initial `POST /v1/topups` timed out (`> 10 s`, entering `Unknown`) for the `1`, `5`, and `15` min retries. Returns `"accepted"`, `"success"`, `"failed"`, or `404`.
 
 ---
@@ -119,4 +119,4 @@ PAY-20261125-000309,TN-REQ-88412,01012345678,120.00,EGP,success,2026-11-25T16:04
 |---|---|---|---|
 | 1.0 | 2026-11-25 | Team / AI | Initial TopUpNet biller contract specification |
 
-Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transactions.md](../specs/state-transactions.md), [hard-cases.md](../specs/hard-cases.md).
+Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transitions.md](../specs/state-transitions.md), [hard-cases.md](../specs/hard-cases.md).

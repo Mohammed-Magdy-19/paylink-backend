@@ -1,5 +1,5 @@
 %% Purpose: Sequence diagram for paying an electricity bill from wallet (worked example: 350.00 + 2.50 = 352.50 EGP)
-%% Last updated: 2026-11-25
+%% Last updated: 2026-12-14
 %% Related stories: US-08, US-09, US-10, US-12, US-13, US-15, US-16, US-17, US-18, US-19, US-22, US-25, US-30
 %% Related FRs: FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-16, FR-18, FR-22, FR-25
 %% Note: Audit Log is a shared service (NOT a module) and is shown only where a money movement is recorded.
@@ -162,6 +162,11 @@ sequenceDiagram
         Note over PayProc,BillerInt: Scheduler re-queries at 1, 5, and 15 min (each attempt recorded), then waits for reconciliation.
         PayProc-->>App: PAYMENT_PROCESSING (still being processed)
         App-->>Customer: Your payment is still being processed (352.50 EGP held)
+        opt Later resolution confirms payment (callback, re-query 1/5/15 min, or settlement file)
+            BillerInt-->>PayProc: BillerConfirmed(billerRef)
+            PayProc->>PayProc: Transition Unknown -> Completed (final)
+            Note over PayProc,AccWallet: Same atomic ledger entries as 6a Completed: customer held -352.50, biller payable +350.00, PayLink fee income +2.50 (+ commission expense -1.00 and agent wallet +1.00 if agent paid)
+        end
     end
 
     %% =========================================================

@@ -88,4 +88,4 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 | 1.1 | _2026-12-08_ | _Team (X0)_ | Recorded Phase 2 X0 decisions (TypeORM, `decimal.js`, RabbitMQ candidate) |
 
-Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transactions.md](state-transactions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).
+Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transitions.md](state-transitions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).
