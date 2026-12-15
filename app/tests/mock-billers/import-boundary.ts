@@ -36,7 +36,8 @@ export function findBoundaryViolations(files: SourceFile[], srcRoot: string): st
   for (const file of files) {
     const filePath = resolve(file.path);
     const fileIsInside = isInside(filePath, boundary);
-    const shownPath = filePath.slice(resolve(srcRoot).length + 1);
+    // Always show forward slashes, so the report reads the same on Windows and Linux.
+    const shownPath = filePath.slice(resolve(srcRoot).length + 1).split(sep).join('/');
 
     for (const specifier of importSpecifiers(file.content)) {
       if (!specifier.startsWith('.')) {
