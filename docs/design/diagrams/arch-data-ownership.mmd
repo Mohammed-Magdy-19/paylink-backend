@@ -1,0 +1,68 @@
+%% Purpose: Proposed table ownership and ID-only references for PayLink (AR3 / ADR-003)
+%% Last updated: 2026-12-15
+%% Related requirements: US-05, US-09, US-10, US-11, US-12, US-20, US-25, US-29, US-30, NFR-1, NFR-4
+
+flowchart LR
+    subgraph ACC["Accounts and Wallet"]
+        ACCOUNT["ACCOUNT"]
+        WALLET["WALLET"]
+        LEDGER_ENTRY["LEDGER_ENTRY"]
+    end
+
+    subgraph CAT["Biller Catalog"]
+        BILLER["BILLER"]
+        BILLER_SERVICE["BILLER_SERVICE"]
+        BILLER_FIELD["BILLER_FIELD"]
+    end
+
+    subgraph PAY["Payment Processing"]
+        PAYMENT["PAYMENT"]
+        PAYMENT_STATE_HISTORY["PAYMENT_STATE_HISTORY"]
+        IDEMPOTENCY_RECORD["IDEMPOTENCY_RECORD"]
+        REFUND_REQUEST["REFUND_REQUEST"]
+    end
+
+    subgraph INT["Biller Integration"]
+        BILLER_CALLBACK["BILLER_CALLBACK"]
+        RETRY_ATTEMPT["RETRY_ATTEMPT"]
+    end
+
+    subgraph FEES["Fees and Commissions"]
+        FEE_RULE["FEE_RULE"]
+        PROMOTION["PROMOTION"]
+    end
+
+    subgraph NOTIF["Notifications"]
+        NOTIFICATION_TEMPLATE["NOTIFICATION_TEMPLATE"]
+        NOTIFICATION["NOTIFICATION"]
+    end
+
+    subgraph FRAUD["Fraud Checks"]
+        FRAUD_NONE["No A2-owned tables"]
+    end
+
+    subgraph REC["Reconciliation"]
+        SETTLEMENT_FILE["SETTLEMENT_FILE"]
+        RECONCILIATION_ITEM["RECONCILIATION_ITEM"]
+    end
+
+    subgraph SHARED["Shared Kernel"]
+        AUDIT_RECORD["AUDIT_RECORD"]
+        CONFIG_ENTRY["CONFIG_ENTRY"]
+    end
+
+    ACCOUNT -. "customer_account_id / agent_account_id" .-> PAYMENT
+    ACCOUNT -. "account_id" .-> IDEMPOTENCY_RECORD
+    ACCOUNT -. "account IDs" .-> REFUND_REQUEST
+    BILLER -. "biller_id" .-> WALLET
+    BILLER_SERVICE -. "biller_service_id" .-> PAYMENT
+    BILLER -. "biller_id" .-> PROMOTION
+    BILLER -. "biller_id" .-> SETTLEMENT_FILE
+    PAYMENT -. "payment_id" .-> LEDGER_ENTRY
+    PAYMENT -. "payment_id" .-> BILLER_CALLBACK
+    PAYMENT -. "payment_id" .-> RETRY_ATTEMPT
+    PAYMENT -. "payment_id" .-> NOTIFICATION
+    PAYMENT -. "payment_id" .-> RECONCILIATION_ITEM
+
+    classDef empty fill:#f5f5f5,stroke:#777,stroke-dasharray:4 3,color:#555
+    class FRAUD_NONE empty
