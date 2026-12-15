@@ -1,0 +1,126 @@
+%% Purpose: مخطط المكونات والطبقات المعمارية (ADR-001 / AR1) لنظام PayLink باستخدام Pragmatic Hybrid Modular Monolith
+%% Last updated: 2026-12-13
+%% Related stories & NFRs: US-08, US-09, US-13, US-14, US-15, US-22, US-26, US-29, NFR-1, NFR-4, NFR-6
+%% Note: Communication style: ADR-002 (AR2) - الأسهم تمثل الاعتماد المسموح عبر Public Interface فقط
+%% Note: Audit Log يُكتب عبر shared/db/ Repository وليس Domain Module مستقلاً
+
+flowchart TD
+
+    classDef moduleBox fill:#e8f4fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
+    classDef layerBox fill:#ffffff,stroke:#1976d2,stroke-width:1.5px,color:#0d47a1
+    classDef sharedBox fill:#fff8e1,stroke:#ef6c00,stroke-width:2px,stroke-dasharray:5 3,color:#e65100
+    classDef extBox fill:#f5f5f5,stroke:#616161,stroke-width:2px,color:#212121
+    classDef aclBox fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px,stroke-dasharray:4 2,color:#4a148c
+
+    %% =========================================================
+    %% العملاء وبوابة الـ API الداخلية (In-App Gateway Offloading)
+    %% =========================================================
+    subgraph CLIENTS["Clients & In-App Gateway Offloading"]
+        direction LR
+        APP["Mobile App & Agent Terminal"]:::extBox
+        ADMIN_UI["Admin & Support UI"]:::extBox
+        GW["In-App Gateway Offloading<br/>(Guards, ValidationPipe, Correlation ID, Pino)"]:::sharedBox
+        APP --> GW
+        ADMIN_UI --> GW
+    end
+
+    %% =========================================================
+    %% وحدات النطاق الثماني (Pragmatic Hybrid Modular Monolith)
+    %% =========================================================
+    subgraph MONOLITH["PayLink Modular Monolith (app/src/modules/*)"]
+        direction TB
+
+        %% --- وحدة Payment Processing (موسعة لإظهار الطبقات الأربع) ---
+        subgraph PAY_MOD["Payment Processing (payment-processing)"]
+            direction TB
+            PAY_API["api/ (Controllers & DTOs)"]:::layerBox
+            PAY_APP["application/ (Orchestrator & Transaction Runner)"]:::layerBox
+            PAY_DOM["domain/ (State Machine & Payment Entities)"]:::layerBox
+            PAY_PORTS["ports/ (Outbound Ports & Injection Tokens)"]:::layerBox
+            PAY_INFRA["infrastructure/ (Prisma 7 Repository + $queryRaw)"]:::layerBox
+            PAY_API --> PAY_APP
+            PAY_APP --> PAY_DOM
+            PAY_APP --> PAY_PORTS
+            PAY_INFRA -.->|"implements"| PAY_PORTS
+        end
+
+        %% --- وحدة Biller Integration (موسعة مع حدود ACL) ---
+        subgraph INT_ACL["Anti-Corruption Layer: Biller Integration (biller-integration)"]
+            direction TB
+            INT_API["index.ts & api/ (Public Entry & Webhook DTOs)"]:::aclBox
+            INT_APP["application/ (Adapter Factory & Retry Command)"]:::aclBox
+            INT_DOM["domain/ (Canonical Biller Model & Error Codes)"]:::aclBox
+            INT_PORT["ports/ (BillerAdapter Port)"]:::aclBox
+            INT_INFRA["infrastructure/ (ElectroCo, AquaCo, TopUpNet, NetCo + cockatiel 3)"]:::aclBox
+            INT_API --> INT_APP
+            INT_APP --> INT_DOM
+            INT_APP --> INT_PORT
+            INT_INFRA -.->|"implements"| INT_PORT
+        end
+
+        %% --- الوحدات الست الأخرى (مختصرة وتلتزم بنفس الطبقات الأربع) ---
+        subgraph OTHER_MODS["Other Modules (نفس الطبقات: api / application / domain / infrastructure + index.ts)"]
+            direction LR
+            ACC["Accounts and Wallet<br/>(accounts-wallet)"]:::moduleBox
+            CAT["Biller Catalog<br/>(biller-catalog)"]:::moduleBox
+            FEE["Fees and Commissions<br/>(fees-commissions)"]:::moduleBox
+            FRD["Fraud Checks<br/>(fraud-checks)"]:::moduleBox
+            NOTIF["Notifications<br/>(notifications)"]:::moduleBox
+            REC["Reconciliation<br/>(reconciliation)"]:::moduleBox
+        end
+    end
+
+    %% =========================================================
+    %% النواة المشتركة (Shared Kernel - بدون منطق أعمال)
+    %% =========================================================
+    subgraph SHARED["Shared Kernel (app/src/shared/)"]
+        direction LR
+        MONEY["money/<br/>Money (decimal.js + dinero.js hidden)"]:::sharedBox
+        ERR["errors/<br/>Domain & API Error Codes"]:::sharedBox
+        CFG["config/<br/>Env & Config Store"]:::sharedBox
+        VAL["validation/<br/>DTO Validation Kit"]:::sharedBox
+        DB_SHARED["db/<br/>Prisma 7 Client & Shared Audit Repository"]:::sharedBox
+    end
+
+    %% =========================================================
+    %% الأنظمة الخارجية (External Systems)
+    %% =========================================================
+    subgraph EXT["External Systems"]
+        direction LR
+        PG[("PostgreSQL 18")]:::extBox
+        BILLERS["Mock Billers<br/>(ElectroCo, AquaCo, TopUpNet, NetCo optional)"]:::extBox
+        SMS_EXT["Simulated SMS / Push Provider"]:::extBox
+        BROKER["Message Broker<br/>(decided in AR4)"]:::extBox
+    end
+
+    %% =========================================================
+    %% علاقات الاعتماد المسموحة عبر Public Interfaces (@modules/<name>)
+    %% Communication style: ADR-002 (AR2)
+    %% =========================================================
+    GW -->|"may call public interface"| PAY_API
+    GW -->|"may call public interface"| ACC
+    GW -->|"may call public interface"| CAT
+    GW -->|"may call public interface"| REC
+    GW -->|"may read/update config"| CFG
+
+    PAY_APP -->|"public interface"| ACC
+    PAY_APP -->|"public interface"| CAT
+    PAY_APP -->|"public interface"| FEE
+    PAY_APP -->|"public interface"| FRD
+    PAY_APP -->|"public interface"| INT_API
+    PAY_APP -->|"public interface (AR2: ADR-002)"| NOTIF
+
+    INT_API -->|"deliver async callback"| PAY_APP
+    REC -->|"public interface"| INT_API
+    REC -->|"public interface"| PAY_APP
+    FRD -->|"public interface"| ACC
+    FRD -->|"public interface (AR2/AR3)"| PAY_APP
+
+    %% ارتباطات النواة المشتركة والأنظمة الخارجية
+    MONOLITH -->|"uses Shared Kernel"| SHARED
+    PAY_INFRA -->|"Prisma 7 + $queryRaw"| PG
+    DB_SHARED -->|"Prisma 7 pg adapter"| PG
+    INT_INFRA -->|"REST / SOAP / CSV (cockatiel 3)"| BILLERS
+    NOTIF -->|"send SMS & push"| SMS_EXT
+    NOTIF -.->|"broker consumer (AR4)"| BROKER
+    REC -.->|"broker consumer (AR4)"| BROKER

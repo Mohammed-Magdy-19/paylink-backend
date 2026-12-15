@@ -72,7 +72,7 @@ Header: `Idempotency-Key: <uuid>`
 }
 ```
 
-### 2.3 Status Re-Query for `Unknown` Retries (`US-13`, `state-transactions.md`)
+### 2.3 Status Re-Query for `Unknown` Retries (`US-13`, `state-transitions.md`)
 `GET /v1/payments/{paymentReference}`
 
 Called at `1`, `5`, and `15` minutes after a `10 s` timeout while payment is `Unknown`.
@@ -128,4 +128,4 @@ PAY-20261125-000101,EL-TX-774920,EG-EL-904210,350.00,EGP,CONFIRMED,2026-11-25T14
 |---|---|---|---|
 | 1.0 | 2026-11-25 | Team / AI | Initial ElectroCo v1 biller contract specification |
 
-Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transactions.md](../specs/state-transactions.md), [hard-cases.md](../specs/hard-cases.md).
+Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transitions.md](../specs/state-transitions.md), [hard-cases.md](../specs/hard-cases.md).

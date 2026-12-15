@@ -50,4 +50,4 @@
 |---|---|---|---|
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 
-Related files: [module-interfaces.md](module-interfaces.md) (`IDEMPOTENCY_CONFLICT` and `INSUFFICIENT_FUNDS`), [ledger-rules.md](ledger-rules.md) (ledger sum and balance invariant), [state-transactions.md](state-transactions.md) (hard case 2 / `US-13`).
+Related files: [module-interfaces.md](module-interfaces.md) (`IDEMPOTENCY_CONFLICT` and `INSUFFICIENT_FUNDS`), [ledger-rules.md](ledger-rules.md) (ledger sum and balance invariant), [state-transitions.md](state-transitions.md) (hard case 2 / `US-13`).

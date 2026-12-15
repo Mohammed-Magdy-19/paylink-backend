@@ -26,10 +26,10 @@
 |---|---|---|---|
 | Adapter and Factory | Integrates heterogeneous biller protocols behind one interface and instantiates the matching biller handler from configuration | Biller Integration | [module-interfaces.md](module-interfaces.md) |
 | Strategy | Selects and applies configurable fee calculation rules per service and promotion | Fees & Commissions | [business-rules.md](business-rules.md) |
-| State | Enforces legal payment life-cycle states and transitions (`requirements.md` section 5) | Payment Processing | [state-transactions.md](state-transactions.md) |
+| State | Enforces legal payment life-cycle states and transitions (`requirements.md` section 5) | Payment Processing | [state-transitions.md](state-transitions.md) |
 | Chain of Responsibility | Runs sequential fraud and limit checks (single limits, daily limit, velocity, account block) before holding funds | Fraud Checks | [business-rules.md](business-rules.md) |
 | Observer | Triggers asynchronous SMS and push notifications on payment completion or failure without coupling notification failures to payment state | Notifications | [hard-cases.md](hard-cases.md) |
-| Command | Encapsulates scheduled biller re-query retry attempts for `Unknown` payments | Biller Integration | [state-transactions.md](state-transactions.md) |
+| Command | Encapsulates scheduled biller re-query retry attempts for `Unknown` payments | Biller Integration | [state-transitions.md](state-transitions.md) |
 
 ---
 
@@ -39,4 +39,4 @@
 |---|---|---|---|
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 
-Related files: [business-rules.md](business-rules.md), [state-transactions.md](state-transactions.md), [ledger-rules.md](ledger-rules.md), [module-interfaces.md](module-interfaces.md), [hard-cases.md](hard-cases.md).
+Related files: [business-rules.md](business-rules.md), [state-transitions.md](state-transitions.md), [ledger-rules.md](ledger-rules.md), [module-interfaces.md](module-interfaces.md), [hard-cases.md](hard-cases.md).

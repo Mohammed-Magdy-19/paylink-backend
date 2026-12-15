@@ -1,5 +1,5 @@
 %% Purpose: PayLink domain model class diagram (Mermaid classDiagram)
-%% Last updated: 2026-11-25
+%% Last updated: 2026-12-14
 %% Related stories: US-01 to US-07, US-09 to US-14, US-16 to US-26, US-27 (Could), US-29, US-30
 %% Related FRs: FR-1 to FR-28
 %% Note: AuditRecord and ConfigEntry are shared services, NOT modules.
@@ -25,6 +25,7 @@ classDiagram
 
     class Wallet {
         +UUID id
+        +UUID billerId
         +String walletType
         +String currency
         +availableBalance() Decimal
@@ -250,6 +251,7 @@ classDiagram
     %% Relationships
     %% =========================================================
     Account "1" -- "0..*" Wallet : owns
+    Biller "0..1" -- "0..*" Wallet : has payable wallet
     Wallet "1" -- "0..*" LedgerEntry : records
     LedgerEntry ..> LedgerAccount : uses
 
