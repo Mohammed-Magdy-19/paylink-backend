@@ -2,18 +2,26 @@ import { ConfigEntry, ConfigStore } from './config-store';
 import { ConfigValueType } from './config-keys';
 
 export class InMemoryConfigStore implements ConfigStore {
-  constructor(_entries: readonly ConfigEntry[] = []) {}
+  private readonly entries = new Map<string, ConfigEntry>();
 
-  async get(_key: string): Promise<ConfigEntry | undefined> {
-    throw new Error('not implemented');
+  constructor(entries: readonly ConfigEntry[] = []) {
+    for (const entry of entries) {
+      this.entries.set(entry.key, { ...entry });
+    }
+  }
+
+  async get(key: string): Promise<ConfigEntry | undefined> {
+    const entry = this.entries.get(key);
+    return entry ? { ...entry } : undefined;
   }
 
   async set(
-    _key: string,
-    _value: string,
-    _valueType: ConfigValueType,
-    _updatedBy: string,
+    key: string,
+    value: string,
+    valueType: ConfigValueType,
+    updatedBy: string,
   ): Promise<void> {
-    throw new Error('not implemented');
+    void updatedBy;
+    this.entries.set(key, { key, value, valueType });
   }
 }
