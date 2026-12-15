@@ -11,11 +11,11 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | ID | Flag | Task | Owner | Depends on | Effort (pd) | Level | Status | Branch / PR |
 |---|---|---|---|---|---|---|---|---|
 | X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | MERGED | feat/X0-decisions-and-setup |
-| A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | TODO |  |
-| A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | TODO |  |
+| A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | REVIEW | feat/A1-shared-kernel |
+| A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | MERGED | ci/A2-Data-Base (PR #51) |
 | C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | DOING | feat/C1-mock-billers (issue #14) |
 | D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
-| AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | REVIEW | docs/AR1-architecture-style |
+| AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | MERGED | docs/AR1-architecture-style (PR #52) |
 | AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | TODO | |
 | A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
 | A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | TODO | |
@@ -51,3 +51,5 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | D8 | ★ | Final assembly | All (Motaz leads) | D4, D5b, AR5, AR6, AR7 | 2.0 | 7 | TODO | |
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
+
+For Mahmoud, AR3 is the next READY task. A3 remains blocked until A1 and AR3 are MERGED.

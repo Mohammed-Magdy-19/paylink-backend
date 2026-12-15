@@ -343,12 +343,15 @@ As the business, I want the balance never to go negative.
 | Q16 | Is a notification failure allowed to change the payment state? | §2.7 | **No.** Notification is asynchronous and independent from the payment result. |
 | Q20 | In `sequence-pay-bill.mmd`, `diagrams.md` lists `limits check → inquiry → fee → fraud checks`, but the bill amount is only known after inquiry. What is the exact order? | `diagrams.md`, `sequence-pay-bill.mmd` | Step 1 reads the customer's verification level and configured limits (plus checks biller availability); Step 4 runs the full `Fraud Checks` chain (including single min/max and daily limit against the inquired bill amount) after inquiry and fee calculation. |
 | Q21 | Which wallet owns the system-level ledger accounts (`biller payable`, `PayLink fee income`, `commission expense`)? | `ledger-rules.md`, `class-domain.mmd`, `er-diagram.mmd` | `Wallet` includes `wallet_type` (`CUSTOMER`, `AGENT`, `SYSTEM`), nullable `account_id` FK (null for `SYSTEM` wallets), and nullable `biller_id` FK (set for `BILLER_PAYABLE` system wallets), so every `LEDGER_ENTRY.wallet_id` is NOT NULL. *(Note: Q17–Q19 are in `business-rules.md` and `module-interfaces.md`; Q20 is reserved for limits-check order.)* |
+| Q22 | Should `Money.fromString()` trim surrounding whitespace, or reject it while `MoneyString()` trims at the API boundary? | A1 planning, 2026-12-14 | Reject surrounding whitespace in `Money.fromString()`; `MoneyString()` trims at the API boundary. |
+| Q23 | How should fractional rates be returned by `ConfigService` without using JS numbers? | A1 planning, 2026-12-14 | Return validated decimal strings and pass them to `Money.multiplyByRate(rateString)`. |
+| Q24 | Should A1 support promotion date keys even though no active promotion is seeded? | Phase 2 plan §6.2; A1 planning, 2026-12-14 | Include allow-listed promotion date keys and a typed date getter; do not seed an active promotion. |
 
 ---
 
 ## 10. Traceability table (requirement → module → planned test)
 
-| FR | Story | Module | Planned test (name) |
+| FR / NFR | Story / measure | Module | Planned test (name) |
 |---|---|---|---|
 | FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet` |
 | FR-2 | US-02 | Accounts & Wallet | `test_upgrade_raises_daily_limit` |
@@ -358,7 +361,7 @@ As the business, I want the balance never to go negative.
 | FR-6 | US-06 | Biller Catalog | `test_disabled_biller_refuses_new_payments` |
 | FR-7 | US-07 | Biller Catalog | `test_list_shows_required_fields` |
 | FR-8 | US-08 | Payment Processing | `test_inquiry_returns_amount_fee_total` |
-| FR-9 | US-09 | Payment Processing | `test_pay_bill_happy_path_completes` |
+| FR-9 | US-09 | Payment Processing | `test_pay_bill_happy_path_completes`, `test_pay_bill_dto_rejects_money_as_number`, `test_pay_bill_dto_rejects_extra_field`, `test_validation_error_envelope_has_nested_paths`, `serves the 422 envelope through the validation pipe factory` |
 | FR-10 | US-10 | Payment Processing | `test_duplicate_request_one_charge` (hard case 1) |
 | FR-11 | US-11 | Payment Processing | `test_illegal_transitions_refused` |
 | FR-12 | US-12 | Accounts & Wallet / Payment | `test_failed_payment_releases_hold` (hard case 3) |
@@ -373,11 +376,12 @@ As the business, I want the balance never to go negative.
 | FR-21 | US-21 | Accounts & Wallet | `test_block_and_unblock_account` |
 | FR-22 | US-22 | Notifications | `test_sms_and_push_on_completion` |
 | FR-23 | US-23 | Notifications | `test_sms_down_retried_then_undelivered` (hard case 5) |
-| FR-24 | US-24 | Configuration | `test_limit_change_without_restart` |
+| FR-24 | US-24 | Shared Configuration (`app/src/shared/config/`) | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entry` |
 | FR-25 | US-25 | Audit (shared) | `test_every_money_movement_has_audit_record` |
 | FR-26 | US-26 | Reconciliation | `test_settlement_difference_flagged` (hard case 7) |
 | FR-27 | US-27 | Payment Processing | `test_refund_request_approval_flow` |
 | FR-28 | US-28 | Reporting | `test_daily_totals_report` |
+| NFR-6 | Testability: at least 70% line coverage on domain logic | Shared Validation | `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected` |
 | (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` |
 
@@ -400,3 +404,4 @@ As the business, I want the balance never to go negative.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | _YYYY-MM-DD_ | _name_ | First version |
+| 1.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added A1c validation test traceability to FR-9 and NFR-6 |
