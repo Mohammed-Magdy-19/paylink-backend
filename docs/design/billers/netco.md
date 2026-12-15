@@ -87,4 +87,4 @@ Fee rule: tiered `2.00 EGP` for bill amount `≤ 200.00 EGP`; `4.00 EGP` for bil
 |---|---|---|---|
 | 1.0 | 2026-11-25 | Team / AI | Initial NetCo optional batch biller contract specification |
 
-Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transactions.md](../specs/state-transactions.md), [hard-cases.md](../specs/hard-cases.md).
+Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transitions.md](../specs/state-transitions.md), [hard-cases.md](../specs/hard-cases.md).

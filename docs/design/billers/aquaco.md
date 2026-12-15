@@ -71,7 +71,7 @@ PayLink holds `122.50 EGP` **before** calling AquaCo (`US-12`).
 - **Success response:** `<aq:PayWaterBillResponse>` with `<aq:ResultCode>AQ-000</aq:ResultCode>`, `<aq:Status>SETTLED</aq:Status>`, and `<aq:AquaTxId>AQ-TX-55109</aq:AquaTxId>`.
 - **Overpayment rejection (Brief §2.4):** If `PaidAmount > DueAmount`, AquaCo returns a SOAP Fault with `<aq:ErrorCode>AQ-OVERPAY</aq:ErrorCode>` and `<aq:ErrorDetail>Paid amount exceeds bill due amount</aq:ErrorDetail>`. (PayLink also enforces exact bill amount matching per `Q7`.)
 
-### 2.3 Status Re-Query (`SOAPAction: "QueryWaterPayment"`) (`US-13`, `state-transactions.md`)
+### 2.3 Status Re-Query (`SOAPAction: "QueryWaterPayment"`) (`US-13`, `state-transitions.md`)
 Used for the `1`, `5`, and `15` min retries when a call exceeds `10 s` and enters `Unknown`. Request carries `<aq:PayLinkTxRef>`; response returns `SETTLED` (`Completed`), `REFUSED` (`Failed`), or `AQ-TX-NOT-FOUND` (remains `Unknown`).
 
 ---
@@ -122,4 +122,4 @@ PAY-20261125-000205,AQ-TX-55109,WTR-440192,120.00,EGP,SETTLED,2026-11-25T15:01:1
 |---|---|---|---|
 | 1.0 | 2026-11-25 | Team / AI | Initial AquaCo biller contract specification |
 
-Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transactions.md](../specs/state-transactions.md), [hard-cases.md](../specs/hard-cases.md).
+Related files: [business-rules.md](../specs/business-rules.md), [ledger-rules.md](../specs/ledger-rules.md), [module-interfaces.md](../specs/module-interfaces.md), [state-transitions.md](../specs/state-transitions.md), [hard-cases.md](../specs/hard-cases.md).

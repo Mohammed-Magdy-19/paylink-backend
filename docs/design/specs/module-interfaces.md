@@ -74,8 +74,9 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 
 ## Phase 2 X0 Library Decisions
 
-- **ORM & Migrations:** TypeORM (`@nestjs/typeorm@^10`, `typeorm@^0.3`) — supports native `pessimistic_write` row locks for wallet concurrency (`A5`) and built-in migrations (`A2`).
-- **Money Library:** `decimal.js@^10.4` + `dinero.js@^2.0.0` (wrapped in a `Money` value object in `A1`) — use `decimal.js` for exact percentage/commission calculations with explicit half-up rounding, and `dinero.js` to store and display currency amounts.
+- **ORM & Migrations:** Prisma 7 with the `pg` adapter (`prisma`, `@prisma/client`, `@prisma/adapter-pg`) — one generated client; repositories are the only code that touches it; row locks use `$queryRaw` in repositories only.
+- **Money Library:** `decimal.js@^10.4` + `dinero.js@^2.0.0` (wrapped in a `Money` value object in `app/src/shared/money`) — use `decimal.js` for exact percentage/commission calculations (`ROUND_HALF_UP`), and `dinero.js` for currency-safe storage, allocation, and display.
+- **Resilience:** `cockatiel@^3.0.0` — used only inside Biller Integration (one policy set per biller).
 - **Messaging Broker Candidate:** RabbitMQ (`@nestjs/microservices@^10`, `amqplib@^0.10`) — designated candidate for pub/sub and dead-letter exchanges; package installation deferred to `AR4`.
 
 ---
@@ -87,4 +88,4 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 | 1.1 | _2026-12-08_ | _Team (X0)_ | Recorded Phase 2 X0 decisions (TypeORM, `decimal.js`, RabbitMQ candidate) |
 
-Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transactions.md](state-transactions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).
+Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transitions.md](state-transitions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).

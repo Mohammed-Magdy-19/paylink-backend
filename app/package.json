@@ -10,8 +10,10 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "lint:boundaries": "depcruise src --config .dependency-cruiser.cjs",
-    "test": "jest"
+    "test": "jest",
+    "migration:run": "typeorm migration:run -d dist/database/data-source.js",
+    "migration:revert": "typeorm migration:revert -d dist/database/data-source.js",
+    "migration:show": "typeorm migration:show -d dist/database/data-source.js"
   },
   "dependencies": {
     "@nestjs/axios": "^3.1.3",

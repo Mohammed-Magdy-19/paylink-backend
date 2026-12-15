@@ -6,6 +6,9 @@ Applies to specs now, and to code in Phase 2.
 - Exact decimal only. Never float or double. Two decimals, EGP.
 - Percentage fee: round half up to 2 decimals, then apply the minimum (see requirements section 9, Q4).
 - Show a worked numeric example with every money rule.
+- **Library split (`decimal.js` + `dinero.js`):**
+  1. **Complex Math Stage (`decimal.js`):** Perform exact percentages, commissions, and intermediate formulas before rounding, using an explicit rounding mode (`Decimal.ROUND_HALF_UP`).
+  2. **Currency & Storage Stage (`dinero.js`):** Scale the result to minor units (e.g., `× 100` for EGP piasters), convert to a whole integer via `.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber()`, and pass it into `dinero({ amount, currency })` for currency-safe storage, allocation, and display.
 
 ## Ledger
 - Append-only entries. Every movement has: id, wallet, type, amount (signed or debit/credit, be consistent), payment reference, timestamp, actor, reason.
