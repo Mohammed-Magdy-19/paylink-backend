@@ -17,3 +17,14 @@ export type {
   ConfigEntry,
   ConfigStore,
 } from './config';
+export { flattenErrors } from './validation/flatten-errors';
+export { createValidationPipe } from './validation/validation.config';
+export {
+  IsEgyptianPhone,
+  MoneyString,
+  Trim,
+} from './validation/decorators';
+export {
+  expectInvalid,
+  expectValid,
+} from './validation/dto-test.helper';
