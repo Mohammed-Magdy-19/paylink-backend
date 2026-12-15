@@ -36,7 +36,6 @@
 | P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-19-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
 | P-20 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-20-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5). |
 | P-21 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-21-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit. |
-| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | A1 plan review | Sider (helper agent) | [Review the A1 plan](#p-22-review-the-a1-plan) | The helper claimed the pasted plan was truncated; the paste was complete (sections 1–6 and the skill receipt). | DRAFT: verdict pending — Suggested: Rejected, verified against the pasted plan. |
 ---
 
 ## Full prompts
@@ -1177,14 +1176,6 @@ Commit the docs edits.
 Answer summary: The assistant attempted to run `git commit` with a `Co-authored-by` trailer. The command was denied before execution.
 Verdict: DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit.
 
-### P-22: Review the A1 plan
-
-```text
-Review the A1 plan.
-```
-
-Answer summary: Sider (helper agent) claimed the pasted plan was truncated. The pasted plan was complete (sections 1–6 and the skill receipt).
-Verdict: DRAFT: verdict pending — Suggested: Rejected, verified against the pasted plan.
 
 ---
 
@@ -1228,4 +1219,4 @@ Verdict: DRAFT: verdict pending — Suggested: Rejected, verified against the pa
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
 | 1.4 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-17 (Design consistency audit) and P-18 (Diagram & spec consistency fixes) |
 | 1.5 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (A1a implementation, verdict pending) |
-| 1.6 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-20 to P-22 (A1a and A1 planning entries, verdicts pending) |
+| 1.6 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-20 and P-21 (A1a and A1 planning entries, verdicts pending) |
