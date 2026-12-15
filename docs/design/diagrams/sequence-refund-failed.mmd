@@ -83,7 +83,7 @@ sequenceDiagram
     else Guard B: Duplicate release event on payment already Refunded
         PayProc->>PayProc: Reject/ignore with ILLEGAL_TRANSITION and log (no second ledger entry)
     else Guard C: Refund attempted on payment already Completed (final)
-        PayProc->>PayProc: Reject with ILLEGAL_TRANSITION and log (Completed is final; US-27 Could flow is separate)
+        PayProc->>PayProc: Reject with ILLEGAL_TRANSITION and log (Completed is final, US-27 Could flow is separate)
     end
 
     %% =========================================================
