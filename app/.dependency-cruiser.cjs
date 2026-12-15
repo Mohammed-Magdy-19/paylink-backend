@@ -1,0 +1,44 @@
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-cross-module-deep-import',
+      severity: 'error',
+      comment:
+        'Modules may only import other modules through their public entry (@modules/<name> -> index.ts).',
+      from: {
+        path: '^src/modules/([^/]+)/',
+      },
+      to: {
+        path: '^src/modules/([^/]+)/',
+        pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/index\\.ts$'],
+      },
+    },
+    {
+      name: 'no-biller-dto-outside-biller-integration',
+      severity: 'error',
+      comment:
+        'Biller DTOs may only be imported inside app/src/modules/biller-integration/.',
+      from: {
+        pathNot: '^src/modules/biller-integration/',
+      },
+      to: {
+        path: '^src/modules/biller-integration/.*\\.dto\\.ts$',
+      },
+    },
+    // TODO(AR1): Add "domain must not import infrastructure" rule once ADR-001 defines layer folders.
+  ],
+  options: {
+    doNotFollow: {
+      path: 'node_modules',
+    },
+    tsConfig: {
+      fileName: 'tsconfig.json',
+    },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default'],
+      mainFields: ['main', 'types', 'typings'],
+    },
+  },
+};

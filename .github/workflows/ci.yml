@@ -1,6 +1,6 @@
 name: CI
 
-# Run on every push (including tags like phase-1) and every pull request
+# Run on every push and every pull request (no path filters on required jobs)
 on:
   push:
   pull_request:
@@ -9,43 +9,171 @@ on:
 permissions:
   contents: read
 
-jobs:
-  build-and-test:
-    runs-on: ubuntu-24.04
+# Cancel superseded runs on the same branch/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
+  # Job 1: ESLint, boundary lint, and non-gating dependency audit report
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js with npm cache
+      - name: Set up Node.js from .nvmrc
         uses: actions/setup-node@v4
         with:
-          node-version: "22.19.0"
+          node-version-file: ".nvmrc"
           cache: "npm"
           cache-dependency-path: "app/package-lock.json"
 
       - name: Install dependencies
         working-directory: app
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: npm ci
 
-      - name: Lint code
+      - name: Generate Prisma client (if schema exists)
+        if: hashFiles('app/prisma/schema.prisma') != ''
+        working-directory: app
+        run: npx prisma generate
+
+      - name: Run ESLint
         working-directory: app
         run: npm run lint
+
+      - name: Run boundary lint (dependency-cruiser)
+        working-directory: app
+        run: npm run lint:boundaries
+
+      - name: Dependency audit (report only)
+        working-directory: app
+        continue-on-error: true
+        run: |
+          echo "### Dependency Audit (omit=dev)" >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+
+  # Job 2: TypeScript build and Jest tests with 70% domain line coverage gate
+  test:
+    name: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: "app/package-lock.json"
+
+      - name: Install dependencies
+        working-directory: app
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: npm ci
+
+      - name: Generate Prisma client (if schema exists)
+        if: hashFiles('app/prisma/schema.prisma') != ''
+        working-directory: app
+        run: npx prisma generate
 
       - name: Build application
         working-directory: app
         run: npm run build
 
-      - name: Build Docker image
-        run: docker build -t paylink-app:ci ./app
-
-      - name: Run tests
+      - name: Run Jest with 70% domain coverage gate
         working-directory: app
-        run: npm test -- --json --outputFile=test-results.json
+        run: npm test -- --coverage --json --outputFile=test-results.json
 
-      - name: Upload test results artifact
+      - name: Summarize coverage
+        if: always()
+        working-directory: app
+        run: |
+          echo "### Domain Coverage Summary (70% line gate)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e "const s=require('./coverage/coverage-summary.json').total; console.log('Lines:', s.lines.pct + '% (' + s.lines.covered + '/' + s.lines.total + ')');" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No matching domain files yet (0% reported; gate passes until domain files exist)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test and coverage artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jest-test-results
-          path: app/test-results.json
+          name: test-and-coverage-results
+          path: |
+            app/test-results.json
+            app/coverage/
+
+  # Job 3: Validate docker-compose.yml and build all Dockerfiles with Buildx (push: false)
+  images:
+    name: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - name: app
+            context: ./app
+            dockerfile: ./app/Dockerfile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.name }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  # Job 4: Render every Mermaid diagram under docs/design/diagrams/ to catch syntax errors
+  diagrams:
+    name: diagrams
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: "app/package-lock.json"
+
+      - name: Install dependencies (skip bundled Chromium; use runner Chrome)
+        working-directory: app
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: npm ci
+
+      - name: Render all Mermaid diagrams
+        run: |
+          CHROME_BIN="$(which google-chrome || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "google-chrome not found on runner" >&2
+            exit 1
+          fi
+          export PUPPETEER_EXECUTABLE_PATH="$CHROME_BIN"
+          mkdir -p /tmp/mermaid-out
+          for f in docs/design/diagrams/*.mmd; do
+            echo "Rendering $f..."
+            ./app/node_modules/.bin/mmdc -i "$f" -o "/tmp/mermaid-out/$(basename "$f" .mmd).svg" -p .puppeteer.json
+          done
