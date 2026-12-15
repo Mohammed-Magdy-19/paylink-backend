@@ -40,6 +40,8 @@
 | P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-23-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | DRAFT: verdict pending |
 | P-24 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-24-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | DRAFT: verdict pending |
 | P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-25-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | DRAFT: verdict pending |
+| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-26-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | DRAFT: verdict pending |
+| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-27-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1222,6 +1224,44 @@ Jest's async rejection assertions for ConfigService promises.
 Answer summary: The initial test draft passed a Promise-returning operation to the synchronous helper. It was corrected before the final red test run.
 Verdict: DRAFT: verdict pending
 
+### P-26: Implement A1c validation kit with TDD
+
+```text
+Complete all of A1c in one red-green-refactor run. Add the shared validation
+kit and its required tests, wire the factory in main.ts, update FR/NFR
+traceability and set A1 to REVIEW. Do not install or configure the Swagger
+CLI plugin; leave it OPEN for D4 and quote the applicable plan and rule text.
+```
+
+Answer summary: The validation pipe, nested error formatting, decorators and
+DTO test helpers were implemented and exported. `main.ts` uses the pipe factory.
+The red suite had 23 assertion failures and 36 passing tests; the corrected
+green and refactor runs each passed all 59 tests, lint and build. Validation
+coverage is 89.79% lines.
+
+D4 remains OPEN. `docs/phase-2-plan.md` §8.4 says: “The `@nestjs/swagger` CLI
+plugin enabled in `nest-cli.json`, so OpenAPI is generated from the DTOs
+(D4).” `.agents/rules/validation-and-dto.md` §OpenAPI says: “Enable the
+`@nestjs/swagger` CLI plugin so schemas come from the DTO decorators. Document
+422 on every endpoint that takes a body.” No CLI package or configuration was
+added in A1c.
+
+Verdict: DRAFT: verdict pending — Suggested: Accepted, because the approved A1c scope and evidence were delivered, with D4 deferred as directed.
+
+### P-27: Correct the A1c validation test fixture
+
+```text
+Correct the A1c validation tests so red-stage failures are assertion failures,
+not test initialization errors; preserve the first diagnostic and rerun red.
+```
+
+Answer summary: The first test-file draft had incorrect imports, which were
+corrected before the first run. That run then found `BillerFieldsDto` was
+referenced before declaration, causing a runtime initialization failure before
+assertions. The initial output was retained separately and the red suite rerun.
+
+Verdict: DRAFT: verdict pending — Suggested: Fixed, because the fixture issues were corrected and the subsequent red run failed in assertions.
+
 
 ---
 
@@ -1268,3 +1308,4 @@ Verdict: DRAFT: verdict pending
 | 1.6 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-20 and P-21 (A1a and A1 planning entries, verdicts pending) |
 | 1.7 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-22 and P-23 (A1b implementation and corrected TDD evidence, verdicts pending) |
 | 1.8 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-24 and P-25 (A1b implementation and test-authoring corrections, verdicts pending) |
+| 1.9 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-26 and P-27 (A1c implementation and test-fixture correction, verdicts pending) |

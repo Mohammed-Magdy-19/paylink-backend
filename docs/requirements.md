@@ -351,7 +351,7 @@ As the business, I want the balance never to go negative.
 
 ## 10. Traceability table (requirement → module → planned test)
 
-| FR | Story | Module | Planned test (name) |
+| FR / NFR | Story / measure | Module | Planned test (name) |
 |---|---|---|---|
 | FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet` |
 | FR-2 | US-02 | Accounts & Wallet | `test_upgrade_raises_daily_limit` |
@@ -361,7 +361,7 @@ As the business, I want the balance never to go negative.
 | FR-6 | US-06 | Biller Catalog | `test_disabled_biller_refuses_new_payments` |
 | FR-7 | US-07 | Biller Catalog | `test_list_shows_required_fields` |
 | FR-8 | US-08 | Payment Processing | `test_inquiry_returns_amount_fee_total` |
-| FR-9 | US-09 | Payment Processing | `test_pay_bill_happy_path_completes` |
+| FR-9 | US-09 | Payment Processing | `test_pay_bill_happy_path_completes`, `test_pay_bill_dto_rejects_money_as_number`, `test_pay_bill_dto_rejects_extra_field`, `test_validation_error_envelope_has_nested_paths`, `serves the 422 envelope through the validation pipe factory` |
 | FR-10 | US-10 | Payment Processing | `test_duplicate_request_one_charge` (hard case 1) |
 | FR-11 | US-11 | Payment Processing | `test_illegal_transitions_refused` |
 | FR-12 | US-12 | Accounts & Wallet / Payment | `test_failed_payment_releases_hold` (hard case 3) |
@@ -381,6 +381,7 @@ As the business, I want the balance never to go negative.
 | FR-26 | US-26 | Reconciliation | `test_settlement_difference_flagged` (hard case 7) |
 | FR-27 | US-27 | Payment Processing | `test_refund_request_approval_flow` |
 | FR-28 | US-28 | Reporting | `test_daily_totals_report` |
+| NFR-6 | Testability: at least 70% line coverage on domain logic | Shared Validation | `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected` |
 | (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` |
 
@@ -403,3 +404,4 @@ As the business, I want the balance never to go negative.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | _YYYY-MM-DD_ | _name_ | First version |
+| 1.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added A1c validation test traceability to FR-9 and NFR-6 |
