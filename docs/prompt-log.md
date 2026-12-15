@@ -30,18 +30,19 @@
 | P-14 | `2026-11-25` | `Antigravity (AI)` | Design | `Antigravity / Gemini` | [Create component-modules diagram](#p-14-create-component-modules-diagram) | Created `docs/design/diagrams/component-modules.mmd` (`flowchart TB`) showing the 8 modules, `BillerAdapter` + adapters, shared services (`Audit Log`, `Configuration`), async event flow, and DB/externals. | DRAFT: verdict pending — Could not verify rendering (Node.js / mermaid-cli not installed); syntax reviewed manually. Verify layout readability of edges between monolith and DB/externals. |
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
 | P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
-| P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
-| P-17 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-17-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
-| P-18 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-18-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
-| P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-19-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
-| P-20 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-20-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5). |
-| P-21 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-21-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit. |
-| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-22-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | DRAFT: verdict pending |
-| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-23-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | DRAFT: verdict pending |
-| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-24-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | DRAFT: verdict pending |
-| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-25-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | DRAFT: verdict pending |
-| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-26-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | DRAFT: verdict pending |
-| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-27-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | DRAFT: verdict pending |
+| P-17 | `2026-12-14` | Mohamed Motaz Maher | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | pending |
+| P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
+| P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-19-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
+| P-20 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-20-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
+| P-21 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-21-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
+| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-22-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5). |
+| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-23-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit. |
+| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-24-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | DRAFT: verdict pending |
+| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-25-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | DRAFT: verdict pending |
+| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-26-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | DRAFT: verdict pending |
+| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-27-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | DRAFT: verdict pending |
+| P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | DRAFT: verdict pending |
+| P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1124,7 +1125,7 @@ Create ONLY these files:
 
 Answer summary: Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`.
 Verdict: DRAFT: verdict pending
-### P-17: Run /check-consistency on all diagrams and specs
+### P-19: Run /check-consistency on all diagrams and specs
 
 ```text
 Run the /check-consistency workflow on all diagrams in docs/design/diagrams/ and the specs. Report OK or MISMATCH per item with file and line: the 8 states and 9 transitions across state, class and sequence diagrams; class names vs ER entities; module names; Wallet derived balances; business-rule numbers; ledger entries vs ledger-rules.md. Do not edit anything. Then draft a prompt-log row marked "DRAFT: verdict pending". Wait for my decision before changing any file.
@@ -1132,7 +1133,7 @@ Run the /check-consistency workflow on all diagrams in docs/design/diagrams/ and
 
 Answer summary: Reviewed 7 diagrams in `docs/design/diagrams/` and 7 spec files in `docs/design/specs/`; marked 9 transitions and Class-vs-ER as `OK` while listing 3 minor notes (`AGENTS.md` filename mismatch, `TBD` DB label in `component-modules.mmd`, and missing `Wallet.billerId` in `class-domain.mmd`).
 Verdict: DRAFT: verdict pending
-### P-18: Apply diagram and spec consistency fixes
+### P-20: Apply diagram and spec consistency fixes
 
 ```text
 Proceed with the plan, with two corrections:
@@ -1146,7 +1147,7 @@ I approve using `P-15a` for the merged `2026-11-25` report entry so `P-16` throu
 Answer summary: Updated `sequence-pay-bill.mmd` (Unknown→Completed resolution), `class-domain.mmd` (`Wallet.billerId` + `Biller--Wallet` link), and `component-modules.mmd` (`PostgreSQL 18`), renamed `state-transitions.md` with updated `docs/design/` links, consolidated `docs/design/specs/prompt-log.md` (`P-15a`) into `docs/prompt-log.md`, and verified Mermaid rendering.
 Verdict: DRAFT: verdict pending
 
-### P-19: Implement A1a Money and shared errors
+### P-21: Implement A1a Money and shared errors
 
 ```text
 Plan approved, with these amendments:
@@ -1164,7 +1165,7 @@ DRAFT prompt-log verdict. Stop after the refactor commit.
 Answer summary: A1a implementation is in progress; final verification and the team verdict remain pending.
 Verdict: DRAFT: verdict pending
 
-### P-20: Implement Money and shared errors with no hard-coded limits
+### P-22: Implement Money and shared errors with no hard-coded limits
 
 ```text
 Implement Money and shared errors (A1a) with no hard-coded limits.
@@ -1173,7 +1174,7 @@ Implement Money and shared errors (A1a) with no hard-coded limits.
 Answer summary: The first version left `0.00` hard-coded in the `INVALID_AMOUNT` message. On self-review, it was changed to a `{minimum}` template parameter.
 Verdict: DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5).
 
-### P-21: Commit the docs edits
+### P-23: Commit the docs edits
 
 ```text
 Commit the docs edits.
@@ -1182,7 +1183,7 @@ Commit the docs edits.
 Answer summary: The assistant attempted to run `git commit` with a `Co-authored-by` trailer. The command was denied before execution.
 Verdict: DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit.
 
-### P-22: Implement A1b Config Store with TDD
+### P-24: Implement A1b Config Store with TDD
 
 ```text
 Implement the approved A1b Config Store and External Configuration Store
@@ -1194,7 +1195,7 @@ Do not register it in AppModule, add dependencies, or touch A1c files.
 Answer summary: Implemented the PostgreSQL-backed shared configuration store and typed service; validation and integration evidence are recorded above.
 Verdict: DRAFT: verdict pending
 
-### P-23: Preserve separate red and green snapshots
+### P-25: Preserve separate red and green snapshots
 
 ```text
 Keep the red test/stub snapshot separate from the green implementation
@@ -1204,7 +1205,7 @@ snapshot while executing the complete TDD sequence.
 Answer summary: A green state was briefly copied into the red snapshot. The mistake was caught and corrected by restoring the minimal stubs and rerunning the failing suite before the green implementation was restored.
 Verdict: DRAFT: verdict pending
 
-### P-24: Keep the in-memory store signature compatible
+### P-26: Keep the in-memory store signature compatible
 
 ```text
 Make the concrete in-memory ConfigStore implementation match the port
@@ -1214,7 +1215,7 @@ signature so tests can call the store through its concrete class.
 Answer summary: A refactor-stage Jest run caught the omitted `updatedBy` parameter; the method signature was corrected and the tests remained untouched.
 Verdict: DRAFT: verdict pending
 
-### P-25: Use the synchronous test capture helper correctly
+### P-27: Use the synchronous test capture helper correctly
 
 ```text
 Use the existing test-outcome helper only for synchronous operations; use
@@ -1224,7 +1225,7 @@ Jest's async rejection assertions for ConfigService promises.
 Answer summary: The initial test draft passed a Promise-returning operation to the synchronous helper. It was corrected before the final red test run.
 Verdict: DRAFT: verdict pending
 
-### P-26: Implement A1c validation kit with TDD
+### P-28: Implement A1c validation kit with TDD
 
 ```text
 Complete all of A1c in one red-green-refactor run. Add the shared validation
@@ -1248,7 +1249,7 @@ added in A1c.
 
 Verdict: DRAFT: verdict pending — Suggested: Accepted, because the approved A1c scope and evidence were delivered, with D4 deferred as directed.
 
-### P-27: Correct the A1c validation test fixture
+### P-29: Correct the A1c validation test fixture
 
 ```text
 Correct the A1c validation tests so red-stage failures are assertion failures,
@@ -1262,6 +1263,54 @@ assertions. The initial output was retained separately and the red suite rerun.
 
 Verdict: DRAFT: verdict pending — Suggested: Fixed, because the fixture issues were corrected and the subsequent red run failed in assertions.
 
+
+---
+
+### P-17: Implement C1 mock billers and health endpoints
+
+```text
+Issue #14 "C1: Mock billers + health endpoints". Implement task C1 ("Mock billers:
+ElectroCo, AquaCo, TopUpNet with failure switches (delay, error, duplicate callback)
+and a health endpoint") for the PayLink Phase 2 backend.
+
+Before writing any code or tests: read the project rules, skills/agent rules,
+phase-2-plan (sections 2, 3.2, 3.3, 4.1, 4.4, 5.4, 6.1, 6.2, 7, 8, 10, 11),
+docs/requirements.md and the architecture docs and Compose file.
+
+Work on the dedicated branch feat/C1-mock-billers with small TDD commits (failing test,
+implementation, refactor). Do not squash.
+
+Requirements: three mock billers that run in Docker Compose; runtime-configurable
+failure switches (delay, error, duplicate callback); a health endpoint for health
+checks and circuit-breaker half-open probes; biller DTOs stay inside the mock-billers
+boundary; only approved libraries; section 8 validation rules.
+
+Definition of done: tests for all three billers, each switch and health; lint green and
+coverage above 70%; US-15 traceability in docs/requirements.md; a row in
+docs/patterns/distributed-patterns.md; diagram updated if Compose changed; a prompt-log
+entry with the suggestions that were rejected or corrected.
+```
+
+Follow-up prompts in the same session (shortened):
+
+- "okay retry and don't create new branch the branch already exists work on it and I give you the permission to push" (after the user declined the first read-only attach request).
+- "the first okay write it short ADR first no need to install the github app try commiting it locally" (layout: one image, three compose services).
+- "okay the element list is fine and the ADR is good I want you to add these changes and then I will push it the repo myself" (ADR accepted; diagram element list approved; the user pushes).
+
+Answer summary: ADR-005 (accepted by the task author on 2026-12-13); mock billers under `app/src/mock-billers/`; one image started three times with `MOCK_BILLER`; switches kept in memory per process and changed through `/_control/switches`; `GET /health` answers 503 only in `DOWN` mode and is never delayed; `docker-compose.yml`, `.env.example`, `deployment-compose.mmd`, README, requirements, pattern catalogue and DAG status updated; 22 commits on `feat/C1-mock-billers` (red, green and refactor per cycle), all local.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Shared switch state bug (corrected).** The first version of `MockCoreModule.forBiller` created the switch state with `useValue`, so every app created in one process shared one state. 14 ElectroCo tests got 503 on fresh apps. The AI found it from the failing tests and fixed it with `useFactory`.
+2. **AquaCo default delay (needs a decision).** The AquaCo contract (section 6) says 2 to 4 seconds, but the plan wants instant mock billers for the load test (D7). The AI chose delay 0 by default and "slow AquaCo" through `PUT {"delayMs":3000}` or `MOCK_AQUACO_DELAY_MS`. The team must confirm this.
+3. **AquaCo fault status codes (assumption).** The contract does not give them. The AI used HTTP 500 for business faults (SOAP Fault) and 400 for malformed requests. Not confirmed by the contract.
+4. **Ports 4001, 4002 and 4003 are an assumption** (ADR-005).
+5. **Local copy of the validation kit.** The shared validation kit belongs to task A1 and did not exist, so the mocks carry a small local copy of the section 8.4 pipe. It must be replaced or reconciled when A1 merges.
+6. **Stale or wrong repo docs, corrected.** The pattern catalogue planned `app/src/health/` but the real file is `app/src/health.controller.ts`; `dag-status.md` still showed X0 as REVIEW although it was merged (PR #50). `AGENTS.md` mentions `state-transitions.md` but the file is `state-transactions.md` (not changed, to be fixed by the team).
+7. **Not verified.** The Docker daemon was missing in the session, so `docker compose up` was never run. `docker compose config` is valid, and the compiled mocks passed the compose health check command when started with production dependencies only.
+8. **No push.** Pushes were refused (403, GitHub App not installed). The user pushes from their own machine.
+
+Verdict: DRAFT: verdict pending
 
 ---
 
@@ -1281,7 +1330,8 @@ Verdict: DRAFT: verdict pending — Suggested: Fixed, because the fixture issues
 | P-11 | P-12 | From use-case diagram (`use-case.mmd`) to pay-bill sequence diagram (`sequence-pay-bill.mmd`). | Trace the end-to-end bill payment flow with exact worked amounts (`350.00 + 2.50 = 352.50 EGP`), atomic ledger transactions, timeout/refusal branches, and Q20. |
 | P-12 | P-13 | From pay-bill sequence (`sequence-pay-bill.mmd`) to failed-payment refund sequence (`sequence-refund-failed.mmd`). | Detail `Failed -> Refunded` hold release (`352.50 EGP`), `Unknown` no-auto-refund guards (`ILLEGAL_TRANSITION`), and hard case 7 reconciliation flagging. |
 | P-13 | P-14 | From behavioral sequence diagrams to structural modular-monolith architecture (`component-modules.mmd`). | Show public-interface boundaries, `BillerAdapter` extensibility (`NFR-4`, `US-29`), shared services, and async event flow. |
-| P-17 | P-18 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
+| P-16 | P-17 | From the Phase 1 DevOps skeleton to the first Phase 2 implementation task (C1), driven by an issue with an explicit TDD, ADR and docs definition of done. | Build the mock billers on a fixed branch with local-only commits. |
+| P-19 | P-20 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
 
 ---
 
@@ -1303,9 +1353,11 @@ Verdict: DRAFT: verdict pending — Suggested: Fixed, because the fixture issues
 | 1.1 | _2026-11-25_ | _Mohamed Motaz Maher_ | Added P-15 (formerly P-08, Phase 1 biller contract specs) |
 | 1.2 | _2026-11-25_ | _Mahmoud Khaled Anwar_ | Added P-09 to P-14 (Phase 1 diagrams) |
 | 1.3 | _2026-11-26_ | _Mohammed Magdy Mohammed_ | Added P-16 (Phase 1 DevOps foundation) |
-| 1.4 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-17 (Design consistency audit) and P-18 (Diagram & spec consistency fixes) |
-| 1.5 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (A1a implementation, verdict pending) |
-| 1.6 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-20 and P-21 (A1a and A1 planning entries, verdicts pending) |
-| 1.7 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-22 and P-23 (A1b implementation and corrected TDD evidence, verdicts pending) |
-| 1.8 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-24 and P-25 (A1b implementation and test-authoring corrections, verdicts pending) |
-| 1.9 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-26 and P-27 (A1c implementation and test-fixture correction, verdicts pending) |
+| 1.4 | _2026-12-14_ | _Mohamed Motaz Maher_ | Added P-17 (Phase 2 task C1, mock billers) |
+| 1.5 | _2026-12-13_ | _Mohammed_ | Added P-18 (Phase 2 AR1: ADR-001 and arch-component-layers.mmd) |
+| 1.6 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (Design consistency audit) and P-20 (Diagram & spec consistency fixes) |
+| 1.7 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-21 (A1a implementation, verdict pending) |
+| 1.8 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-22 and P-23 (A1a entries, verdicts pending) |
+| 1.9 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-24 and P-25 (A1b entries, verdicts pending) |
+| 2.0 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-26 and P-27 (A1b entries, verdicts pending) |
+| 2.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-28 and P-29 (A1c entries, verdicts pending) |

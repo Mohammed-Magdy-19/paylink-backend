@@ -366,8 +366,8 @@ As the business, I want the balance never to go negative.
 | FR-11 | US-11 | Payment Processing | `test_illegal_transitions_refused` |
 | FR-12 | US-12 | Accounts & Wallet / Payment | `test_failed_payment_releases_hold` (hard case 3) |
 | FR-13 | US-13 | Biller Integration | `test_timeout_becomes_unknown_money_held` (hard case 2) |
-| FR-14 | US-14 | Biller Integration | `test_duplicate_callback_ignored` (hard case 6) |
-| FR-15 | US-15 | Biller Integration | `test_three_billers_same_interface` |
+| FR-14 | US-14 | Biller Integration | `test_duplicate_callback_ignored` (hard case 6); C1 mock support: `test_mock_topupnet_duplicate_callback_switch_sends_the_same_callback_twice` |
+| FR-15 | US-15 | Biller Integration | `test_three_billers_same_interface`; C1 mock billers: `test_mock_electroco_error_switch_refuses_with_the_default_code`, `test_mock_aquaco_error_switch_refuses_with_the_default_code`, `test_mock_topupnet_error_switch_refuses_synchronously_with_…`, `test_mock_electroco_down_switch_answers_503_everywhere`, `test_mock_aquaco_delay_switch_slows_the_payment_but_still_settles` |
 | FR-16 | US-16 | Fees & Commissions | `test_fee_rules_and_promotion` |
 | FR-17 | US-17 | Fees & Commissions | `test_agent_commission_40_percent` |
 | FR-18 | US-18 | Fraud Checks | `test_limits_reject_with_reason` |
