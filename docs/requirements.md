@@ -376,7 +376,7 @@ As the business, I want the balance never to go negative.
 | FR-21 | US-21 | Accounts & Wallet | `test_block_and_unblock_account` |
 | FR-22 | US-22 | Notifications | `test_sms_and_push_on_completion` |
 | FR-23 | US-23 | Notifications | `test_sms_down_retried_then_undelivered` (hard case 5) |
-| FR-24 | US-24 | Configuration | `test_limit_change_without_restart` |
+| FR-24 | US-24 | Shared Configuration (`app/src/shared/config/`) | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entry` |
 | FR-25 | US-25 | Audit (shared) | `test_every_money_movement_has_audit_record` |
 | FR-26 | US-26 | Reconciliation | `test_settlement_difference_flagged` (hard case 7) |
 | FR-27 | US-27 | Payment Processing | `test_refund_request_approval_flow` |

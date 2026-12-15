@@ -15,3 +15,4 @@ app/test-results.json
 Thumbs.db
 
 graphify-out
+.tdd-snapshots/

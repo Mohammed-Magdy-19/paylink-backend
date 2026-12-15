@@ -1,5 +1,5 @@
-import { ConfigEntry, ConfigStore } from './config-store';
-import { ConfigValueType } from './config-keys';
+import type { ConfigEntry, ConfigStore } from './config-store';
+import type { ConfigValueType } from './config-keys';
 
 export class InMemoryConfigStore implements ConfigStore {
   private readonly entries = new Map<string, ConfigEntry>();

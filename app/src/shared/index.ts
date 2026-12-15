@@ -5,13 +5,15 @@ export { customerMessageFor } from './errors/customer-messages';
 export {
   ConfigService,
   CONFIG_KEYS,
+  CONFIG_STORE,
+  InMemoryConfigStore,
+  PostgresConfigStore,
+} from './config';
+export type {
   ConfigKey,
   ConfigKeyDefinition,
   ConfigKeyOfType,
   ConfigValueType,
-  CONFIG_STORE,
   ConfigEntry,
   ConfigStore,
-  InMemoryConfigStore,
-  PostgresConfigStore,
 } from './config';

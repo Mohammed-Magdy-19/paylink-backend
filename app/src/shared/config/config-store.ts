@@ -1,4 +1,4 @@
-import { ConfigValueType } from './config-keys';
+import type { ConfigValueType } from './config-keys';
 
 export const CONFIG_STORE = Symbol('CONFIG_STORE');
 

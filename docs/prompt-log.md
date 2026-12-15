@@ -36,6 +36,10 @@
 | P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-19-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
 | P-20 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-20-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5). |
 | P-21 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-21-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit. |
+| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-22-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | DRAFT: verdict pending |
+| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-23-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | DRAFT: verdict pending |
+| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-24-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | DRAFT: verdict pending |
+| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-25-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1176,6 +1180,48 @@ Commit the docs edits.
 Answer summary: The assistant attempted to run `git commit` with a `Co-authored-by` trailer. The command was denied before execution.
 Verdict: DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit.
 
+### P-22: Implement A1b Config Store with TDD
+
+```text
+Implement the approved A1b Config Store and External Configuration Store
+pattern in one red-green-refactor run. Use the specified config port, stores,
+typed getters, validated setters, seed data, tests, and documentation updates.
+Do not register it in AppModule, add dependencies, or touch A1c files.
+```
+
+Answer summary: Implemented the PostgreSQL-backed shared configuration store and typed service; validation and integration evidence are recorded above.
+Verdict: DRAFT: verdict pending
+
+### P-23: Preserve separate red and green snapshots
+
+```text
+Keep the red test/stub snapshot separate from the green implementation
+snapshot while executing the complete TDD sequence.
+```
+
+Answer summary: A green state was briefly copied into the red snapshot. The mistake was caught and corrected by restoring the minimal stubs and rerunning the failing suite before the green implementation was restored.
+Verdict: DRAFT: verdict pending
+
+### P-24: Keep the in-memory store signature compatible
+
+```text
+Make the concrete in-memory ConfigStore implementation match the port
+signature so tests can call the store through its concrete class.
+```
+
+Answer summary: A refactor-stage Jest run caught the omitted `updatedBy` parameter; the method signature was corrected and the tests remained untouched.
+Verdict: DRAFT: verdict pending
+
+### P-25: Use the synchronous test capture helper correctly
+
+```text
+Use the existing test-outcome helper only for synchronous operations; use
+Jest's async rejection assertions for ConfigService promises.
+```
+
+Answer summary: The initial test draft passed a Promise-returning operation to the synchronous helper. It was corrected before the final red test run.
+Verdict: DRAFT: verdict pending
+
 
 ---
 
@@ -1220,3 +1266,5 @@ Verdict: DRAFT: verdict pending — Suggested: Rejected, because the user commit
 | 1.4 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-17 (Design consistency audit) and P-18 (Diagram & spec consistency fixes) |
 | 1.5 | _2026-12-14_ | _Mahmoud Khaled Anwar_ | Added P-19 (A1a implementation, verdict pending) |
 | 1.6 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-20 and P-21 (A1a and A1 planning entries, verdicts pending) |
+| 1.7 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-22 and P-23 (A1b implementation and corrected TDD evidence, verdicts pending) |
+| 1.8 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-24 and P-25 (A1b implementation and test-authoring corrections, verdicts pending) |

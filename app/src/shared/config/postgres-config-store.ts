@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
-import { ConfigEntry, ConfigStore } from './config-store';
-import { ConfigValueType } from './config-keys';
+import type { ConfigEntry, ConfigStore } from './config-store';
+import type { ConfigValueType } from './config-keys';
 
 export class PostgresConfigStore implements ConfigStore {
   constructor(private readonly pool: Pool) {}

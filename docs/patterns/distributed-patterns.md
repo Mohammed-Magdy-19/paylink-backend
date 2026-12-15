@@ -29,7 +29,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Scheduler Agent Supervisor | C4 | `app/src/modules/biller-integration/` | `test_supervisor_marks_awaiting_reconciliation_after_3_failures` | TODO |
 | Locking and Semaphores | A5, B4b, C2b | `app/src/modules/accounts-wallet/`, `app/src/modules/biller-integration/resilience/` | `test_concurrent_payments_one_rejected` | TODO |
 | Gateway Offloading (in-app) | A3, D4 | `app/src/shared/` (guards, interceptors) | `test_role_guard_blocks_customer_from_admin_endpoints`, `test_correlation_id_on_every_request` | TODO |
-| External Configuration Store | A1, D6 | `app/src/shared/config/` | `test_limit_change_without_restart` | TODO |
+| External Configuration Store | A1, D6 | `app/src/shared/config/` | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entry` | DONE |
 | Strangler Fig (light) | C7 | `app/src/modules/biller-integration/electroco/` | `test_electroco_version_switch_by_config` | TODO |
 | Rolling deployment with health gate | D6 | `.github/workflows/`, `docker-compose.yml` | `test_deploy_rolls_back_when_health_fails` | TODO |
 

@@ -1,12 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
-import {
-  CONFIG_KEYS,
+import { CONFIG_KEYS } from './config-keys';
+import type {
   ConfigKeyDefinition,
   ConfigKeyOfType,
   ConfigValueType,
 } from './config-keys';
-import { CONFIG_STORE, ConfigStore } from './config-store';
+import { CONFIG_STORE } from './config-store';
+import type { ConfigStore } from './config-store';
 import { Money } from '../money/money';
 
 const RATE_PATTERN = /^\d+(?:\.\d+)?$/;
@@ -161,7 +162,7 @@ function validateValue(definition: ConfigKeyDefinition, value: string): void {
       break;
   }
 
-  if (numericValue) {
+  if (numericValue !== undefined) {
     assertInRange(definition, numericValue);
   }
 }
