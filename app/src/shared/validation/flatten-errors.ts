@@ -1,8 +1,22 @@
 import { ValidationError } from 'class-validator';
 
 export function flattenErrors(
-  _errors: ValidationError[],
-  _parent = '',
+  errors: ValidationError[],
+  parent = '',
 ): Record<string, string[]> {
-  throw new Error('not implemented');
+  const flattened: Record<string, string[]> = {};
+
+  for (const error of errors) {
+    const path = parent ? `${parent}.${error.property}` : error.property;
+
+    if (error.constraints) {
+      flattened[path] = Object.values(error.constraints);
+    }
+
+    if (error.children?.length) {
+      Object.assign(flattened, flattenErrors(error.children, path));
+    }
+  }
+
+  return flattened;
 }

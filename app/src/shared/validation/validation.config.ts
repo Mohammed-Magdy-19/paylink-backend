@@ -1,10 +1,22 @@
-import { ValidationPipe } from '@nestjs/common';
+import {
+  HttpStatus,
+  UnprocessableEntityException,
+  ValidationPipe,
+} from '@nestjs/common';
+import { flattenErrors } from './flatten-errors';
 
 export function createValidationPipe(): ValidationPipe {
   return new ValidationPipe({
-    errorHttpStatusCode: 422,
-    exceptionFactory: () => {
-      throw new Error('not implemented');
-    },
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    transformOptions: { enableImplicitConversion: false },
+    errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+    exceptionFactory: (errors) =>
+      new UnprocessableEntityException({
+        statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+        message: 'Validation failed',
+        errors: flattenErrors(errors),
+      }),
   });
 }
