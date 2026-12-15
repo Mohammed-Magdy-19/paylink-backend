@@ -34,15 +34,15 @@
 | P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
 | P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-19-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
 | P-20 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-20-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
-| P-21 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-21-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | DRAFT: verdict pending |
-| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-22-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5). |
-| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-23-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit. |
-| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-24-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | DRAFT: verdict pending |
-| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-25-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | DRAFT: verdict pending |
-| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-26-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | DRAFT: verdict pending |
-| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-27-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | DRAFT: verdict pending |
-| P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | DRAFT: verdict pending |
-| P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | DRAFT: verdict pending |
+| P-21 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-21-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | Accepted: scope and implementation followed the approved A1a plan and amendments. |
+| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-22-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | Fixed: the hard-coded minimum was replaced with a `{minimum}` template parameter, consistent with configuration-driven limits. |
+| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-23-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | Rejected: the attempted trailer conflicted with the user's authorship preference and was denied before execution. |
+| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-24-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | Accepted: the approved A1b scope and verification evidence were delivered. |
+| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-25-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | Fixed: the green snapshot was removed from the red stage, which was rerun with the intended failing assertions. |
+| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-26-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | Fixed: the in-memory implementation signature was aligned with the ConfigStore port. |
+| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-27-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | Fixed: the Promise assertion uses Jest's asynchronous rejection matcher rather than the synchronous capture helper. |
+| P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4. |
+| P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | Fixed: the fixture error was corrected and the red run then failed at assertions as intended. |
 ---
 
 ## Full prompts
@@ -1162,8 +1162,8 @@ and refactor commits. Include Q22–Q24 in the A1a docs commit and leave a
 DRAFT prompt-log verdict. Stop after the refactor commit.
 ```
 
-Answer summary: A1a implementation is in progress; final verification and the team verdict remain pending.
-Verdict: DRAFT: verdict pending
+Answer summary: A1a Money and shared errors were implemented and verified in the A1a commits; the user confirmed the approved scope.
+Verdict: Accepted: scope and implementation followed the approved A1a plan and amendments.
 
 ### P-22: Implement Money and shared errors with no hard-coded limits
 
@@ -1172,7 +1172,7 @@ Implement Money and shared errors (A1a) with no hard-coded limits.
 ```
 
 Answer summary: The first version left `0.00` hard-coded in the `INVALID_AMOUNT` message. On self-review, it was changed to a `{minimum}` template parameter.
-Verdict: DRAFT: verdict pending — Suggested: Fixed, because limits must come from configuration (rule 5).
+Verdict: Fixed: the hard-coded minimum was replaced with a `{minimum}` template parameter, consistent with configuration-driven limits.
 
 ### P-23: Commit the docs edits
 
@@ -1181,7 +1181,7 @@ Commit the docs edits.
 ```
 
 Answer summary: The assistant attempted to run `git commit` with a `Co-authored-by` trailer. The command was denied before execution.
-Verdict: DRAFT: verdict pending — Suggested: Rejected, because the user commits personally as author and must be able to explain each commit.
+Verdict: Rejected: the attempted trailer conflicted with the user's authorship preference and was denied before execution.
 
 ### P-24: Implement A1b Config Store with TDD
 
@@ -1193,7 +1193,7 @@ Do not register it in AppModule, add dependencies, or touch A1c files.
 ```
 
 Answer summary: Implemented the PostgreSQL-backed shared configuration store and typed service; validation and integration evidence are recorded above.
-Verdict: DRAFT: verdict pending
+Verdict: Accepted: the approved A1b scope and verification evidence were delivered.
 
 ### P-25: Preserve separate red and green snapshots
 
@@ -1203,7 +1203,7 @@ snapshot while executing the complete TDD sequence.
 ```
 
 Answer summary: A green state was briefly copied into the red snapshot. The mistake was caught and corrected by restoring the minimal stubs and rerunning the failing suite before the green implementation was restored.
-Verdict: DRAFT: verdict pending
+Verdict: Fixed: the green snapshot was removed from the red stage, which was rerun with the intended failing assertions.
 
 ### P-26: Keep the in-memory store signature compatible
 
@@ -1213,7 +1213,7 @@ signature so tests can call the store through its concrete class.
 ```
 
 Answer summary: A refactor-stage Jest run caught the omitted `updatedBy` parameter; the method signature was corrected and the tests remained untouched.
-Verdict: DRAFT: verdict pending
+Verdict: Fixed: the in-memory implementation signature was aligned with the ConfigStore port.
 
 ### P-27: Use the synchronous test capture helper correctly
 
@@ -1223,7 +1223,7 @@ Jest's async rejection assertions for ConfigService promises.
 ```
 
 Answer summary: The initial test draft passed a Promise-returning operation to the synchronous helper. It was corrected before the final red test run.
-Verdict: DRAFT: verdict pending
+Verdict: Fixed: the Promise assertion uses Jest's asynchronous rejection matcher rather than the synchronous capture helper.
 
 ### P-28: Implement A1c validation kit with TDD
 
@@ -1247,7 +1247,7 @@ plugin enabled in `nest-cli.json`, so OpenAPI is generated from the DTOs
 422 on every endpoint that takes a body.” No CLI package or configuration was
 added in A1c.
 
-Verdict: DRAFT: verdict pending — Suggested: Accepted, because the approved A1c scope and evidence were delivered, with D4 deferred as directed.
+Verdict: Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4.
 
 ### P-29: Correct the A1c validation test fixture
 
@@ -1261,7 +1261,7 @@ corrected before the first run. That run then found `BillerFieldsDto` was
 referenced before declaration, causing a runtime initialization failure before
 assertions. The initial output was retained separately and the red suite rerun.
 
-Verdict: DRAFT: verdict pending — Suggested: Fixed, because the fixture issues were corrected and the subsequent red run failed in assertions.
+Verdict: Fixed: the fixture error was corrected and the red run then failed at assertions as intended.
 
 
 ---
@@ -1361,3 +1361,4 @@ Verdict: DRAFT: verdict pending
 | 1.9 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-24 and P-25 (A1b entries, verdicts pending) |
 | 2.0 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-26 and P-27 (A1b entries, verdicts pending) |
 | 2.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added P-28 and P-29 (A1c entries, verdicts pending) |
+| 2.2 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Recorded team verdicts for A1 entries P-21 through P-29 |
