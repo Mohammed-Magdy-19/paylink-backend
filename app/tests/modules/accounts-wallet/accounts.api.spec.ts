@@ -157,6 +157,7 @@ describe('Accounts HTTP API', () => {
           ACCOUNT_ID,
           ACTOR_ID,
           'Identity documents approved',
+          role,
         );
       }
     },

@@ -62,9 +62,13 @@ model ConfigEntry {
 model AuditRecord {
   id               String   @id(map: "pk_audit_records") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   who              String   @db.VarChar(64)
+  actorRole        String   @default("system") @map("actor_role") @db.VarChar(64)
   whenUtc          DateTime @default(dbgenerated("now()")) @map("when_utc") @db.Timestamptz(6)
   action           String   @db.VarChar(64)
   reason           String   @db.Text
+  entityType       String   @default("unknown") @map("entity_type") @db.VarChar(64)
+  entityId         String   @default("unknown") @map("entity_id") @db.VarChar(64)
+  correlationId    String?  @map("correlation_id") @db.VarChar(64)
   relatedReference String   @map("related_reference") @db.VarChar(64)
   beforeValue      String?  @map("before_value") @db.Text
   afterValue       String?  @map("after_value") @db.Text

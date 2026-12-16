@@ -1,7 +1,13 @@
 export { DatabaseModule } from './database.module';
 export { PrismaService } from './prisma.service';
-export { AUDIT_REPOSITORY, PrismaAuditRepository } from './audit-repository';
+export { AuditService } from './audit.service';
+export {
+  AUDIT_REPOSITORY,
+  PrismaAuditRepository,
+} from './audit-repository';
 export type {
+  AuditActorRole,
+  AuditLogRecord,
   AuditRecordInput,
   AuditRepository,
 } from './audit-repository';

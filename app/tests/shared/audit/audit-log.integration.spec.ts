@@ -10,6 +10,7 @@ import {
 import { PrismaWalletRepository } from '../../../src/modules/accounts-wallet/infrastructure/prisma-wallet.repository';
 import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
 import {
+  AuditService,
   PrismaAuditRepository,
   PrismaService,
 } from '../../../src/shared/db';
@@ -23,6 +24,7 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
   let prisma: PrismaService;
   let wallet: WalletService;
   let accounts: AccountsService;
+  let audit: AuditService;
   let auditRepository: PrismaAuditRepository;
   let actorAccountId: string;
 
@@ -40,11 +42,12 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
     prisma = new PrismaService();
     await prisma.$connect();
     pool = new Pool({ connectionString: connectionUri });
-    auditRepository = new PrismaAuditRepository();
-    wallet = new WalletService(new PrismaWalletRepository(prisma));
+    auditRepository = new PrismaAuditRepository(prisma);
+    audit = new AuditService(auditRepository);
+    wallet = new WalletService(new PrismaWalletRepository(prisma), audit);
     accounts = new AccountsService(
       new PrismaAccountsRepository(prisma),
-      auditRepository,
+      audit,
     );
 
     const actor = await accounts.registerCustomer({
@@ -110,6 +113,7 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       amount: '100.00',
       method: 'card',
       actorId: customer.id,
+      actorRole: 'customer',
     });
 
     const chargePaymentId = await createPayment('A6-CHARGE', '15.00', '5.00');
@@ -117,6 +121,7 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       customerWalletId,
       amount: '20.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: chargePaymentId,
     });
     await wallet.charge({
@@ -127,6 +132,7 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       billAmount: '15.00',
       feeAmount: '5.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: chargePaymentId,
     });
 
@@ -135,12 +141,14 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       customerWalletId,
       amount: '5.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: releasePaymentId,
     });
     await wallet.release({
       customerWalletId,
       amount: '5.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: releasePaymentId,
     });
 
@@ -149,12 +157,14 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       customerWalletId,
       amount: '5.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: refundPaymentId,
     });
     await wallet.refund({
       customerWalletId,
       amount: '5.00',
       actorId: customer.id,
+      actorRole: 'customer',
       paymentId: refundPaymentId,
     });
 
@@ -166,11 +176,16 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
     expect(counts.audit_records).toBe(counts.ledger_entries);
 
     const auditRows = (await pool.query(
-      `SELECT who, action, reason, related_reference, before_value, after_value
+      `SELECT who, actor_role, action, entity_type, entity_id, correlation_id,
+              reason, related_reference, before_value, after_value
        FROM audit_records WHERE action LIKE 'LEDGER_%'`,
     )).rows as Array<{
       who: string;
+      actor_role: string;
       action: string;
+      entity_type: string;
+      entity_id: string;
+      correlation_id: string | null;
       reason: string;
       related_reference: string;
       before_value: string | null;
@@ -179,9 +194,20 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
     expect(auditRows).toHaveLength(counts.ledger_entries);
     expect(auditRows.every((row) =>
       row.who === customer.id &&
+      row.actor_role === 'customer' &&
+      row.entity_type === 'wallet' &&
+      row.entity_id.length > 0 &&
       row.reason.length > 0 &&
       row.related_reference.length > 0 &&
       row.after_value !== null,
+    )).toBe(true);
+
+    const chargeAudit = await audit.findByRelatedReference(chargePaymentId);
+    expect(chargeAudit).toHaveLength(5);
+    expect(chargeAudit.every((record) =>
+      record.actorId === customer.id &&
+      record.actorRole === 'customer' &&
+      record.entityType === 'wallet',
     )).toBe(true);
   });
 
@@ -216,12 +242,29 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
           amount: '10.00',
           method: 'card',
           actorId: customer.id,
+          actorRole: 'customer',
         }),
       ).rejects.toThrow(/injected A6 audit failure/);
     } finally {
       await pool.query('DROP TRIGGER reject_a6_wallet_audit ON audit_records');
       await pool.query('DROP FUNCTION reject_a6_wallet_audit()');
     }
+
+    await expect(
+      prisma.runInTransaction(async (transaction) => {
+        await wallet.topUp(
+          customer.id,
+          {
+            amount: '10.00',
+            method: 'card',
+            actorId: customer.id,
+            actorRole: 'customer',
+          },
+          transaction,
+        );
+        throw new Error('injected outer transaction failure');
+      }),
+    ).rejects.toThrow('injected outer transaction failure');
 
     const [counts] = (await pool.query(
       `SELECT
@@ -243,25 +286,32 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       customer.id,
       actorAccountId,
       'Identity documents approved',
+      'support',
     );
     await accounts.block(
       customer.id,
       actorAccountId,
       'Fraud review',
+      'support',
     );
     await accounts.unblock(
       customer.id,
       actorAccountId,
       'Review completed',
+      'support',
     );
 
     const audits = (await pool.query(
-      `SELECT who, action, reason, related_reference, before_value, after_value
+      `SELECT who, actor_role, action, entity_type, entity_id, reason,
+              related_reference, before_value, after_value
        FROM audit_records WHERE related_reference = $1 ORDER BY when_utc`,
       [customer.id],
     )).rows as Array<{
       who: string;
+      actor_role: string;
       action: string;
+      entity_type: string;
+      entity_id: string;
       reason: string;
       related_reference: string;
       before_value: string | null;
@@ -273,7 +323,11 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
       [actorAccountId, 'ACCOUNT_UNBLOCKED', 'Review completed'],
     ]);
     expect(audits.every((audit) =>
-      audit.before_value !== null && audit.after_value !== null,
+      audit.actor_role === 'support' &&
+      audit.entity_type === 'account' &&
+      audit.entity_id === customer.id &&
+      audit.before_value !== null &&
+      audit.after_value !== null,
     )).toBe(true);
   });
 

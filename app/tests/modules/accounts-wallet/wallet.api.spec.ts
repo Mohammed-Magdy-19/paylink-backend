@@ -128,6 +128,7 @@ describe('Accounts and Wallet HTTP API', () => {
       'customer-1',
       expect.objectContaining({
         actorId: 'agent-1',
+        actorRole: 'agent',
         agentAccountId: 'agent-1',
       }),
     );

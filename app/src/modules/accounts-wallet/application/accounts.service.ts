@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  AUDIT_REPOSITORY,
-  type AuditRepository,
+  AuditService,
+  type AuditActorRole,
 } from '../../../shared/db';
 import {
   Account,
@@ -34,8 +34,7 @@ export class AccountsService {
   constructor(
     @Inject(ACCOUNTS_REPOSITORY)
     private readonly repository: AccountsRepository,
-    @Inject(AUDIT_REPOSITORY)
-    private readonly auditRepository: AuditRepository,
+    private readonly audit: AuditService,
   ) {}
 
   registerCustomer(request: RegisterCustomerRequest): Promise<AccountView> {
@@ -49,12 +48,14 @@ export class AccountsService {
     accountId: string,
     actorId: string,
     reason: string,
+    actorRole: AuditActorRole,
   ): Promise<AccountView> {
     return this.transition(
       accountId,
       actorId,
       reason,
       'ACCOUNT_UPGRADED',
+      actorRole,
       (account) => account.upgradeToVerified(),
     );
   }
@@ -63,12 +64,14 @@ export class AccountsService {
     accountId: string,
     actorId: string,
     reason: string,
+    actorRole: AuditActorRole,
   ): Promise<AccountView> {
     return this.transition(
       accountId,
       actorId,
       reason,
       'ACCOUNT_BLOCKED',
+      actorRole,
       (account) => account.block(),
     );
   }
@@ -77,12 +80,14 @@ export class AccountsService {
     accountId: string,
     actorId: string,
     reason: string,
+    actorRole: AuditActorRole,
   ): Promise<AccountView> {
     return this.transition(
       accountId,
       actorId,
       reason,
       'ACCOUNT_UNBLOCKED',
+      actorRole,
       (account) => account.unblock(),
     );
   }
@@ -102,6 +107,7 @@ export class AccountsService {
     actorId: string,
     reason: string,
     action: string,
+    actorRole: AuditActorRole,
     change: (account: Account) => Account,
   ): Promise<AccountView> {
     return this.repository.transaction(async (transaction) => {
@@ -114,10 +120,13 @@ export class AccountsService {
         change(stored.account),
         transaction,
       );
-      await this.auditRepository.append(
+      await this.audit.append(
         {
-          who: actorId,
+          actorId,
+          actorRole,
           action,
+          entityType: 'account',
+          entityId: accountId,
           reason,
           relatedReference: accountId,
           beforeValue:

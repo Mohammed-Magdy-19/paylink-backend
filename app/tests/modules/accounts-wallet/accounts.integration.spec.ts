@@ -148,6 +148,7 @@ describe('Accounts PostgreSQL integration', () => {
       account.id,
       actorId,
       'Identity documents approved',
+      'support',
     );
 
     expect(upgraded.verificationLevel).toBe('VERIFIED');
@@ -170,7 +171,7 @@ describe('Accounts PostgreSQL integration', () => {
       after_value: 'VERIFIED',
     });
     await expect(
-      accounts.upgrade(account.id, actorId, 'Duplicate approval'),
+      accounts.upgrade(account.id, actorId, 'Duplicate approval', 'support'),
     ).rejects.toMatchObject({ code: 'ACCOUNT_CONFLICT' });
   });
 
@@ -182,13 +183,13 @@ describe('Accounts PostgreSQL integration', () => {
     const actorId = 'c95c1e16-a94c-4085-981b-693dd4318d6a';
 
     expect(
-      (await accounts.block(account.id, actorId, 'Fraud review')).status,
+      (await accounts.block(account.id, actorId, 'Fraud review', 'support')).status,
     ).toBe('BLOCKED');
     await expect(accounts.assertCanPay(account.id)).rejects.toMatchObject({
       code: 'ACCOUNT_BLOCKED',
     });
     expect(
-      (await accounts.unblock(account.id, actorId, 'Review completed')).status,
+      (await accounts.unblock(account.id, actorId, 'Review completed', 'support')).status,
     ).toBe('ACTIVE');
     await expect(accounts.assertCanPay(account.id)).resolves.toBeUndefined();
 
@@ -243,7 +244,7 @@ describe('Accounts PostgreSQL integration', () => {
 
     try {
       await expect(
-        accounts.block(account.id, actorId, 'Test audit rollback'),
+        accounts.block(account.id, actorId, 'Test audit rollback', 'support'),
       ).rejects.toThrow(/injected account audit failure/);
     } finally {
       await pool.query('DROP TRIGGER reject_a3_account_audit ON audit_records');

@@ -1,6 +1,10 @@
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Pool } from 'pg';
-import { PrismaService } from '../../../src/shared/db';
+import {
+  AuditService,
+  PrismaAuditRepository,
+  PrismaService,
+} from '../../../src/shared/db';
 import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
 import { PrismaWalletRepository } from '../../../src/modules/accounts-wallet/infrastructure/prisma-wallet.repository';
 import { deployPrismaMigrations } from '../../database/prisma-migration.helper';
@@ -29,7 +33,10 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
     prisma = new PrismaService();
     await prisma.$connect();
     pool = new Pool({ connectionString: connectionUri });
-    service = new WalletService(new PrismaWalletRepository(prisma));
+    service = new WalletService(
+      new PrismaWalletRepository(prisma),
+      new AuditService(new PrismaAuditRepository(prisma)),
+    );
 
     const [account] = (await pool.query(
       `INSERT INTO accounts (phone_number, name, role) VALUES ('01000000031', 'A4 Customer', 'CUSTOMER') RETURNING id`,
@@ -55,6 +62,7 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
       amount: '352.50',
       method: 'card',
       actorId: customerAccountId,
+      actorRole: 'customer',
     });
 
     expect(result.available.toString()).toBe('352.50');
@@ -74,6 +82,7 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
         amount: '0.00',
         method: 'card',
         actorId: customerAccountId,
+        actorRole: 'customer',
       }),
     ).rejects.toMatchObject({ code: 'INVALID_AMOUNT' });
 
@@ -89,7 +98,12 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
       prisma.runInTransaction(async (transaction) => {
         await service.topUp(
           customerAccountId,
-          { amount: '10.00', method: 'card', actorId: customerAccountId },
+          {
+            amount: '10.00',
+            method: 'card',
+            actorId: customerAccountId,
+            actorRole: 'customer',
+          },
           transaction,
         );
         throw new Error('roll back outer transaction');

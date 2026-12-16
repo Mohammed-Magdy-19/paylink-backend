@@ -70,6 +70,7 @@ export class WalletController {
     const balances = await this.service.topUp(accountId, {
       ...dto,
       actorId: identity.accountId,
+      actorRole: identity.role,
       agentAccountId,
     });
     return balanceResponse(balances);
