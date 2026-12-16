@@ -350,6 +350,10 @@ As the business, I want the balance never to go negative.
 | Q26 | Should database foreign keys across module boundaries remain in the single-database design? | A2 migrations; Phase 2 plan §5.2 | **Proposed, pending the 20-minute team meeting:** retain current FKs for integrity; they do not authorize foreign-table reads or joins. Revisit only as a deliberate service-split migration. |
 | Q27 | Which module owns the payment state + ledger transaction, and how does an owner join it? | `ledger-rules.md`; ADR-002 pending | **Proposed, pending ADR-002 and the team meeting:** Payment Processing owns the application transaction boundary; Accounts and Wallet joins its transaction for ledger writes. The exact public transaction context remains OPEN for AR2. |
 | Q28 | Which ORM source is authoritative for Phase 2, given the TypeORM A2 code and Prisma 7 documentation? | Phase 2 plan §7.2; A2 migrations and `app/package.json`; `.agents/rules/libraries.md`; ADR-001 | **OPEN for Mohammed, Architecture lead:** for ADR-003 only, treat TypeORM as the current implementation and keep the ownership decision ORM-agnostic. Reconcile the conflicting sources in the team meeting; AR3 changes none of them. |
+| Q29 | How should `startsAt <= at < endsAt` compare against `ConfigService.getPromotionDate()`, which returns UTC midnight calendar dates (`YYYY-MM-DDT00:00:00.000Z`)? | B1 planning, 2026-12-16 | Compare directly against the exact UTC midnight `Date` values returned by `ConfigService.getPromotionDate()` without adjusting dates (`startsAt <= at < endsAt`, start inclusive, end exclusive; e.g. `end_date = 2026-12-10` ends at `2026-12-10T00:00:00.000Z`). |
+| Q30 | Does an active promotion apply to all services of the chosen biller, and where does the chosen biller code come from in `ConfigService`? | B1 planning, 2026-12-16 | Promotion applies to all services of the chosen biller and overrides the normal fee rule; added `'string'` config type and `promotion.biller_code` key to `app/src/shared/config/` in a separate flagged commit. |
+| Q31 | Does the fees module enforce single-payment min/max or daily limits? | B1 planning, 2026-12-16 | **No.** Per Q20, fees are calculated before Fraud Checks; fees are still computed for amounts outside single-payment limits (e.g. `4.99` or `10000.01`), and only non-positive amounts (`<= 0.00`) are rejected. |
+| Q32 | How should a missing fee rule vs. a missing promotion configuration behave? | B1 planning, 2026-12-16 | A missing fee rule for a service type (or an unknown strategy type) fails fast with a typed error; a missing promotion configuration means no promotion is active. |
 
 ---
 
@@ -372,8 +376,8 @@ As the business, I want the balance never to go negative.
 | FR-13 | US-13 | Biller Integration | `test_timeout_becomes_unknown_money_held` (hard case 2) |
 | FR-14 | US-14 | Biller Integration | `test_duplicate_callback_ignored` (hard case 6); C1 mock support: `test_mock_topupnet_duplicate_callback_switch_sends_the_same_callback_twice` |
 | FR-15 | US-15 | Biller Integration | `test_three_billers_same_interface`; C1 mock billers: `test_mock_electroco_error_switch_refuses_with_the_default_code`, `test_mock_aquaco_error_switch_refuses_with_the_default_code`, `test_mock_topupnet_error_switch_refuses_synchronously_with_…`, `test_mock_electroco_down_switch_answers_503_everywhere`, `test_mock_aquaco_delay_switch_slows_the_payment_but_still_settles` |
-| FR-16 | US-16 | Fees & Commissions | `test_fee_rules_and_promotion` |
-| FR-17 | US-17 | Fees & Commissions | `test_agent_commission_40_percent` |
+| FR-16 | US-16 | Fees & Commissions | `test_fee_rules_and_promotion`, `test_fee_and_commission_examples`, `test_fixed_fee_electricity_and_water`, `test_percentage_fee_rounds_half_up`, `test_percentage_fee_applies_minimum_fee`, `test_internet_tier_boundary_200_00_and_200_01`, `test_total_is_bill_amount_plus_fee`, `test_promotion_gives_zero_fee_for_chosen_biller_only`, `test_promotion_not_active_before_start_or_at_end`, `test_missing_promotion_config_means_no_promotion`, `test_fee_calculation_never_uses_floats`, `test_fees_are_calculated_even_outside_single_payment_limits`, `test_non_positive_amount_is_rejected`, `test_missing_fee_rule_fails_fast_with_clear_error`, `test_new_strategy_can_be_added_without_changing_calculator`, `test_fee_quote_response_uses_money_strings`, `test_fee_calculator_resolves_through_nest_di`, `test_fees_domain_layer_has_no_framework_imports` |
+| FR-17 | US-17 | Fees & Commissions | `test_agent_commission_40_percent`, `test_commission_zero_when_fee_zero`, `test_commission_rounds_half_up`, `test_fee_and_commission_examples` |
 | FR-18 | US-18 | Fraud Checks | `test_limits_reject_with_reason` |
 | FR-19 | US-19 | Fraud Checks | `test_velocity_blocks_for_10_minutes` |
 | FR-20 | US-20 | Payment Processing | `test_support_search_by_reference` |
@@ -389,6 +393,7 @@ As the business, I want the balance never to go negative.
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected` |
 | NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected` |
 | NFR-4 | Modifiability: adding a biller touches only Biller Integration and configuration | Biller Integration / Shared Configuration | `test_new_biller_added_without_changing_modules` |
+| NFR-10 | Configurability: limits, fees, timeouts and retries are changed without code changes | Fees & Commissions / Shared Configuration | `test_fee_values_come_from_configuration` |
 | AR3 | Proposed ownership: all 20 A2 tables assigned exactly once; see Q25–Q28 | All eight modules / Shared Kernel | Manual migration-to-ER-to-ownership-map review |
 | (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` |
 
@@ -412,3 +417,4 @@ As the business, I want the balance never to go negative.
 |---|---|---|---|
 | 1.0 | _YYYY-MM-DD_ | _name_ | First version |
 | 1.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added A1c validation test traceability to FR-9 and NFR-6 |
+| 1.2 | _2026-12-16_ | _Adham Mohamed_ | Added B1 fee strategy and commission traceability (FR-16, FR-17, NFR-10) and decisions Q29–Q32 |
