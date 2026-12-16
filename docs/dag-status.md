@@ -13,7 +13,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | X0 |  | Decisions and setup (install pinned libraries) | All | - | 1.0 | 0 | MERGED | feat/X0-decisions-and-setup |
 | A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | MERGED | feat/A1-shared-kernel (PR #56) |
 | A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | MERGED | ci/A2-Data-Base (PR #51) |
-| C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | DOING | feat/C1-mock-billers (issue #14) |
+| C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | MERGED | feat/C1-mock-billers (PR #54) |
 | D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
 | AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | MERGED | docs/AR1-architecture-style (PR #52) |
 | AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | MERGED | docs/AR3-data-ownership (PR #57) |
@@ -23,7 +23,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | REVIEW | feat/B1-fee-strategy |
 | B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
 | C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | DOING | feat/C2a-biller-adapter (issue #23) |
-| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | TODO |  |
+| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | REVIEW | feat/D2-compose-health-checks |
 | AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | TODO | |
 | A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | TODO | |
 | A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | TODO | |

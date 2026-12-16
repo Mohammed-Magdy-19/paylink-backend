@@ -19,4 +19,15 @@ export class HealthController {
       throw new ServiceUnavailableException({ status: 'error' });
     }
   }
+
+  // Readiness probe for Docker Compose and deploy health gates.
+  @Get('ready')
+  async ready(): Promise<{ status: string; db: string }> {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'ready', db: 'up' };
+    } catch {
+      throw new ServiceUnavailableException({ status: 'error', db: 'down' });
+    }
+  }
 }
