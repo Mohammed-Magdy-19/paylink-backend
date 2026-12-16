@@ -1,14 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Money } from '../../../shared';
 import {
   AuditService,
   type AuditActorRole,
+  type AuditRecordInput,
+  withTransaction,
 } from '../../../shared/db';
-import type { AuditRecordInput } from '../../../shared/db';
 import type {
   ChargeInput,
   HoldInput,
-  LedgerRecord,
   LedgerPosting,
+  LedgerRecord,
   ReleaseInput,
   WalletBalances,
 } from '../domain/ledger';
@@ -19,8 +21,6 @@ import {
   release as createRelease,
   topUp as createTopUp,
 } from '../domain/ledger';
-import { Money } from '../../../shared';
-import { withTransaction } from '../../../shared/db';
 import {
   WALLET_REPOSITORY,
   type WalletRepository,
@@ -46,6 +46,13 @@ export type ReleaseRequest = Omit<ReleaseInput, 'heldBalance'> & {
 };
 
 export type WalletHistoryEntry = LedgerRecord;
+
+type WalletMovementAction =
+  | 'TOP_UP'
+  | 'HOLD'
+  | 'SETTLE'
+  | 'RELEASE_HOLD'
+  | 'REFUND';
 
 @Injectable()
 export class WalletService {
@@ -184,7 +191,7 @@ export class WalletService {
   private async auditPostings(
     postings: readonly LedgerPosting[],
     actorRole: AuditActorRole,
-    action: string,
+    action: WalletMovementAction,
     transaction: WalletTransaction,
   ): Promise<void> {
     for (const posting of postings) {
