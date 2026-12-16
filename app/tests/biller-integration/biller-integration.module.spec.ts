@@ -167,6 +167,32 @@ describe('BillerIntegrationModule', () => {
     ]);
   });
 
+  // US-15 / NFR-3 at the port level: one biller down leaves another untouched.
+  // The circuit breaker itself arrives with C2b.
+  it('test_one_biller_unavailable_does_not_affect_another_biller', async () => {
+    const electro = new FakeBillerAdapter('ELECTROCO');
+    const aqua = new FakeBillerAdapter('AQUACO');
+    electro.setAvailable(false);
+    const moduleRef = await Test.createTestingModule({
+      imports: [BillerIntegrationModule.register([electro, aqua])],
+    }).compile();
+    const factory = moduleRef.get<BillerAdapterFactory>(BILLER_ADAPTER_FACTORY);
+
+    const electroUp = await factory.resolve('ELECTROCO').isAvailable();
+    const aquaUp = await factory.resolve('AQUACO').isAvailable();
+    const aquaPaid = await factory.resolve('AQUACO').pay({
+      billerCode: 'AQUACO',
+      paymentReference: 'PAY-AQ',
+      idempotencyKey: 'key-PAY-AQ',
+      fields: METER,
+      amount: Money.fromString('80.00'),
+    });
+
+    expect(electroUp).toBe(false);
+    expect(aquaUp).toBe(true);
+    expect(aquaPaid.status).toBe('CONFIRMED');
+  });
+
   it('test_module_consumer_gets_biller_unavailable_for_an_unregistered_biller', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [consumerModuleWith(new FakeBillerAdapter('ELECTROCO'))],
