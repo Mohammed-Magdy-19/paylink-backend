@@ -66,7 +66,7 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 
 ## BillerAdapter port (frozen by C2a)
 
-**Status: FROZEN on 2026-12-16 (task C2a, issue #23).** B4a, C2b, C3, C4 and C5 code against this section. Any change needs a PR that edits this section first and is approved by the Architecture lead. Decisions behind it: `requirements.md` section 9, Q29 to Q36.
+**Status: FROZEN on 2026-12-16 (task C2a, issue #23).** B4a, C2b, C3, C4 and C5 code against this section. Any change needs a PR that edits this section first and is approved by the Architecture lead. Decisions behind it: `requirements.md` section 9, Q33 to Q40.
 
 ### Where it lives
 

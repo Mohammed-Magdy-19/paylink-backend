@@ -16,7 +16,7 @@
 | P-16 | `2026-11-26` | Mohammed Magdy Mohammed | DevOps | Antigravity / Gemini | [Create Phase 1 DevOps foundation](#p-16-create-phase-1-devops-foundation) | Created NestJS + PostgreSQL 18 + Jest bare skeleton (`GET /health`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, GitHub Actions CI, PR template, and `README.md`. | DRAFT: verdict pending |
 | P-17 | `2026-12-09` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D1`) | Antigravity / Gemini | [Implement Task D1 (CI quality gates)](#p-17-implement-task-d1-ci-quality-gates) | Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`. | DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`. |
 | P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
-| P-31 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 / C2a implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2a BillerAdapter port, fake adapter and factory](#p-31-implement-c2a-billeradapter-port-fake-adapter-and-factory) | Added the `BillerAdapter` port, canonical models, a five-code biller error taxonomy, `RegistryBillerAdapterFactory`, `FakeBillerAdapter`, a reusable adapter contract suite and an ACL boundary test; froze the contract in `module-interfaces.md` v1.2; updated FR-15 traceability, the ACL and Circuit Breaker rows and `arch-component-layers.mmd`. All 116 biller tests pass; the only failing suites need Docker. | DRAFT: verdict pending — Team must verify the frozen contract, the Q29–Q36 proposals, and the `ports/` folder versus ADR-001 §4.2 before accepting. |
+| P-31 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 / C2a implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2a BillerAdapter port, fake adapter and factory](#p-31-implement-c2a-billeradapter-port-fake-adapter-and-factory) | Added the `BillerAdapter` port, canonical models, a five-code biller error taxonomy, `RegistryBillerAdapterFactory`, `FakeBillerAdapter`, a reusable adapter contract suite and an ACL boundary test; froze the contract in `module-interfaces.md` v1.2; updated FR-15 traceability, the ACL and Circuit Breaker rows and `arch-component-layers.mmd`. All 116 biller tests pass; the only failing suites need Docker. | DRAFT: verdict pending — Team must verify the frozen contract, the Q33–Q40 proposals, and the `ports/` folder versus ADR-001 §4.2 before accepting. |
 
 ---
 
@@ -396,7 +396,7 @@ token), `domain/` (canonical `*.model.ts` files, `BILLER_ERROR_CODES`,
 refusal. A reusable `describeBillerAdapterContract` suite lets C2b run the
 same tests against the real adapters. The work is 14 local code and test commits (red,
 green and refactor per cycle) plus two docs commits, none pushed. Eight design
-proposals (Q29–Q36) are recorded in `requirements.md` §9 as Proposed.
+proposals (Q33–Q40) are recorded in `requirements.md` §9 as Proposed.
 
 What the AI got wrong or the team should check (honest notes):
 
@@ -416,10 +416,10 @@ What the AI got wrong or the team should check (honest notes):
 3. **New `ErrorCode` members rejected.** The AI first considered adding biller
    codes to the shared `ErrorCode` union. It kept the shared enum unchanged
    and used a five-code biller subset plus canonical refusal reasons
-   (Q30), because the HTTP error contract is frozen by A1.
+   (Q34), because the HTTP error contract is frozen by A1.
 4. **Folder choice disagrees with ADR-001 (needs a decision).** Ports are in
    `ports/` to match `arch-component-layers.mmd`, but ADR-001 §4.2 says ports
-   live in `domain/` or `application/`. The ADR was not edited (Q29, OPEN).
+   live in `domain/` or `application/`. The ADR was not edited (Q33, OPEN).
 5. **Some tests passed immediately.** Four guard tests in the module spec and
    the two multi-biller tests passed on first run because the behaviour came
    from earlier commits. The commit messages say so instead of claiming red.
