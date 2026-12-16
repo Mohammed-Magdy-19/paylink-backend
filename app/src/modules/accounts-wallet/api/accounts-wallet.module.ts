@@ -26,6 +26,6 @@ import { WalletController } from './wallet.controller';
       useClass: PrismaWalletRepository,
     },
   ],
-  exports: [AccountsService],
+  exports: [AccountsService, WalletService],
 })
 export class AccountsWalletModule {}
