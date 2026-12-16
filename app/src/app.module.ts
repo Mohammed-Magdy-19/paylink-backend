@@ -1,8 +1,10 @@
 import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { Pool } from 'pg';
+import { BillerCatalogModule } from '@modules/biller-catalog';
 import { HealthController, PG_POOL } from './health.controller';
 
 @Module({
+  imports: [BillerCatalogModule],
   controllers: [HealthController],
   providers: [
     {
