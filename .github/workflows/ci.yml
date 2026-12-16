@@ -88,6 +88,11 @@ jobs:
         working-directory: app
         run: npm run build
 
+      - name: Pre-pull PostgreSQL image for Testcontainers
+        run: |
+          docker logout || true
+          docker pull postgres:18-alpine
+
       - name: Run Jest with 70% domain coverage gate
         working-directory: app
         run: npm test -- --coverage --json --outputFile=test-results.json
