@@ -16,6 +16,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 | Queue-Based Load Leveling | D5a, D7 | `app/src/modules/notifications/` | `test_payment_latency_unaffected_when_sms_provider_slow` | TODO |
 | Quarantine | D5a, A7 | `app/src/modules/notifications/`, `app/src/modules/reconciliation/` | `test_poison_message_goes_to_dead_letter_after_3_attempts`, `test_malformed_settlement_line_listed_not_fatal` | TODO |
 | Index Table | A2, AR3 — [ADR-003](../adr/003-data-ownership.md) | `app/src/migrations/` | `test_migration_creates_required_indexes` | TODO |
+| Append-only ledger | A4 | `app/src/modules/accounts-wallet/` | `test_ledger_entries_per_transition`, `test_database_rejects_ledger_entry_updates_and_deletes` | DONE |
 | Claim Check | D5b, A7 | `app/src/modules/reconciliation/` | `test_reconciliation_event_carries_file_reference_not_content` | TODO |
 | Asynchronous Request-Reply | B4a, C4, C5 | `app/src/modules/payment-processing/`, `app/src/modules/biller-integration/topupnet/` | `test_pay_returns_202_with_status_url_when_unknown`, `test_topupnet_callback_correlated_by_reference` | TODO |
 | Publisher-Subscriber | D3, D5a, D5b | decided in ADR-002 and ADR-004 | `test_completed_event_reaches_notifications_and_reconciliation` | TODO |

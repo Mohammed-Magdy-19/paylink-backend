@@ -46,6 +46,13 @@
 | P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4. |
 | P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | Fixed: the fixture error was corrected and the red run then failed at assertions as intended. |
 | P-30 | `2026-12-15` | Mahmoud Khaled Anwar | Architecture (`AR3`) | GitHub Copilot (gpt-6-luna) | [Create ADR-003 data ownership and diagram](#p-30-create-adr-003-data-ownership-and-diagram) | Drafted the proposed single-database ownership decision, mapped all 20 A2 tables, and added the matching ownership diagram, Q25–Q28 and traceability updates. Mermaid rendered to a temporary SVG using installed Chrome; the ORM source conflict and transaction-context details remain explicit OPEN items. | DRAFT: verdict pending — Team must verify the ownership map, cross-module FK policy, transaction interface, future C4/C5/AR4 tables, ORM source conflict and rendered diagram before accepting. |
+| P-31 | `2026-12-16` | Mahmoud Khaled Anwar | Phase 2 / A4 implementation | GitHub Copilot SDK (model not reported) | [Implement A4 wallet and ledger with TDD](#p-31-implement-a4-wallet-and-ledger-with-tdd) | Added wallet/ledger domain, transactional service port, TypeORM adapter and HTTP API; recorded red/green/refactor snapshots and updated A4 traceability, pattern, DAG and OPEN items. Final suite: 265 tests; domain line coverage 92.53%, global 94.68%. Commits and push are left to the user's script. | DRAFT: verdict pending |
+| P-32 | `2026-12-16` | Mahmoud Khaled Anwar | A4 implementation correction | GitHub Copilot SDK (model not reported) | [Correct the wallet controller async implementation](#p-32-correct-the-wallet-controller-async-implementation) | The first green controller draft awaited top-up work without an `async` method; the TypeScript test compile caught it and the method was corrected. | DRAFT: verdict pending |
+| P-33 | `2026-12-16` | Mahmoud Khaled Anwar | A4 test correction | GitHub Copilot SDK (model not reported) | [Align A4 test fixtures with Money and funding inputs](#p-33-align-a4-test-fixtures-with-money-and-funding-inputs) | Initial agent-cash coverage omitted available funding, and an integration assertion expected strings from a Money-returning application service. The fixtures/assertions were corrected. | DRAFT: verdict pending |
+| P-34 | `2026-12-16` | Mahmoud Khaled Anwar | A4 test-fixture correction | GitHub Copilot SDK (model not reported) | [Correct A4 held-balance test fixtures](#p-34-correct-a4-held-balance-test-fixtures) | A patch placed `heldBalance` on the wrong input and nested a Jest test inside another test; TypeScript/Jest caught both and the fixtures were corrected. | DRAFT: verdict pending |
+| P-35 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot correction | GitHub Copilot SDK (model not reported) | [Preserve final snapshot paths](#p-35-preserve-final-snapshot-paths) | The first final-snapshot copy placed `distributed-patterns.md` at `docs/` instead of `docs/patterns/`; the manifest check exposed the path error and it was corrected before finalizing the snapshot. | DRAFT: verdict pending |
+| P-36 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot verification correction | GitHub Copilot SDK (model not reported) | [Correct manifest comparison grouping](#p-36-correct-manifest-comparison-grouping) | The first PowerShell snapshot check grouped a comparison and joins incorrectly and reported a false mismatch; the comparison was parenthesized, rerun successfully, and all 14 hashes matched. | DRAFT: verdict pending |
+| P-37 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot SDK (model not reported) | [Refresh READY task note](#p-37-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1293,6 +1300,102 @@ configuration. The user resolved the ORM source conflict for this task only;
 the wider conflict remains an Architecture-lead agenda item. Confirm all OPEN
 items in the team meeting.
 
+### P-31: Implement A4 wallet and ledger with TDD
+
+```text
+Implement the whole A4 Wallet and append-only Ledger task on
+feat/A4-wallet-ledger. Follow the authoritative PayLink docs, write domain,
+Testcontainers and Supertest tests first, preserve red/green/final snapshots,
+implement transactions and append-only repository behavior, update traceability,
+patterns, DAG and prompt log, and provide a user-run script for the three
+TDD commits and push. Do not commit or push in this session. Keep the Node 22
+source authoritative and record the existing Node 26 mismatch without changing
+configuration.
+```
+
+Answer summary: A4 was implemented with exact Money postings, derived wallet
+balances, caller-joined EntityManager transactions, A2 append-only enforcement,
+shape-only DTO validation, and an HTTP response that serializes EGP values as
+strings. The card-funding contra account and payment-reference resolution remain
+explicit OPEN items under the existing schema and ownership constraints.
+
+Verdict: DRAFT: verdict pending
+
+### P-32: Correct the wallet controller async implementation
+
+```text
+Fix the green compile failure: the controller top-up method awaits its service
+call but was not declared async; preserve the response shape.
+```
+
+Answer summary: Marked the controller action `async`; the complete green test,
+lint, boundary and build checks then passed.
+
+Verdict: DRAFT: verdict pending
+
+### P-33: Align A4 test fixtures with Money and funding inputs
+
+```text
+Correct the A4 green failures without changing the Money value-object contract:
+agent-cash top-up requires an available-funding input, and service balance
+results are Money values rather than strings.
+```
+
+Answer summary: Added the exact available-funding fixture and asserted Money
+values through `toString()` in the service integration test. The HTTP test uses
+Money objects so it verifies that the controller serializes response amounts.
+
+Verdict: DRAFT: verdict pending
+
+### P-34: Correct A4 held-balance test fixtures
+
+```text
+Fix the A4 tests after adding held-funds checks: provide heldBalance only to
+charge/release domain inputs and keep each Jest test at the describe level.
+```
+
+Answer summary: Moved the held-balance values to the charge/release fixtures and
+lifted the accidentally nested test to the suite level. The A4 suite passed
+after correction.
+
+Verdict: DRAFT: verdict pending
+
+### P-35: Preserve final snapshot paths
+
+```text
+Correct the final snapshot so every deliverable keeps its repository-relative
+path, especially docs/patterns/distributed-patterns.md.
+```
+
+Answer summary: Moved the pattern catalogue into its correct `docs/patterns/`
+location and rechecked the final manifest and hashes.
+
+Verdict: DRAFT: verdict pending
+
+### P-36: Correct manifest comparison grouping
+
+```text
+Fix the PowerShell final-snapshot manifest check so it compares the sorted,
+newline-joined path sets as strings and still verifies every SHA256.
+```
+
+Answer summary: Parenthesized each sorted/joined path set before comparing;
+the corrected check verified the exact 14-file manifest and matching hashes.
+
+Verdict: DRAFT: verdict pending
+
+### P-37: Refresh READY task note
+
+```text
+Update the dag-status.md footer after marking AR3 MERGED and A4 REVIEW so it
+names the current READY task for Mahmoud and the A4 branch status.
+```
+
+Answer summary: Changed the stale note to state A3 is READY with its four
+dependencies merged and A4 is in REVIEW on feat/A4-wallet-ledger.
+
+Verdict: DRAFT: verdict pending
+
 
 ---
 
@@ -1379,6 +1482,7 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | P-13 | P-14 | From behavioral sequence diagrams to structural modular-monolith architecture (`component-modules.mmd`). | Show public-interface boundaries, `BillerAdapter` extensibility (`NFR-4`, `US-29`), shared services, and async event flow. |
 | P-16 | P-17 | From the Phase 1 DevOps skeleton to the first Phase 2 implementation task (C1), driven by an issue with an explicit TDD, ADR and docs definition of done. | Build the mock billers on a fixed branch with local-only commits. |
 | P-19 | P-20 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
+| P-30 | P-31 | Moved from AR3's ownership proposal to A4's wallet and ledger implementation with explicitly preserved transaction, append-only, and TDD evidence. | Deliver the next READY critical-path task while recording the remaining schema, API ownership, and Node-version OPEN items. |
 
 ---
 

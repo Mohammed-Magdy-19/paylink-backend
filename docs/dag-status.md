@@ -16,9 +16,9 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | DOING | feat/C1-mock-billers (issue #14) |
 | D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
 | AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | MERGED | docs/AR1-architecture-style (PR #52) |
-| AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | REVIEW | docs/AR3-data-ownership |
+| AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | MERGED | docs/AR3-data-ownership (PR #57) |
 | A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
-| A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | TODO | |
+| A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | REVIEW | feat/A4-wallet-ledger |
 | B0 |  | Biller Catalog | Adham | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
 | B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
 | B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
@@ -52,4 +52,4 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, AR3 is the next READY task. A3 remains blocked until A1 and AR3 are MERGED.
+For Mahmoud, A3 is READY because A1, A2, AR1 and AR3 are MERGED. A4 is in REVIEW on `feat/A4-wallet-ledger`.

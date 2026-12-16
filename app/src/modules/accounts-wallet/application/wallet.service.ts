@@ -27,8 +27,11 @@ export interface TopUpRequest {
   agentAccountId?: string;
 }
 
+export type HoldRequest = Omit<HoldInput, 'available'>;
 export type ChargeRequest = Omit<ChargeInput, 'heldBalance'>;
 export type ReleaseRequest = Omit<ReleaseInput, 'heldBalance'>;
+
+export type WalletHistoryEntry = LedgerRecord;
 
 @Injectable()
 export class WalletService {
@@ -86,14 +89,17 @@ export class WalletService {
     });
   }
 
-  getHistory(accountId: string, transaction?: WalletTransaction): Promise<LedgerRecord[]> {
+  getHistory(
+    accountId: string,
+    transaction?: WalletTransaction,
+  ): Promise<WalletHistoryEntry[]> {
     return this.withTransaction(transaction, async (manager) => {
       const wallet = await this.repository.findWalletByAccount(accountId, manager);
       return this.repository.readEntries(wallet.id, manager);
     });
   }
 
-  hold(input: HoldInput, transaction?: WalletTransaction): Promise<void> {
+  hold(input: HoldRequest, transaction?: WalletTransaction): Promise<void> {
     return this.withTransaction(transaction, async (manager) => {
       const entries = await this.repository.readEntries(input.customerWalletId, manager);
       const available = deriveBalances(entries, input.customerWalletId).available;
@@ -130,6 +136,3 @@ export class WalletService {
     return transaction ? work(transaction) : this.repository.transaction(work);
   }
 }
-
-export type { WalletRepository } from './wallet-repository';
-export type { WalletTransaction } from './wallet-repository';
