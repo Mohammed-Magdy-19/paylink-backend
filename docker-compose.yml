@@ -30,13 +30,23 @@ services:
   app:
     build:
       context: ./app
+    command: ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
     environment:
       PORT: "3000"
       DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      ELECTROCO_URL: "${ELECTROCO_URL:-http://mock-electroco:4001}"
+      AQUACO_URL: "${AQUACO_URL:-http://mock-aquaco:4002}"
+      TOPUPNET_URL: "${TOPUPNET_URL:-http://mock-topupnet:4003}"
     ports:
       - "${APP_PORT}:3000"
     depends_on:
       db:
+        condition: service_healthy
+      mock-electroco:
+        condition: service_healthy
+      mock-aquaco:
+        condition: service_healthy
+      mock-topupnet:
         condition: service_healthy
     healthcheck:
       test:
@@ -44,12 +54,12 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://localhost:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 15s
 
   mock-electroco:
     <<: *mock-biller
