@@ -17,6 +17,11 @@ const entries: ConfigEntry[] = [
     value: '2026-12-01',
     valueType: 'promotion-date',
   },
+  {
+    key: 'promotion.biller_code',
+    value: 'ELECTROCO',
+    valueType: 'string',
+  },
 ];
 
 function createConfigService(configEntries: readonly ConfigEntry[] = entries) {
@@ -80,5 +85,12 @@ describe('ConfigService', () => {
     expect(await config.getPromotionDate('promotion.start_date')).toEqual(
       new Date('2026-12-01T00:00:00.000Z'),
     );
+    expect(await config.getString('promotion.biller_code')).toBe('ELECTROCO');
+  });
+
+  it('rejects empty string configuration values', async () => {
+    await expect(
+      createConfigService().set('promotion.biller_code', '   ', 'test-user'),
+    ).rejects.toThrow('must not be empty');
   });
 });

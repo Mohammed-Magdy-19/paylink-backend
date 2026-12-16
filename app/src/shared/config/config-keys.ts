@@ -3,7 +3,8 @@ export type ConfigValueType =
   | 'integer'
   | 'duration'
   | 'rate'
-  | 'promotion-date';
+  | 'promotion-date'
+  | 'string';
 
 export interface ConfigKeyDefinition {
   key: string;
@@ -96,6 +97,7 @@ export const CONFIG_KEYS = [
   },
   { key: 'promotion.start_date', type: 'promotion-date' },
   { key: 'promotion.end_date', type: 'promotion-date' },
+  { key: 'promotion.biller_code', type: 'string' },
 ] as const satisfies readonly ConfigKeyDefinition[];
 
 export type ConfigKey = (typeof CONFIG_KEYS)[number]['key'];
