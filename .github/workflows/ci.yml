@@ -91,7 +91,8 @@ jobs:
       - name: Pre-pull PostgreSQL image for Testcontainers
         run: |
           docker logout || true
-          docker pull postgres:18-alpine
+          docker pull mirror.gcr.io/library/postgres:18-alpine
+          docker tag mirror.gcr.io/library/postgres:18-alpine postgres:18-alpine
 
       - name: Run Jest with 70% domain coverage gate
         working-directory: app
@@ -135,8 +136,16 @@ jobs:
       - name: Validate docker-compose.yml
         run: docker compose config -q
 
+      - name: Pre-pull Node base image from mirror
+        run: |
+          docker logout || true
+          docker pull mirror.gcr.io/library/node:26-alpine
+          docker tag mirror.gcr.io/library/node:26-alpine node:26-alpine
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
 
       - name: Build ${{ matrix.name }} image
         uses: docker/build-push-action@v6
@@ -144,8 +153,6 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: false
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   # Job 4: Render every Mermaid diagram under docs/design/diagrams/ to catch syntax errors
   diagrams:
