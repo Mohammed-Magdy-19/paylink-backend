@@ -42,4 +42,20 @@ describe('GET /health', () => {
       .expect(503)
       .expect({ status: 'error' });
   });
+
+  it('GET /health/ready returns 200 when database is up', async () => {
+    await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(200)
+      .expect({ status: 'ready', db: 'up' });
+  });
+
+  it('test_ready_fails_when_database_down', async () => {
+    queryRaw.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(503)
+      .expect({ status: 'error', db: 'down' });
+  });
 });
