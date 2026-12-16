@@ -6,10 +6,12 @@ import { HealthController } from '../src/health.controller';
 
 describe('GET /health', () => {
   let app: INestApplication;
+  let queryRaw: jest.Mock;
 
   beforeAll(async () => {
+    queryRaw = jest.fn().mockResolvedValue([{ '?column?': 1 }]);
     const mockPrisma = {
-      $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+      $queryRaw: queryRaw,
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -30,5 +32,14 @@ describe('GET /health', () => {
       .get('/health')
       .expect(200)
       .expect({ status: 'ok' });
+  });
+
+  it('test_health_returns_503_when_database_down', async () => {
+    queryRaw.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await request(app.getHttpServer())
+      .get('/health')
+      .expect(503)
+      .expect({ status: 'error' });
   });
 });
