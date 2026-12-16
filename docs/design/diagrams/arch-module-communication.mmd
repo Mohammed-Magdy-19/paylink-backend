@@ -1,0 +1,117 @@
+%% Purpose: Module communication architecture diagram (AR2 / ADR-002) showing orchestrated pay-bill saga, DB transaction boundaries, compensations, and post-commit choreography
+%% Last updated: 2026-12-16
+%% Related NFRs & Stories: NFR-1, NFR-3, US-08, US-09, US-10, US-11, US-12, US-13, US-14, US-15, US-17, US-22, US-23, US-25, US-26, US-30
+
+sequenceDiagram
+    autonumber
+
+    participant Client as API / Client
+    participant PayProc as Payment Processing<br/>(Saga Orchestrator)
+    participant BillerCat as Biller Catalog
+    participant Fees as Fees and Commissions
+    participant Fraud as Fraud Checks
+    participant AccWallet as Accounts and Wallet
+    participant Audit as Audit Log (Shared)
+    participant BillerInt as Biller Integration<br/>(ACL)
+    participant Biller as External Biller
+    participant Notif as Notifications
+    participant Recon as Reconciliation
+
+    Note over PayProc,Recon: Hybrid Communication (ADR-002): Sync public-interface orchestration on money path + Post-commit async choreography for side effects
+
+    %% =========================================================
+    %% Step 0: Idempotency & Pre-Checks (Sync, outside DB Tx)
+    %% =========================================================
+    Client->>+PayProc: payBill(accountId, billerServiceId, input, idempotencyKey)
+    PayProc->>PayProc: Check IdempotencyRecord (accountId, key) within 24h (US-10)
+    PayProc->>AccWallet: getAccountAndLimits(accountId)
+    PayProc->>BillerCat: getActiveBillerService(billerServiceId)
+    PayProc->>BillerInt: inquireBill(billerCode, input) [if live inquiry]
+    BillerInt->>Biller: Protocol inquiry
+    Biller-->>BillerInt: billAmount (350.00 EGP)
+    BillerInt-->>PayProc: InquiryResult(350.00 EGP)
+    PayProc->>Fees: quoteFee(serviceType, billerCode, billAmount, at)
+    Fees-->>PayProc: fee=2.50, total=352.50 EGP
+    PayProc->>Fraud: evaluate(accountId, billAmount, dailyTotal)
+    Note right of Fraud: Rejects -> Initiated -> Rejected (no hold, no ledger entry)
+
+    %% =========================================================
+    %% Step 1: Hold Funds (Local PostgreSQL ACID Tx 1)
+    %% =========================================================
+    rect rgb(235, 248, 255)
+        Note over PayProc,Audit: PostgreSQL Local ACID Tx 1: Hold Funds (SELECT ... FOR UPDATE on wallet)
+        PayProc->>+AccWallet: holdFunds(walletId, paymentRef, 352.50, tx)
+        AccWallet->>AccWallet: Append LedgerEntry (CUSTOMER_AVAILABLE DEBIT -352.50, CUSTOMER_HELD CREDIT +352.50)
+        PayProc->>PayProc: Transition Initiated -> FundsHeld + append PaymentStateHistory
+        PayProc->>Audit: writeAudit(who, whenUtc, HOLD, paymentRef, tx)
+        AccWallet-->>-PayProc: Hold committed
+    end
+
+    %% =========================================================
+    %% Step 2: Call Biller (OUTSIDE any DB Transaction)
+    %% =========================================================
+    PayProc->>PayProc: Transition FundsHeld -> SentToBiller + append PaymentStateHistory
+    Note over PayProc,Biller: External Biller Call runs OUTSIDE any DB transaction (never retry submit blindly)
+    PayProc->>+BillerInt: submitPayment(billerCode, paymentRef, 350.00, timeout=10s)
+    BillerInt->>+Biller: Submit payment (unique biller reference)
+
+    alt 3a. Biller confirms within 10s (Success Path)
+        Biller-->>-BillerInt: Confirmed (billerRef)
+        BillerInt-->>-PayProc: BillerConfirmed(billerRef)
+
+        rect rgb(232, 245, 233)
+            Note over PayProc,Audit: PostgreSQL Local ACID Tx 2a: Confirm & Settle Payment
+            PayProc->>PayProc: Transition SentToBiller -> Completed (final) + append PaymentStateHistory
+            PayProc->>Fees: calculateAgentCommission(fee=2.50) [if agent]
+            Fees-->>PayProc: commission=1.00 EGP
+            PayProc->>+AccWallet: settleCompletedPayment(paymentRef, 350.00, 2.50, 1.00, tx)
+            AccWallet->>AccWallet: Append LedgerEntry (HELD -352.50, BILLER_PAYABLE +350.00, FEE_INCOME +2.50, optional AGENT +1.00 / EXPENSE -1.00)
+            PayProc->>Audit: writeAudit(who, whenUtc, COMPLETE_SETTLE, paymentRef, tx)
+            AccWallet-->>-PayProc: Settlement committed
+        end
+        PayProc-->>-Client: 201 Completed + receipt
+
+    else 3b. Biller refuses definitively (Failure & Compensation Path)
+        Biller-->>-BillerInt: Refused (errorCode)
+        BillerInt-->>-PayProc: BillerRefused(reason)
+
+        rect rgb(255, 243, 224)
+            Note over PayProc,Audit: PostgreSQL Local ACID Tx 2b: Compensating Action (Release Hold)
+            PayProc->>PayProc: Transition SentToBiller -> Failed -> Refunded (final) + append PaymentStateHistory
+            PayProc->>+AccWallet: releaseHold(walletId, paymentRef, 352.50, tx)
+            AccWallet->>AccWallet: Append LedgerEntry (CUSTOMER_HELD DEBIT -352.50, CUSTOMER_AVAILABLE CREDIT +352.50)
+            PayProc->>Audit: writeAudit(who, whenUtc, REFUND_RELEASE, paymentRef, tx)
+            AccWallet-->>-PayProc: Hold released & committed
+        end
+        PayProc-->>-Client: Payment Failed & Refunded (BILLER_REFUSED)
+
+    else 3c. No answer within 10s timeout (Unknown Path)
+        Biller--x-BillerInt: 10s timeout expired
+        BillerInt-->>-PayProc: Timeout (PAYMENT_PROCESSING)
+
+        rect rgb(252, 232, 230)
+            Note over PayProc,Audit: PostgreSQL Local ACID Tx 2c: Record Unknown (NO ledger entries; hold stays)
+            PayProc->>PayProc: Transition SentToBiller -> Unknown + append PaymentStateHistory
+            Note over PayProc,AccWallet: Unknown is NEVER refunded automatically (US-11, Q11)
+        end
+        PayProc-->>-Client: 202 Accepted + status URL (PAYMENT_PROCESSING)
+
+        opt Later Resolution (1/5/15 min status re-query, TopUpNet callback, or Reconciliation)
+            BillerInt-->>PayProc: Late Confirm or Refusal / Reconciliation Missing
+            Note over PayProc,Audit: Triggers Tx 2a (Unknown -> Completed) or Tx 2b (Unknown -> Failed -> Refunded)
+        end
+    end
+
+    %% =========================================================
+    %% Step 4: Post-Commit Choreography (Async Events)
+    %% =========================================================
+    rect rgb(243, 229, 245)
+        Note over PayProc,Recon: Post-Commit Choreography: Events emitted ONLY AFTER DB Tx commits (in-process in D3, broker in AR4)
+        par Notify Customer & Record for Reconciliation
+            PayProc--)Notif: Publish PaymentCompleted / PaymentFailed / PaymentRefunded
+            Note right of Notif: Up to 3 retries -> UNDELIVERED; failure NEVER changes payment state (Q16)
+        and
+            PayProc--)Recon: Publish PaymentCompleted / PaymentFailed / PaymentRefunded
+            Note right of Recon: Nightly settlement matching & Unknown resolution (US-26)
+        end
+    end
