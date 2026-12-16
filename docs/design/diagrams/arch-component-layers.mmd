@@ -1,5 +1,5 @@
 %% Purpose: مخطط المكونات والطبقات المعمارية (ADR-001 / AR1) لنظام PayLink باستخدام Pragmatic Hybrid Modular Monolith
-%% Last updated: 2026-12-13
+%% Last updated: 2026-12-16
 %% Related stories & NFRs: US-08, US-09, US-13, US-14, US-15, US-22, US-26, US-29, NFR-1, NFR-4, NFR-6
 %% Note: Communication style: ADR-002 (AR2) - الأسهم تمثل الاعتماد المسموح عبر Public Interface فقط
 %% Note: Audit Log يُكتب عبر shared/db/ Repository وليس Domain Module مستقلاً
@@ -50,8 +50,8 @@ flowchart TD
             INT_API["index.ts & api/ (Public Entry & Webhook DTOs)"]:::aclBox
             INT_APP["application/ (Adapter Factory & Retry Command)"]:::aclBox
             INT_DOM["domain/ (Canonical Biller Model & Error Codes)"]:::aclBox
-            INT_PORT["ports/ (BillerAdapter Port)"]:::aclBox
-            INT_INFRA["infrastructure/ (ElectroCo, AquaCo, TopUpNet, NetCo + cockatiel 3)"]:::aclBox
+            INT_PORT["ports/ (BillerAdapter Port + BillerAdapterFactory)"]:::aclBox
+            INT_INFRA["infrastructure/ (ElectroCo, AquaCo, TopUpNet, NetCo + cockatiel 3; FakeBillerAdapter for tests)"]:::aclBox
             INT_API --> INT_APP
             INT_APP --> INT_DOM
             INT_APP --> INT_PORT

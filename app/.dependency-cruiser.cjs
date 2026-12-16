@@ -29,6 +29,10 @@ module.exports = {
     // TODO(AR1): Add "domain must not import infrastructure" rule once ADR-001 defines layer folders.
   ],
   options: {
+    // Analyse the TypeScript source, not the compiled output: TypeScript drops
+    // type-only imports, and a biller DTO or internal type is usually only a
+    // type, so without this the Anti-Corruption Layer rules would miss it.
+    tsPreCompilationDeps: true,
     doNotFollow: {
       path: 'node_modules',
     },
