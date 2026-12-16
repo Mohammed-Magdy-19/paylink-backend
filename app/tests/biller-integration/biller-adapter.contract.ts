@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ErrorCode, Money } from '../../src/shared';
 import { BillerError } from '../../src/modules/biller-integration/domain/biller-error';
 import {
@@ -38,7 +39,9 @@ function payRequest(
   return {
     billerCode: harness.adapter.billerCode,
     paymentReference,
-    idempotencyKey: `key-${paymentReference}`,
+    // A real biller requires a UUID v4 here; a test that resubmits reuses the
+    // same request object, so the key stays the same for one payment.
+    idempotencyKey: randomUUID(),
     fields: harness.knownBillFields,
     amount: Money.fromString('100.00'),
   };
