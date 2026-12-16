@@ -1,14 +1,21 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { createValidationPipe } from '../../../src/shared';
-import { WalletController, WalletService } from '../../../src/modules/accounts-wallet';
+import { createValidationPipe, Money } from '../../../src/shared';
+import { WalletController } from '../../../src/modules/accounts-wallet/api/wallet.controller';
+import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
 
 describe('Accounts and Wallet HTTP API', () => {
   let app: INestApplication;
   const service = {
-    topUp: jest.fn().mockResolvedValue({ available: '352.50', held: '0.00' }),
-    getBalance: jest.fn().mockResolvedValue({ available: '352.50', held: '0.00' }),
+    topUp: jest.fn().mockResolvedValue({
+      available: Money.fromString('352.50'),
+      held: Money.zero(),
+    }),
+    getBalance: jest.fn().mockResolvedValue({
+      available: Money.fromString('352.50'),
+      held: Money.zero(),
+    }),
     getHistory: jest.fn().mockResolvedValue([]),
   };
 

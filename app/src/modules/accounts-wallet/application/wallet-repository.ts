@@ -3,9 +3,7 @@ import type { LedgerPosting, LedgerRecord } from '../domain/ledger';
 
 export const WALLET_REPOSITORY = Symbol('WALLET_REPOSITORY');
 
-export interface WalletTransaction {
-  manager: EntityManager;
-}
+export type WalletTransaction = EntityManager;
 
 export interface WalletAccount {
   id: string;
@@ -15,10 +13,10 @@ export interface WalletAccount {
 }
 
 export interface WalletRepository {
-  transaction<T>(work: (manager: EntityManager) => Promise<T>): Promise<T>;
-  findCustomerWallet(accountId: string, manager: EntityManager): Promise<WalletAccount>;
-  findAgentWallet(accountId: string, manager: EntityManager): Promise<WalletAccount>;
-  findSystemWallet(billerId: string | null, manager: EntityManager): Promise<WalletAccount>;
-  readEntries(walletId: string, manager: EntityManager): Promise<LedgerRecord[]>;
-  append(postings: LedgerPosting[], manager: EntityManager): Promise<void>;
+  transaction<T>(work: (transaction: WalletTransaction) => Promise<T>): Promise<T>;
+  findWalletByAccount(accountId: string, transaction: WalletTransaction): Promise<WalletAccount>;
+  findAgentWallet(accountId: string, transaction: WalletTransaction): Promise<WalletAccount>;
+  findSystemWallet(billerId: string | null, transaction: WalletTransaction): Promise<WalletAccount>;
+  readEntries(walletId: string, transaction: WalletTransaction): Promise<LedgerRecord[]>;
+  append(postings: LedgerPosting[], transaction: WalletTransaction): Promise<void>;
 }

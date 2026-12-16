@@ -5,6 +5,11 @@ export type {
   WalletRepository,
   WalletTransaction,
 } from './application/wallet-repository';
+export type { TopUpRequest } from './application/wallet.service';
+export type {
+  ChargeRequest,
+  ReleaseRequest,
+} from './application/wallet.service';
 export type {
   ChargeInput,
   HoldInput,
@@ -16,13 +21,3 @@ export type {
   TopUpInput,
   WalletBalances,
 } from './domain/ledger';
-export {
-  charge,
-  deriveBalances,
-  hold,
-  release,
-  topUp,
-} from './domain/ledger';
-export { TopUpDto } from './api/top-up.dto';
-export { WalletController } from './api/wallet.controller';
-export { TypeOrmWalletRepository } from './infrastructure/typeorm-wallet.repository';

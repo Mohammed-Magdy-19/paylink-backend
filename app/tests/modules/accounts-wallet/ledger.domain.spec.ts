@@ -6,7 +6,7 @@ import {
   release,
   topUp,
   type LedgerPosting,
-} from '../../../src/modules/accounts-wallet';
+} from '../../../src/modules/accounts-wallet/domain/ledger';
 
 function sum(postings: LedgerPosting[]): Money {
   return postings.reduce(
@@ -68,6 +68,7 @@ describe('Accounts and Wallet ledger domain', () => {
       totalAmount: '352.50',
       billAmount: '350.00',
       feeAmount: '2.50',
+      heldBalance: Money.fromString('352.50'),
       actorId: 'customer',
       paymentId: 'payment',
     });
@@ -79,6 +80,7 @@ describe('Accounts and Wallet ledger domain', () => {
       totalAmount: '352.50',
       billAmount: '350.00',
       feeAmount: '2.50',
+      heldBalance: Money.fromString('352.50'),
       commissionAmount: '1.00',
       actorId: 'agent',
       paymentId: 'payment',
@@ -86,6 +88,7 @@ describe('Accounts and Wallet ledger domain', () => {
     const refundPostings = release({
       customerWalletId: 'customer-wallet',
       amount: '352.50',
+      heldBalance: Money.fromString('352.50'),
       actorId: 'customer',
       paymentId: 'payment',
     });
@@ -125,6 +128,7 @@ describe('Accounts and Wallet ledger domain', () => {
       amount: '25.00',
       method: 'agent_cash',
       actorId: 'agent',
+      availableFunding: Money.fromString('25.00'),
     });
 
     expect(postingSummary(postings)).toEqual([
@@ -134,12 +138,41 @@ describe('Accounts and Wallet ledger domain', () => {
     expect(sum(postings).toString()).toBe('0.00');
   });
 
+  it('test_agent_cash_topup_rejects_insufficient_agent_funds', () => {
+    expectDomainError(() =>
+      topUp({
+        customerWalletId: 'customer-wallet',
+        fundingWalletId: 'agent-wallet',
+        amount: '25.00',
+        method: 'agent_cash',
+        actorId: 'agent',
+        availableFunding: Money.fromString('24.99'),
+      }),
+    'INSUFFICIENT_FUNDS');
+  });
+
   it('test_hold_rejects_insufficient_funds', () => {
     expectDomainError(() =>
       hold({
         customerWalletId: 'customer-wallet',
         amount: '352.50',
         available: Money.fromString('352.49'),
+        actorId: 'customer',
+        paymentId: 'payment',
+      }),
+    'INSUFFICIENT_FUNDS');
+  });
+
+  it('test_charge_rejects_more_than_the_held_amount', () => {
+    expectDomainError(() =>
+      charge({
+        customerWalletId: 'customer-wallet',
+        billerPayableWalletId: 'biller-wallet',
+        systemWalletId: 'system-wallet',
+        totalAmount: '352.50',
+        billAmount: '350.00',
+        feeAmount: '2.50',
+        heldBalance: Money.fromString('352.49'),
         actorId: 'customer',
         paymentId: 'payment',
       }),
@@ -179,12 +212,74 @@ describe('Accounts and Wallet ledger domain', () => {
     const returned = release({
       customerWalletId: 'customer-wallet',
       amount: '352.50',
+      heldBalance: Money.fromString('352.50'),
       actorId: 'customer',
       paymentId: 'payment',
     });
     const balances = deriveBalances([...credit, ...held, ...returned], 'customer-wallet');
 
     expect(balances).toEqual({ available: Money.fromString('500.00'), held: Money.zero() });
+  });
+
+  it('test_wallet_shows_available_and_held', () => {
+    const credit = topUp({
+      customerWalletId: 'customer-wallet',
+      fundingWalletId: 'funding-wallet',
+      amount: '500.00',
+      method: 'card',
+      actorId: 'customer',
+    });
+    const reservation = hold({
+      customerWalletId: 'customer-wallet',
+      amount: '352.50',
+      available: Money.fromString('500.00'),
+      actorId: 'customer',
+      paymentId: 'payment',
+    });
+    const balances = deriveBalances([...credit, ...reservation], 'customer-wallet');
+
+    expect(balances.available.toString()).toBe('147.50');
+    expect(balances.held.toString()).toBe('352.50');
+  });
+
+  it('test_agent_commission_postings', () => {
+    const postings = charge({
+      customerWalletId: 'customer-wallet',
+      billerPayableWalletId: 'biller-wallet',
+      systemWalletId: 'system-wallet',
+      agentWalletId: 'agent-wallet',
+      totalAmount: '352.50',
+      billAmount: '350.00',
+      feeAmount: '2.50',
+      commissionAmount: '1.00',
+      heldBalance: Money.fromString('352.50'),
+      actorId: 'agent',
+      paymentId: 'payment',
+    });
+
+    expect(postings.map((posting) => [posting.ledgerAccount, posting.direction, posting.amount.toString()]))
+      .toContainEqual(['COMMISSION_EXPENSE', 'DEBIT', '1.00']);
+    expect(postings.map((posting) => [posting.ledgerAccount, posting.direction, posting.amount.toString()]))
+      .toContainEqual(['AGENT_WALLET', 'CREDIT', '1.00']);
+    expect(sum(postings).toString()).toBe('0.00');
+  });
+
+  it('test_failed_payment_releases_hold_without_fee_or_commission', () => {
+    const postings = release({
+      customerWalletId: 'customer-wallet',
+      amount: '352.50',
+      heldBalance: Money.fromString('352.50'),
+      actorId: 'customer',
+      paymentId: 'payment',
+    });
+
+    expect(postingSummary(postings)).toEqual([
+      { walletId: 'customer-wallet', ledgerAccount: 'CUSTOMER_HELD', direction: 'DEBIT', amount: '352.50' },
+      { walletId: 'customer-wallet', ledgerAccount: 'CUSTOMER_AVAILABLE', direction: 'CREDIT', amount: '352.50' },
+    ]);
+    expect(sum(postings).toString()).toBe('0.00');
+    expect(postings.map((posting) => posting.ledgerAccount)).not.toContain('PAYLINK_FEE_INCOME');
+    expect(postings.map((posting) => posting.ledgerAccount)).not.toContain('AGENT_WALLET');
   });
 
   it('test_exact_money_addition_0_1_plus_0_2', () => {

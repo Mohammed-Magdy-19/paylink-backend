@@ -4,7 +4,8 @@ import { buildDataSourceOptions } from '../../../src/database/data-source';
 import { AddAppendOnlyGuards1700000000002 } from '../../../src/database/migrations/1700000000002-AddAppendOnlyGuards';
 import { CreateIndexes1700000000001 } from '../../../src/database/migrations/1700000000001-CreateIndexes';
 import { CreateInitialTables1700000000000 } from '../../../src/database/migrations/1700000000000-CreateInitialTables';
-import { TypeOrmWalletRepository, WalletService } from '../../../src/modules/accounts-wallet';
+import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
+import { TypeOrmWalletRepository } from '../../../src/modules/accounts-wallet/infrastructure/typeorm-wallet.repository';
 
 jest.setTimeout(120_000);
 
@@ -65,8 +66,8 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
       actorId: customerAccountId,
     });
 
-    expect(result.available).toBe('352.50');
-    expect(result.held).toBe('0.00');
+    expect(result.available.toString()).toBe('352.50');
+    expect(result.held.toString()).toBe('0.00');
     const rows = (await dataSource.query(
       `SELECT ledger_account, direction, amount FROM ledger_entries WHERE wallet_id = $1 ORDER BY created_at`,
       [customerWalletId],
@@ -74,6 +75,22 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
     expect(rows.some((row) =>
       row.ledger_account === 'CUSTOMER_AVAILABLE' && row.direction === 'CREDIT' && row.amount === '352.50',
     )).toBe(true);
+  });
+
+  it('test_invalid_topup_amount_creates_no_ledger_entry', async () => {
+    await expect(
+      service.topUp(customerAccountId, {
+        amount: '0.00',
+        method: 'card',
+        actorId: customerAccountId,
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_AMOUNT' });
+
+    const [row] = (await dataSource.query(
+      `SELECT COUNT(*)::int AS count FROM ledger_entries WHERE wallet_id = $1`,
+      [customerWalletId],
+    )) as Array<{ count: number }>;
+    expect(row.count).toBe(1);
   });
 
   it('test_wallet_operation_joins_caller_transaction_and_rolls_back', async () => {
@@ -112,10 +129,18 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
   });
 
   it('test_wallet_history_is_newest_first', async () => {
+    await dataSource.query(
+      `INSERT INTO ledger_entries (wallet_id, ledger_account, direction, amount, actor_id, reason, created_at)
+       VALUES
+         ($1, 'CUSTOMER_AVAILABLE', 'CREDIT', 1.00, $2, 'Older history fixture', '2098-01-01T00:00:00Z'),
+         ($1, 'CUSTOMER_AVAILABLE', 'CREDIT', 2.00, $2, 'Newer history fixture', '2099-01-01T00:00:00Z')`,
+      [customerWalletId, customerAccountId],
+    );
     const history = await service.getHistory(customerAccountId);
-    expect(history.length).toBeGreaterThan(0);
-    expect(
-      new Date(history[0].createdAt).getTime(),
-    ).toBeGreaterThanOrEqual(new Date(history[history.length - 1].createdAt).getTime());
+    expect(history[0].amount.toString()).toBe('2.00');
+    expect(history[1].amount.toString()).toBe('1.00');
+    expect(new Date(history[0].createdAt).getTime()).toBeGreaterThan(
+      new Date(history[1].createdAt).getTime(),
+    );
   });
 });
