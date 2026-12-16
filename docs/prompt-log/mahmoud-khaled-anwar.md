@@ -27,6 +27,7 @@
 | P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
 | P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
 | P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
+| P-42 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / A5 wallet concurrency lock | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A5 wallet concurrency lock](#p-42-implement-phase-2-a5-wallet-concurrency-lock) | Added a PostgreSQL wallet row lock before ledger reads for hold/debit flows. RED: both 2-way holds and 10/100 burst holds succeeded; GREEN/refactor: targeted tests pass. Final suite: 43 suites / 501 tests; Accounts & Wallet domain lines 92.78%, global lines 94.25%. Lint, boundaries and build pass. | DRAFT: verdict pending |
 |
 
 ---
@@ -350,5 +351,59 @@ Architecture-lead clarification during grounding: Node.js >=22 is supported. Ali
 **Mistakes caught and corrected during TDD:** (1) The first role-guard test draft used a `Role` generic that was not imported; the initial red run caught the test-authoring error, which was corrected before the captured red baseline. (2) The first Prisma account select used `as const`, making its `orderBy` readonly and its inferred result unsuitable for wallet mapping; it was replaced with a `Prisma.AccountSelect`-checked selection and generated payload type. (3) The first AccountsWalletModule omitted `WalletService`, and its Prisma repositories lacked `@Injectable()` constructor metadata; the PostgreSQL module-integration run exposed both dependency-injection defects and they were fixed before the passing integration run. (4) A role normalization assertion was removed during refactor in favor of exhaustive role literals.
 
 **TDD and refactor commits:** `bd2d206`, `d52d12b`, `1c3749d`, `46ac89f`, `ab42f08`, `878c7bb`, `efc1c6d`, `fb72483`, `cb7ce8d`.
+
+**Verdict:** `DRAFT: verdict pending`
+
+---
+
+### P-42: Implement Phase 2 A5 wallet concurrency lock
+
+**Tool and model:** GitHub Copilot (gpt-6-luna)
+
+```text
+Task: Implement Phase 2 task A5 (Concurrency: pessimistic wallet row lock so two concurrent payments never overdraw — US-30 / HC 4, Locking and Semaphores pattern) using strict TDD on branch `feat/A5-concurrency-lock`.
+
+Execution Speed & Autonomy Rules (IMPORTANT):
+- Do NOT pause for Ask User confirmation on the implementation plan or missing optional tools (`.agents/skills`, `graphify`). Proceed directly unless you hit an actual specification contradiction.
+- Keep scope strictly limited to A5 wallet row-level concurrency locking (`SELECT ... FOR UPDATE`). Do not touch unrelated modules.
+- During RED and GREEN, run ONLY the targeted A5 test file(s) (`npx jest ... --runInBand`) so Docker Testcontainers boots fast. Run the full suite (`npm test -- --coverage --runInBand`), `npm run lint`, `npm run lint:boundaries`, and `npm run build` ONCE at the end.
+
+1. Fast Grounding (Read first)
+- Read `AGENTS.md`, `.agents/rules/libraries.md`, `.agents/rules/phase-2-scope.md`, `.agents/rules/money-and-domain.md`, `.agents/workflows/p2-tdd-feature.md`, and `.agents/workflows/p2-pattern-note.md`.
+- Read `docs/requirements.md` (`US-30`, `HC 4`), `docs/design/specs/module-interfaces.md`, `docs/adr/003-data-ownership.md`, `docs/patterns/distributed-patterns.md`, `docs/patterns/adapter-prisma-wallet.md`, `app/prisma/schema.prisma`, `app/src/shared/db/*`, and `app/src/modules/accounts-wallet/**/*`.
+
+2. Scope of A5 (`US-30`, `HC 4`)
+- **Pessimistic Wallet Row Lock:**
+  - Per `docs/phase-2-plan.md` ("ORM and migrations" & "Locking and Semaphores"), implement repository-only raw SQL (`SELECT ... FOR UPDATE` on the `wallets` row via Prisma `$queryRaw` inside `PrismaWalletRepository` using the active `TransactionContext` / `PrismaService.$transaction`) when locking/reserving/debiting wallet funds for payments/holds.
+  - Ensure two concurrent payment/hold/debit operations on the same wallet serialize on the database row lock so the first succeeds and the second is rejected with `INSUFFICIENT_FUNDS` (never allowing `available_balance < 0` or negative balance).
+  - Keep `accounts-wallet/domain/` pure (zero NestJS/Prisma imports) and preserve existing `WalletService` / repository contracts and `448` existing tests.
+
+3. Strict TDD Workflow (Red -> Green -> Refactor)
+- **RED:** Add a PostgreSQL 18 Testcontainers integration test (`app/tests/modules/accounts-wallet/wallet.concurrency.spec.ts`) including `test_concurrent_payments_one_rejected` (firing concurrent payment/hold debits via `Promise.allSettled` against a wallet funded for only one payment and asserting exactly one succeeds, one rejects with `INSUFFICIENT_FUNDS`, and final balance never goes negative) plus focused unit/port coverage if needed. Run ONLY the new test file and confirm it fails before adding the row lock.
+- **GREEN:** Implement the `SELECT ... FOR UPDATE` wallet row-locking method/path in `PrismaWalletRepository` and wire it into `WalletService` transactional debit/hold flow. Re-run the targeted test file and confirm it passes.
+- **REFACTOR & FINAL GATE:** Clean up code, then run ONCE:
+  - `npm test -- --coverage --runInBand`
+  - `npm run lint`
+  - `npm run lint:boundaries`
+  - `npm run build`
+
+4. Documentation & Author Prompt Log (`P-42`)
+- Add pattern note `docs/patterns/locking-and-semaphores.md` (documenting A5's pessimistic wallet row lock `SELECT ... FOR UPDATE` and how it prevents HC 4 overdrafts) and link it in `docs/patterns/README.md` and `docs/patterns/distributed-patterns.md`.
+- Update `docs/requirements.md` traceability for `US-30` / `HC 4` and `docs/dag-status.md` (`A5` -> `REVIEW`, noting `B4b` unblocks once `B4a`, `B3`, and `A5` merge).
+- Add entry **`P-42`** (use `P-42` because `P-41` is reserved in open PR #67) to `docs/prompt-log/mahmoud-khaled-anwar.md` (summary table + full prompt section) and update the entry count in `docs/prompt-log/README.md` (`22` -> `23`, appending `P-42`), recording AI tool as `GitHub Copilot (gpt-6-luna)`, test/coverage metrics, any mistakes caught during TDD, and `DRAFT: verdict pending`.
+
+5. Git Rules (Local Commits Only — NO PUSH)
+- Create 3–4 clean local commits (`test:`, `feat:`, optional `refactor:`, `docs:`) on `feat/A5-concurrency-lock`.
+- Do NOT add any `Co-authored-by` trailer to commit messages.
+- Do NOT run `git push` or merge anything; stop after reporting test results, coverage, and commit hashes.
+```
+
+**Answer summary:** Added a parameterized repository-only `$queryRaw` lock on the customer wallet row and acquired it before reading ledger balances for holds, charges, and releases. Agent-cash top-ups also lock the agent wallet before checking available funding. The lock runs inside the active `TransactionContext`, keeping the balance read and append in the same transaction. The new PostgreSQL 18 integration tests cover two concurrent holds and a 100-request burst.
+
+**Verification:** RED targeted Jest run failed as expected: both two-way holds succeeded and 10 of 100 burst requests succeeded. GREEN and refactor targeted runs passed 2/2 tests. `npm test -- --coverage --runInBand` passed 43 suites / 501 tests; Accounts & Wallet domain line coverage was 92.78% (ledger domain 92.53%) and global line coverage was 94.25%. `npm run lint`, `npm run lint:boundaries` (132 modules, 424 dependencies), and `npm run build` passed.
+
+**Mistakes caught during TDD:** Schema inspection showed that each hold's `paymentId` must reference an existing payment, so the integration fixture creates valid accounts, wallets, biller services and payments before exercising the wallet service. The RED run then failed only on the concurrency assertions; no implementation or test-runtime defect remained.
+
+**TDD and refactor commits:** `2d7cbe8` (failing test), `4e9f1ce` (row-lock implementation), `39132d7` (test helper refactor).
 
 **Verdict:** `DRAFT: verdict pending`

@@ -17,6 +17,7 @@ export interface WalletRepository {
   findWalletByAccount(accountId: string, transaction: WalletTransaction): Promise<WalletAccount>;
   findAgentWallet(accountId: string, transaction: WalletTransaction): Promise<WalletAccount>;
   findSystemWallet(billerId: string | null, transaction: WalletTransaction): Promise<WalletAccount>;
+  lockWallet(walletId: string, transaction: WalletTransaction): Promise<void>;
   readEntries(walletId: string, transaction: WalletTransaction): Promise<LedgerRecord[]>;
   append(postings: LedgerPosting[], transaction: WalletTransaction): Promise<void>;
 }

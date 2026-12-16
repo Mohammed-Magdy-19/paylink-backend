@@ -61,6 +61,7 @@ export class WalletService {
           throw new Error('Agent account is required for agent cash top-ups');
         }
         const agent = await this.repository.findAgentWallet(request.agentAccountId, manager);
+        await this.repository.lockWallet(agent.id, manager);
         fundingWalletId = agent.id;
         const agentEntries = await this.repository.readEntries(agent.id, manager);
         availableFunding = deriveBalances(agentEntries, agent.id).available;
@@ -102,9 +103,9 @@ export class WalletService {
 
   hold(input: HoldRequest, transaction?: WalletTransaction): Promise<void> {
     return this.withTransaction(transaction, async (manager) => {
+      await this.repository.lockWallet(input.customerWalletId, manager);
       const entries = await this.repository.readEntries(input.customerWalletId, manager);
       const available = deriveBalances(entries, input.customerWalletId).available;
-      // A5 adds the wallet row lock; concurrent holds can overdraw until that task lands.
       const postings = createHold({ ...input, available });
       await this.repository.append(postings, manager);
     });
@@ -112,6 +113,7 @@ export class WalletService {
 
   charge(input: ChargeRequest, transaction?: WalletTransaction): Promise<void> {
     return this.withTransaction(transaction, async (manager) => {
+      await this.repository.lockWallet(input.customerWalletId, manager);
       const entries = await this.repository.readEntries(input.customerWalletId, manager);
       const heldBalance = deriveBalances(entries, input.customerWalletId).held;
       await this.repository.append(createCharge({ ...input, heldBalance }), manager);
@@ -120,6 +122,7 @@ export class WalletService {
 
   release(input: ReleaseRequest, transaction?: WalletTransaction): Promise<void> {
     return this.withTransaction(transaction, async (manager) => {
+      await this.repository.lockWallet(input.customerWalletId, manager);
       const entries = await this.repository.readEntries(input.customerWalletId, manager);
       const heldBalance = deriveBalances(entries, input.customerWalletId).held;
       await this.repository.append(createRelease({ ...input, heldBalance }), manager);

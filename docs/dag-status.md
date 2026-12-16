@@ -25,7 +25,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | DOING | feat/C2a-biller-adapter (issue #23) |
 | D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | REVIEW | feat/D2-compose-health-checks |
 | AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | TODO | |
-| A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | TODO | |
+| A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | REVIEW | feat/A5-concurrency-lock |
 | A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | TODO | |
 | B3 |  | Fraud chain | Adham | A3 | 1.5 | 3 | TODO | |
 | B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | TODO | |
@@ -52,4 +52,4 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, A5 and A6 remain READY. A4 was merged in PR #62 from `feat/A4-wallet-ledger`. B3 depends on A3 and becomes READY once A3 is MERGED.
+For Mahmoud, A6 remains READY. A4 was merged in PR #62 from `feat/A4-wallet-ledger`. A5 is in REVIEW on `feat/A5-concurrency-lock`. B4b unblocks once B4a, B3, and A5 are MERGED; B3 depends on A3.
