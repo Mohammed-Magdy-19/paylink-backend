@@ -11,7 +11,7 @@ Read what is relevant before acting. Do not guess.
 - `docs/phase-2-plan.md`: plan, task DAG (section 4), architecture pack (section 5), approved libraries (section 7), DTO validation standard (section 8).
 - `docs/dag-status.md`: live status of every DAG task. You keep it current.
 - `docs/requirements.md`: user stories, NFRs, decisions (section 9), traceability.
-- `docs/design/specs/`, `docs/design/diagrams/`, `docs/adr/`, `docs/patterns/`, `docs/prompt-log.md`.
+- `docs/design/specs/`, `docs/design/diagrams/`, `docs/adr/`, `docs/patterns/`, `docs/prompt-log/` (index in `docs/prompt-log.md` and `docs/prompt-log/README.md`, per-author logs in `docs/prompt-log/<author-slug>.md`).
 - `docs/patterns/distributed-patterns.md`: catalogue of the cloud and distributed patterns we apply (plan section 6).
 
 If two sources disagree, stop and tell me the exact lines. Never silently pick one.

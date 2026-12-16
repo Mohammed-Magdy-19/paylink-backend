@@ -1,0 +1,158 @@
+# PayLink: Prompt Log — Mohamed Motaz Maher
+
+> Prompts authored by **Mohamed Motaz Maher** (split from [`docs/prompt-log.md`](../prompt-log.md)).
+
+## Summary table
+
+| ID | Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict and why |
+|---|---|---|---|---|---|---|---|
+| P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
+| P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
+| P-17 | `2026-12-14` | Mohamed Motaz Maher | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | pending |
+
+---
+
+## Full prompts
+
+### P-15: Create Phase 1 biller contract specs
+
+```text
+ROLE
+You are a senior backend architect and technical writer working on Phase 1
+of PayLink, an Egyptian bill-payment and digital wallet backend.
+
+CONTEXT
+We are in Phase 1 (documentation and DevOps skeleton only; no application or
+mock server code). The sources of truth are docs/requirements.md (v1.0) and
+docs/design/specs/ (business-rules.md, ledger-rules.md, module-interfaces.md,
+state-transactions.md, hard-cases.md). All money is exact 2-decimal EGP
+(never floats), and payment states are strictly: Initiated, FundsHeld,
+SentToBiller, Completed, Failed, Unknown, Refunded, Rejected.
+
+TASK
+Create the docs/design/billers/ folder containing concise (~1 page each)
+biller contract specifications:
+1. electroco-v1.md — Electricity (REST/JSON, synchronous < 1 s, live inquiry
+   by meterNumber, immediate confirmation, status re-query, Phase 2 v2 note).
+2. aquaco.md — Water (SOAP-style XML over HTTP, 2-4 s latency, SubscriberNo
+   per Q18, rejects overpayment above bill due, status re-query).
+3. topupnet.md — Mobile top-up (REST/JSON async, phoneNumber + amount,
+   NO_LIVE_INQUIRY, 202 "accepted" within 10 s per Q10, duplicate-safe
+   "success"/"failed" callbacks per US-14 / Hard Case 6, status re-query).
+4. netco.md — Internet, marked optional per FR-15 (daily batch CSV,
+   customerAccountNumber per Q19, NO_LIVE_INQUIRY, out of scope for live
+   10 s timeouts per Q10, next-morning result/settlement CSV).
+
+Each file must include: overview & configuration, request/response schemas,
+error & state mapping using module-interfaces.md codes, worked numeric
+examples from business-rules.md, nightly settlement CSV schema, and mock
+failure hooks for Hard Cases 2, 3, 6, 7 and NFR-3.
+
+CONSTRAINTS
+- Do not write any application, adapter, or mock server code.
+- Represent all JSON/XML/CSV money amounts as 2-decimal EGP strings.
+- Label unconfirmed mock field names, endpoints, and error codes as Phase 1
+  mock assumptions (referencing Q18/Q19).
+- Plan first and confirm ambiguities (such as netco.md) before writing.
+
+OUTPUT FORMAT
+Four Markdown files under docs/design/billers/ matching the header, table,
+and cross-link style of docs/design/specs/.
+```
+
+Answer summary: Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`.
+Verdict: Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`).
+
+### P-15a: Create Phase 1 submission report source
+
+```text
+ROLE
+You are a technical writer and software architect preparing the Phase 1
+submission report source for PayLink, an Egyptian bill-payment and digital
+wallet backend.
+
+CONTEXT
+Phase 1 deliverables (Student Brief pp. 11-12) require a PDF report covering
+Requirements, Design, DevOps Foundation, and Prompt Log. The repository
+already contains docs/requirements.md (v1.0), docs/design/specs/*.md,
+docs/design/billers/*.md, and docs/design/specs/prompt-log.md (P-01 to
+P-08), while team/stack metadata, diagrams (docs/design/diagrams/), and
+DevOps skeleton files (app/, Dockerfile, docker-compose.yml, ci.yml) are
+not yet present on this branch.
+
+TASK
+Create docs/reports/phase-1/phase-1-report.md as the Markdown source for
+the Phase 1 PDF deliverable, covering:
+1. Cover header with project metadata, Phase 1 rotating roles, and declared
+   stack.
+2. Requirements pack summary: problem summary, stakeholders, glossary,
+   business rules and worked fee/commission examples, US-01 to US-30
+   priority breakdown, NFR-1 to NFR-10 metrics, and Q1-Q19 decisions.
+3. Design pack summary: 6+2 modules and 6 design patterns, 8-state payment
+   life cycle, double-entry ledger and audit rules, 4 biller contracts, 8
+   hard cases, plus explicit diagram/API/DB placeholders.
+4. DevOps foundation governance rules and verification checklist.
+5. Prompt log summary (P-01 to P-08) and open consistency items before the
+   phase-1 tag.
+
+CONSTRAINTS
+- Follow AGENTS.md: plan first and confirm defaults before writing.
+- Never invent team names, stack choices, CI results, or diagram evidence;
+  mark missing items explicitly as [TO BE FILLED].
+- Use exact decimal EGP figures and exact PayLink state names from the
+  sources of truth.
+
+OUTPUT FORMAT
+One Markdown file at docs/reports/phase-1/phase-1-report.md ready to
+export to PDF.
+```
+
+Answer summary: Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts.
+Verdict: DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export).
+
+### P-17: Implement C1 mock billers and health endpoints
+
+```text
+Issue #14 "C1: Mock billers + health endpoints". Implement task C1 ("Mock billers:
+ElectroCo, AquaCo, TopUpNet with failure switches (delay, error, duplicate callback)
+and a health endpoint") for the PayLink Phase 2 backend.
+
+Before writing any code or tests: read the project rules, skills/agent rules,
+phase-2-plan (sections 2, 3.2, 3.3, 4.1, 4.4, 5.4, 6.1, 6.2, 7, 8, 10, 11),
+docs/requirements.md and the architecture docs and Compose file.
+
+Work on the dedicated branch feat/C1-mock-billers with small TDD commits (failing test,
+implementation, refactor). Do not squash.
+
+Requirements: three mock billers that run in Docker Compose; runtime-configurable
+failure switches (delay, error, duplicate callback); a health endpoint for health
+checks and circuit-breaker half-open probes; biller DTOs stay inside the mock-billers
+boundary; only approved libraries; section 8 validation rules.
+
+Definition of done: tests for all three billers, each switch and health; lint green and
+coverage above 70%; US-15 traceability in docs/requirements.md; a row in
+docs/patterns/distributed-patterns.md; diagram updated if Compose changed; a prompt-log
+entry with the suggestions that were rejected or corrected.
+```
+
+Follow-up prompts in the same session (shortened):
+
+- "okay retry and don't create new branch the branch already exists work on it and I give you the permission to push" (after the user declined the first read-only attach request).
+- "the first okay write it short ADR first no need to install the github app try commiting it locally" (layout: one image, three compose services).
+- "okay the element list is fine and the ADR is good I want you to add these changes and then I will push it the repo myself" (ADR accepted; diagram element list approved; the user pushes).
+
+Answer summary: ADR-005 (accepted by the task author on 2026-12-13); mock billers under `app/src/mock-billers/`; one image started three times with `MOCK_BILLER`; switches kept in memory per process and changed through `/_control/switches`; `GET /health` answers 503 only in `DOWN` mode and is never delayed; `docker-compose.yml`, `.env.example`, `deployment-compose.mmd`, README, requirements, pattern catalogue and DAG status updated; 22 commits on `feat/C1-mock-billers` (red, green and refactor per cycle), all local.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Shared switch state bug (corrected).** The first version of `MockCoreModule.forBiller` created the switch state with `useValue`, so every app created in one process shared one state. 14 ElectroCo tests got 503 on fresh apps. The AI found it from the failing tests and fixed it with `useFactory`.
+2. **AquaCo default delay (needs a decision).** The AquaCo contract (section 6) says 2 to 4 seconds, but the plan wants instant mock billers for the load test (D7). The AI chose delay 0 by default and "slow AquaCo" through `PUT {"delayMs":3000}` or `MOCK_AQUACO_DELAY_MS`. The team must confirm this.
+3. **AquaCo fault status codes (assumption).** The contract does not give them. The AI used HTTP 500 for business faults (SOAP Fault) and 400 for malformed requests. Not confirmed by the contract.
+4. **Ports 4001, 4002 and 4003 are an assumption** (ADR-005).
+5. **Local copy of the validation kit.** The shared validation kit belongs to task A1 and did not exist, so the mocks carry a small local copy of the section 8.4 pipe. It must be replaced or reconciled when A1 merges.
+6. **Stale or wrong repo docs, corrected.** The pattern catalogue planned `app/src/health/` but the real file is `app/src/health.controller.ts`; `dag-status.md` still showed X0 as REVIEW although it was merged (PR #50). `AGENTS.md` mentions `state-transitions.md` but the file is `state-transactions.md` (not changed, to be fixed by the team).
+7. **Not verified.** The Docker daemon was missing in the session, so `docker compose up` was never run. `docker compose config` is valid, and the compiled mocks passed the compose health check command when started with production dependencies only.
+8. **No push.** Pushes were refused (403, GitHub App not installed). The user pushes from their own machine.
+
+Verdict: DRAFT: verdict pending
+
