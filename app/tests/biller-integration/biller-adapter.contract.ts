@@ -44,11 +44,24 @@ function payRequest(
   };
 }
 
+export interface BillerAdapterContractOptions {
+  // The pay outcomes this adapter can produce. A synchronous biller never
+  // answers ACCEPTED and an asynchronous one never answers CONFIRMED to pay.
+  // Defaults to all five.
+  readonly payOutcomes?: readonly BillerPayStatus[];
+}
+
 // Reusable contract: every BillerAdapter, fake or real, must pass it.
 export function describeBillerAdapterContract(
   name: string,
   createHarness: () => BillerAdapterContractHarness,
+  options: BillerAdapterContractOptions = {},
 ): void {
+  const payOutcomes = options.payOutcomes ?? PAY_STATUSES;
+  const successStatuses = (['CONFIRMED', 'ACCEPTED'] as const).filter(
+    (status) => payOutcomes.includes(status),
+  );
+
   describe(`BillerAdapter contract: ${name}`, () => {
     let harness: BillerAdapterContractHarness;
 
@@ -127,7 +140,7 @@ export function describeBillerAdapterContract(
       }
     });
 
-    it.each(PAY_STATUSES)(
+    it.each(payOutcomes)(
       'test_contract_pay_returns_the_%s_outcome_and_never_throws',
       async (status) => {
         harness.arrangePayOutcome(status);
@@ -144,7 +157,7 @@ export function describeBillerAdapterContract(
     );
 
     it('test_contract_confirmed_and_accepted_carry_a_biller_transaction_id', async () => {
-      for (const status of ['CONFIRMED', 'ACCEPTED'] as const) {
+      for (const status of successStatuses) {
         harness.arrangePayOutcome(status);
 
         const outcome = await captureAsync(() =>
@@ -163,7 +176,7 @@ export function describeBillerAdapterContract(
     });
 
     it('test_contract_resubmitting_a_payment_reference_is_processed_once', async () => {
-      harness.arrangePayOutcome('CONFIRMED');
+      harness.arrangePayOutcome(successStatuses[0]);
       const request = payRequest(harness, 'PAY-ONCE');
 
       const first = await captureAsync(() => harness.adapter.pay(request));
@@ -214,6 +227,9 @@ export function describeBillerAdapterContract(
     });
 
     it('test_contract_query_status_after_a_confirmed_payment_is_confirmed', async () => {
+      if (!payOutcomes.includes('CONFIRMED')) {
+        return;
+      }
       harness.arrangePayOutcome('CONFIRMED');
       await harness.adapter.pay(payRequest(harness, 'PAY-QS'));
 
