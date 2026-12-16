@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Proposed (team meeting required before Accepted) |
-| **Date** | 2026-12-15 |
+| **Status** | Accepted |
+| **Date** | 2026-12-16 |
 | **Task** | AR3 |
 | **Owner** | Mahmoud |
 | **Reviewers** | Adham (Track B); Mohammed (Architecture lead) |
@@ -17,11 +17,11 @@
 
 PayLink stores customer money and depends on external billers. Data ownership must make it clear which module can change each table without breaking money invariants or making a new biller a change across the application.
 
-- **NFR-1 / correctness:** the funds hold and its payment state change, and every later payment state change with its ledger entries, must commit in one ACID database transaction. A single database is the proposed boundary; multiple independent writers or databases must not split that invariant.
+- **NFR-1 / correctness:** the funds hold and its payment state change, and every later payment state change with its ledger entries, must commit in one ACID database transaction. A single database is the accepted boundary; multiple independent writers or databases must not split that invariant.
 - **NFR-4 / modifiability:** adding a biller must change only Biller Integration and configuration. This ADR interprets “touches” as application-code changes; the team must confirm whether catalog seed/data changes are also in scope.
 - **AGENTS.md rules 7, 8 and 11:** modules use another module only through its public `index.ts` and do not read its tables; state and ledger changes commit together; wallet balances and ledger data are never cached.
 
-The plan's proposal is one PostgreSQL database with one owner per table, ID-only references between modules, no cross-module joins in code, and owner query interfaces for reads. This is a proposal for the 20-minute meeting, not an accepted decision.
+The accepted design is one PostgreSQL database with one owner per table, ID-only references between modules, no cross-module joins in code, and owner query interfaces for reads.
 
 ### A2 schema evidence
 
@@ -31,7 +31,7 @@ The merged A2 migrations create 20 tables, matching the 20 entities in `er-diagr
 - Database append-only guards against `UPDATE` and `DELETE` on `ledger_entries`, `payment_state_history` and `audit_records`.
 - Foreign keys across module ownership boundaries. The decision below preserves these constraints in the single-database design without granting a module access to another module's rows.
 
-The live migration code uses TypeORM `QueryRunner`/`EntityManager` APIs. The ownership model is ORM-agnostic. The conflict with Prisma references elsewhere is recorded as OPEN in Q28; this ADR does not change those sources or packages.
+The A2 DDL is preserved in Prisma 7 SQL migrations. `PrismaService` in `app/src/shared/db/` uses `@prisma/adapter-pg`; generated-client access stays in repositories. Module ports pass an ORM-agnostic `TransactionContext`, and application queries use ID-only references without cross-module Prisma `include`.
 
 ## 2. Options Considered
 
@@ -52,7 +52,7 @@ The qualitative ratings below are **Assumptions**, not measured results. Deliver
 - **Pros:** simplest initial SQL and migrations; simplest multi-table support and reconciliation queries; a single database can use ACID transactions (**NFR-1**).
 - **Cons:** any module can become a writer or reader of any table, weakening invariants and making table changes risky. A biller change can leak into unrelated code (**NFR-4**). Ownership is difficult to enforce and a future service split is costly.
 
-### Option B — one database, exact ownership, public interfaces (proposed)
+### Option B — one database, exact ownership, public interfaces (accepted)
 
 - **Pros:** preserves a single database transaction for payment state and ledger changes (**NFR-1**); constrains biller-specific changes to Biller Integration plus configuration (**NFR-4**); keeps migrations and Compose light; owner query interfaces support reporting without foreign-table reads.
 - **Cons:** report/search queries require API composition and careful owner interfaces; transaction context must join module-owned writes into one database transaction; cross-module FKs remain a future split concern. These add moderate coordination and test work.
@@ -76,9 +76,9 @@ The qualitative ratings below are **Assumptions**, not measured results. Deliver
 | Replication | **Considered** | Read replica/reporting and multi-zone database are not needed in local Compose; revisit with measured availability/reporting needs (AR6/AR7). |
 | Sharding by `account_id` | **Considered** | The plan says one PostgreSQL node should handle the 100 payments/s target. This is an **Assumption** until D7/AR6 provide load evidence; do not shard now. |
 
-## 4. Decision (Proposed)
+## 4. Decision (Accepted)
 
-Choose **Option B** for the Phase 2 modular monolith: one PostgreSQL database, exactly one owner for every A2 table, and module-to-module access only through the owner's public `index.ts`. Cross-module references carry IDs; application code does not join tables owned by different modules. Each table has one writer. Read-only access is also through the owner, never through a direct foreign-table query.
+Choose **Option B** for the Phase 2 modular monolith: one PostgreSQL database, exactly one owner for every A2 table, and module-to-module access only through the owner's public `index.ts`. Cross-module references carry IDs; application code does not join tables owned by different modules or use cross-module Prisma `include`. Each table has one writer. Read-only access is also through the owner, never through a direct foreign-table query.
 
 ### Table-to-module ownership map
 
@@ -112,11 +112,11 @@ All 20 A2/ER tables are assigned once. `Fraud Checks` currently owns no A2 table
 
 ### Transaction boundary and cross-module foreign keys
 
-**Proposed boundary owner:** Payment Processing owns the application transaction boundary for the payment state change and corresponding ledger entries. It starts the transaction; Accounts and Wallet's public ledger operation joins the caller's transaction and must not start, commit or roll back an independent transaction. The state transition and ledger append either commit together or both roll back. Where an audit write belongs to that use case, it must join the same transaction, consistent with the proposed architecture pack.
+**Accepted boundary owner:** Payment Processing owns the application transaction boundary for the payment state change and corresponding ledger entries. It starts the transaction; Accounts and Wallet's public ledger operation joins the caller's transaction and must not start, commit or roll back an independent transaction. The state transition and ledger append either commit together or both roll back. Where an audit write belongs to that use case, it must join the same transaction, consistent with the architecture pack.
 
-The ownership rule is ORM-agnostic. In the current TypeORM migration/runtime, a caller can pass the transaction-scoped `QueryRunner`/`EntityManager` context to the owner's public operation. The exact public interface and context-passing mechanism are **OPEN for ADR-002 (AR2)**; this ADR does not choose direct calls, events or another module-communication design.
+The public transaction context is ORM-agnostic. `Payment Processing` opens the transaction through `PrismaService.runInTransaction`, which wraps Prisma `$transaction`; `Accounts and Wallet` joins it by passing the opaque `TransactionContext` to its public operation. `withTransaction(existingTx, fn)` joins a supplied context or opens a new transaction for standalone work. Prisma types do not cross module application ports. This data-ownership decision does not choose direct calls, events or another module-communication design.
 
-**Proposed FK policy:** retain the database-level foreign keys already present across module boundaries while PayLink uses one PostgreSQL database. They protect referential integrity and support NFR-1. A foreign key does not grant application code cross-module read or write access, and does not permit a cross-module join. The cost is tighter schema coupling during a future service split. **OPEN for the meeting:** confirm retaining these constraints for this phase and decide whether any should be removed as an explicit service-split migration.
+**Accepted FK policy:** retain the database-level foreign keys already present across module boundaries while PayLink uses one PostgreSQL database (Q26). They protect referential integrity and support NFR-1. A foreign key does not grant application code cross-module read or write access, and does not permit a cross-module join. The cost is tighter schema coupling during a future service split; revisit only in an explicit service-split migration.
 
 ## 5. Consequences
 
@@ -144,17 +144,20 @@ The ownership rule is ORM-agnostic. In the current TypeORM migration/runtime, a 
 2. **Qualitative option ratings:** the relative migration, reporting, delivery-risk and Compose ratings in §2 are team estimates, not measured results.
 3. **Single-node capacity:** the plan's claim that one PostgreSQL node can handle 100 payments/s remains unverified until D7/AR6.
 
+### Decisions ratified
+
+1. **Q25 — owner map:** the one-owner assignments for all 20 tables are accepted, including Shared Kernel ownership of audit/configuration and zero A2 tables for Fraud Checks.
+2. **Q26 — foreign keys:** retain cross-module FKs for this single-database phase; revisit only in a deliberate service-split migration.
+3. **Q27 — transaction scope:** Payment Processing owns the transaction boundary. The opaque `TransactionContext` is created from Prisma `$transaction` by the shared database layer and joined by Accounts and Wallet.
+4. **Q28 — ORM:** Prisma 7 with `@prisma/adapter-pg` and one shared `PrismaService` is authoritative for Phase 2. Repositories alone use the generated client; cross-module queries remain ID-only.
+
 ### Open items for the 20-minute team meeting
 
-1. **Q25 — owner map:** ratify the proposed one-owner assignments for all 20 tables, including the Shared Kernel ownership of audit/configuration and zero A2 tables for Fraud Checks.
-2. **Q26 — foreign keys:** ratify retaining cross-module FKs for this single-database phase, with removal considered only as a deliberate service-split migration.
-3. **Q27 — transaction scope:** ratify Payment Processing as the application transaction-boundary owner and settle the shared transaction context in AR2; this ADR does not decide the module communication mechanism.
-4. **Q28 — ORM sources:** the user directs this ADR to treat TypeORM as authoritative for the current task (phase-2-plan §7.2, merged A2 migrations and `app/package.json`) and to stay ORM-agnostic. The repository still says Prisma 7 in `.agents/rules/libraries.md` and ADR-001. **OPEN:** Mohammed, Architecture lead, must reconcile those sources at the meeting. Do not edit ADR-001, the library rule or package manifests in AR3.
-5. **Future table names/owners:** decide whether C4 creates `retry_jobs` or extends `RETRY_ATTEMPT`; confirm `processed_events` ownership is limited to C5 callbacks and define consumer-owned dedupe storage for D5a/D5b; decide in AR4 whether an outbox exists and confirm Payment Processing ownership if it does.
-6. **Reporting and NFR-4 interpretation:** confirm owner-query needs for Reconciliation/support and whether catalog seed changes are compatible with NFR-4.
+1. **Future table names/owners:** decide whether C4 creates `retry_jobs` or extends `RETRY_ATTEMPT`; confirm `processed_events` ownership is limited to C5 callbacks and define consumer-owned dedupe storage for D5a/D5b; decide in AR4 whether an outbox exists and confirm Payment Processing ownership if it does.
+2. **Reporting and NFR-4 interpretation:** confirm owner-query needs for Reconciliation/support and whether catalog seed changes are compatible with NFR-4.
 
 ## 7. Related requirements
 
 - [NFR-1 — correctness](../requirements.md#7-non-functional-requirements-measurable): no double charges or negative balances under duplicate and concurrency tests; assert ledger sum and balance.
 - [NFR-4 — modifiability](../requirements.md#7-non-functional-requirements-measurable): adding a biller touches only Biller Integration and configuration.
-- [AR3 traceability and proposed decisions Q25–Q28](../requirements.md#9-questions-and-ambiguities-with-decisions).
+- [AR3 traceability and ratified decisions Q25–Q28](../requirements.md#9-questions-and-ambiguities-with-decisions).
