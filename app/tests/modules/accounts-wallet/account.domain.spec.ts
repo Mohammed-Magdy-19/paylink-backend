@@ -1,3 +1,4 @@
+import { DomainError, ErrorCode } from '../../../src/shared';
 import {
   Account,
   AccountConflictError,
@@ -47,6 +48,17 @@ describe('Accounts domain', () => {
 
     expect(blocked.status).toBe('BLOCKED');
     expect(unblocked.status).toBe('ACTIVE');
+  });
+
+  it('test_blocked_account_cannot_pay', () => {
+    const account = registeredAccount().block();
+
+    expect(() => account.assertCanPay()).toThrow(
+      new DomainError(
+        ErrorCode.ACCOUNT_BLOCKED,
+        'Payment rejected: account blocked.',
+      ),
+    );
   });
 
   it.each([
