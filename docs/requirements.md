@@ -395,10 +395,11 @@ As the business, I want the balance never to go negative.
 | FR-22 | US-22 | Notifications | `test_sms_and_push_on_completion` |
 | FR-23 | US-23 | Notifications | `test_sms_down_retried_then_undelivered` (hard case 5) |
 | FR-24 | US-24 | Shared Configuration (`app/src/shared/config/`) | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entries` |
-| FR-25 | US-25 | Audit (shared) | `test_every_money_movement_has_audit_record` |
+| FR-25 | US-25 | Audit (shared) | `test_every_wallet_ledger_posting_has_an_audit_record`, `test_wallet_movement_audit_failure_rolls_back_ledger_entries`, `test_account_admin_actions_store_actor_and_state_details_atomically`, `test_database_rejects_audit_record_updates_and_deletes`, `returns read-only audit history for a related reference` |
 | FR-26 | US-26 | Reconciliation | `test_settlement_difference_flagged` (hard case 7) |
 | FR-27 | US-27 | Payment Processing | `test_refund_request_approval_flow` |
 | FR-28 | US-28 | Reporting | `test_daily_totals_report` |
+| NFR-5 | Auditability: 100% of money movements and admin actions have an audit record | Shared Audit / Accounts & Wallet | `test_every_wallet_ledger_posting_has_an_audit_record` (ledger count equals `LEDGER_*` audit count), `test_account_admin_actions_store_actor_and_state_details_atomically`, `test_wallet_movement_audit_failure_rolls_back_ledger_entries`, `test_database_rejects_audit_record_updates_and_deletes` |
 | NFR-6 | Testability: at least 70% line coverage on domain logic | Accounts & Wallet / Shared Validation | `test_ledger_entries_per_transition`, `test_balance_equals_sum_of_ledger`, `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected`, `test_concurrent_payment_burst_keeps_wallet_balance_non_negative` (100 parallel requests; ledger-derived balances match the wallet service) |
 | NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected`, `test_concurrent_payment_burst_keeps_wallet_balance_non_negative`, `test_wallet_operation_joins_caller_transaction_and_rolls_back` |
@@ -421,8 +422,7 @@ As the business, I want the balance never to go negative.
 
 ### A4 implementation OPEN items
 
-- **A5 concurrency:** no wallet row lock is used; concurrent holds can overdraw until A5 adds the lock.
-- **A6 audit:** A4 does not write audit records.
+- **A6 audit:** Wallet ledger postings and account upgrade/block/unblock actions append audit records in the same transaction. Each ledger posting has one `LEDGER_*` record; Biller Catalog mutation auditing remains OPEN for B0 because its current repository is in-memory and has no shared transaction boundary.
 - **Card top-up accounting (Q41, Ratified Phase 2):** the six A2 ledger account types have no external card-clearing account; simulated card funding uses the documented global SYSTEM-wallet contra posting without a schema change.
 - **History reference:** A4 returns `paymentId`, not the Payment Processing-owned payment reference. Resolve it through that module's public interface when available; do not read `payments` directly.
 - **Node support:** Phase 2 supports Node.js `>=22` per `AGENTS.md:6`, `.agents/rules/phase-2-scope.md:6`, and `app/package.json:7`. Docker and `.nvmrc` currently select Node 26, which is within that range; CI follows `.nvmrc`. Local verification used Node `v26.13.1`; Node 22 was not installed, so a Node 22 runtime test remains OPEN.

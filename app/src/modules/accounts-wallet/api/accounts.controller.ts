@@ -51,7 +51,12 @@ export class AccountsController {
     @CurrentUser() actor: AuthenticatedIdentity,
   ): Promise<Awaited<ReturnType<AccountsService['upgrade']>>> {
     try {
-      return await this.accounts.upgrade(accountId, actor.accountId, dto.reason);
+      return await this.accounts.upgrade(
+        accountId,
+        actor.accountId,
+        dto.reason,
+        actor.role,
+      );
     } catch (error: unknown) {
       throw mapAccountError(error);
     }
@@ -65,7 +70,12 @@ export class AccountsController {
     @CurrentUser() actor: AuthenticatedIdentity,
   ): Promise<Awaited<ReturnType<AccountsService['block']>>> {
     try {
-      return await this.accounts.block(accountId, actor.accountId, dto.reason);
+      return await this.accounts.block(
+        accountId,
+        actor.accountId,
+        dto.reason,
+        actor.role,
+      );
     } catch (error: unknown) {
       throw mapAccountError(error);
     }
@@ -79,7 +89,12 @@ export class AccountsController {
     @CurrentUser() actor: AuthenticatedIdentity,
   ): Promise<Awaited<ReturnType<AccountsService['unblock']>>> {
     try {
-      return await this.accounts.unblock(accountId, actor.accountId, dto.reason);
+      return await this.accounts.unblock(
+        accountId,
+        actor.accountId,
+        dto.reason,
+        actor.role,
+      );
     } catch (error: unknown) {
       throw mapAccountError(error);
     }

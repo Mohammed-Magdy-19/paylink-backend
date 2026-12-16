@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Pool } from 'pg';
 import { DomainError } from '../../../src/shared';
-import { PrismaService } from '../../../src/shared/db';
+import {
+  AuditService,
+  PrismaAuditRepository,
+  PrismaService,
+} from '../../../src/shared/db';
 import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
 import { PrismaWalletRepository } from '../../../src/modules/accounts-wallet/infrastructure/prisma-wallet.repository';
 import { deployPrismaMigrations } from '../../database/prisma-migration.helper';
@@ -29,7 +33,10 @@ describe('Accounts and Wallet concurrency (PostgreSQL)', () => {
     prisma = new PrismaService();
     await prisma.$connect();
     pool = new Pool({ connectionString: connectionUri });
-    service = new WalletService(new PrismaWalletRepository(prisma));
+    service = new WalletService(
+      new PrismaWalletRepository(prisma),
+      new AuditService(new PrismaAuditRepository(prisma)),
+    );
 
     await pool.query(`
       CREATE FUNCTION delay_customer_wallet_debit() RETURNS trigger AS $$
@@ -130,6 +137,7 @@ describe('Accounts and Wallet concurrency (PostgreSQL)', () => {
           customerWalletId: walletId,
           amount: '352.50',
           actorId: accountId,
+          actorRole: 'customer',
           paymentId,
         }),
       ),

@@ -9,6 +9,7 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 
 | Pattern | Task | Planned folder | Failure-mode test | Status |
 |---|---|---|---|---|
+| [Append-only audit trail](append-only.md) | A6 | `app/src/shared/db/`, `app/src/modules/accounts-wallet/application/` | `test_wallet_movement_audit_failure_rolls_back_ledger_entries`, `test_database_rejects_audit_record_updates_and_deletes` | DONE (one `LEDGER_*` audit row per ledger posting; account actions share the state transaction; Biller Catalog audit is OPEN for B0) |
 | Retry | C2b, C4, D3 | `app/src/modules/biller-integration/resilience/`, `app/src/modules/notifications/` | `test_unknown_requeried_at_1_5_15_minutes`, `test_notification_retried_3_times_then_undelivered`, `test_payment_submit_not_retried_without_biller_reference` | TODO |
 | Circuit Breaker | C2a, C2b | `app/src/modules/biller-integration/resilience/` | `test_circuit_opens_after_threshold_and_refuses_before_payment_created`, `test_half_open_probe_closes_circuit`, `test_biller_outage_does_not_stop_other_billers` | TODO (C2a: the `isAvailable` port method and the `UNAVAILABLE` pay outcome the breaker will use are frozen and tested with the fake: `test_one_biller_unavailable_does_not_affect_another_biller`; the breaker itself is C2b) |
 | Bulkhead | C2b, D5a | `app/src/modules/biller-integration/resilience/`, compose worker | `test_slow_aquaco_does_not_starve_electroco` | TODO |

@@ -12,6 +12,7 @@ import type { TransactionContext } from './transaction-context';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private readonly pool: Pool;
+  private closing = false;
 
   constructor() {
     const connectionString = process.env.DATABASE_URL;
@@ -24,6 +25,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       adapter: new PrismaPg(pool, { disposeExternalPool: false }),
     });
     this.pool = pool;
+    this.pool.on('error', (error: Error) => {
+      if (!this.closing) {
+        throw error;
+      }
+    });
   }
 
   async onModuleInit(): Promise<void> {
@@ -31,6 +37,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.closing = true;
     try {
       await this.$disconnect();
     } finally {

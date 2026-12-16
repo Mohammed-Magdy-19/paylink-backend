@@ -256,18 +256,25 @@ describe('Database migrations (A2)', () => {
         SELECT migration_name, finished_at
         FROM _prisma_migrations
         WHERE rolled_back_at IS NULL
+        ORDER BY migration_name
       `);
-      expect(migrationsBefore.rows).toHaveLength(1);
-      expect(migrationsBefore.rows[0].migration_name).toBe('0000000000000_init');
-      expect(migrationsBefore.rows[0].finished_at).not.toBeNull();
+      expect(migrationsBefore.rows.map((row) => row.migration_name)).toEqual([
+        '0000000000000_init',
+        '2026121700000_a6_audit_metadata',
+      ]);
+      expect(migrationsBefore.rows.every((row) => row.finished_at !== null)).toBe(true);
 
       deployPrismaMigrations(roundtripUrl.toString());
       const migrationsAfter = await roundtripPool.query(`
         SELECT migration_name
         FROM _prisma_migrations
         WHERE rolled_back_at IS NULL
+        ORDER BY migration_name
       `);
-      expect(migrationsAfter.rows).toHaveLength(1);
+      expect(migrationsAfter.rows.map((row) => row.migration_name)).toEqual([
+        '0000000000000_init',
+        '2026121700000_a6_audit_metadata',
+      ]);
 
       const tables = await roundtripPool.query(`
         SELECT table_name
