@@ -55,6 +55,7 @@
 | P-37 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot verification correction | GitHub Copilot (gpt-6-luna) | [Correct manifest comparison grouping](#p-37-correct-manifest-comparison-grouping) | The first PowerShell snapshot check grouped a comparison and joins incorrectly and reported a false mismatch; the comparison was parenthesized, rerun successfully, and all 14 hashes matched. | DRAFT: verdict pending |
 | P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
 | P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
+| P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1693,3 +1694,14 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | 2.3 | _2026-12-16_ | _Mohammed Magdy Mohammed_ | Added P-31 (C2a BillerAdapter port, fake adapter and factory, verdict pending) |
 | 2.4 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-32 through P-38 (A4 wallet and ledger, verdicts pending) |
 | 2.5 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-39 (Prisma 7 migration, persistence Adapter note, health failure-mode evidence and documentation reconciliation, verdict pending) |
+
+---
+
+### P-40: Fallback database URL in Prisma config for CI generate
+
+```text
+Fix GitHub Actions CI failures in PR #65 by updating app/prisma.config.ts to use a process.env.DATABASE_URL fallback when DATABASE_URL is unset, and verify prisma generate, lint, boundaries, and build.
+```
+
+* **Result:** Updated `app/prisma.config.ts` and verified all CI checks locally with `DATABASE_URL` unset.
+* **Verdict:** `DRAFT: verdict pending`
