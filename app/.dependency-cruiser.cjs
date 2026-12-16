@@ -26,6 +26,32 @@ module.exports = {
         path: '^src/modules/biller-integration/.*\\.dto\\.ts$',
       },
     },
+    {
+      name: 'no-prisma-client-outside-db-and-repositories',
+      severity: 'error',
+      comment:
+        'The generated Prisma client is used only by shared/db and module repository adapters.',
+      from: {
+        pathNot: [
+          '^src/shared/db/',
+          '^src/modules/[^/]+/infrastructure/.*\\.repository\\.ts$',
+        ],
+      },
+      to: {
+        path: '^@prisma/client$',
+      },
+    },
+    {
+      name: 'no-prisma-adapter-outside-shared-db',
+      severity: 'error',
+      comment: 'The PostgreSQL driver adapter is owned by shared/db.',
+      from: {
+        pathNot: '^src/shared/db/',
+      },
+      to: {
+        path: '^@prisma/adapter-pg$',
+      },
+    },
     // TODO(AR1): Add "domain must not import infrastructure" rule once ADR-001 defines layer folders.
   ],
   options: {

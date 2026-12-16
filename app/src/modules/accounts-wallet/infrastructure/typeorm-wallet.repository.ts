@@ -1,22 +1,19 @@
 import type { DataSource } from 'typeorm';
-import type {
-  WalletAccount,
-  WalletRepository,
-  WalletTransaction,
-} from '../application/wallet-repository';
+import type { EntityManager } from 'typeorm';
+import type { WalletAccount } from '../application/wallet-repository';
 import type { LedgerPosting, LedgerRecord } from '../domain/ledger';
 import { Money } from '../../../shared';
 
-export class TypeOrmWalletRepository implements WalletRepository {
+export class TypeOrmWalletRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  transaction<T>(work: (transaction: WalletTransaction) => Promise<T>): Promise<T> {
+  transaction<T>(work: (transaction: EntityManager) => Promise<T>): Promise<T> {
     return this.dataSource.transaction(work);
   }
 
   async findWalletByAccount(
     accountId: string,
-    transaction: WalletTransaction,
+    transaction: EntityManager,
   ): Promise<WalletAccount> {
     const rows = (await transaction.query(
       `SELECT id, account_id AS "accountId", biller_id AS "billerId", wallet_type AS "walletType"
@@ -30,7 +27,7 @@ export class TypeOrmWalletRepository implements WalletRepository {
 
   async findAgentWallet(
     accountId: string,
-    transaction: WalletTransaction,
+    transaction: EntityManager,
   ): Promise<WalletAccount> {
     const wallet = await this.findWalletByAccount(accountId, transaction);
     if (wallet.walletType !== 'AGENT') {
@@ -41,7 +38,7 @@ export class TypeOrmWalletRepository implements WalletRepository {
 
   async findSystemWallet(
     billerId: string | null,
-    transaction: WalletTransaction,
+    transaction: EntityManager,
   ): Promise<WalletAccount> {
     const rows = (await transaction.query(
       `SELECT id, account_id AS "accountId", biller_id AS "billerId", wallet_type AS "walletType"
@@ -62,7 +59,7 @@ export class TypeOrmWalletRepository implements WalletRepository {
 
   async readEntries(
     walletId: string,
-    transaction: WalletTransaction,
+    transaction: EntityManager,
   ): Promise<LedgerRecord[]> {
     const rows = (await transaction.query(
       `SELECT id, wallet_id AS "walletId", payment_id AS "paymentId",
@@ -95,7 +92,7 @@ export class TypeOrmWalletRepository implements WalletRepository {
 
   async append(
     postings: LedgerPosting[],
-    transaction: WalletTransaction,
+    transaction: EntityManager,
   ): Promise<void> {
     for (const posting of postings) {
       await transaction.query(
