@@ -64,16 +64,7 @@ describe('Accounts and Wallet concurrency (PostgreSQL)', () => {
     const { accountId, walletId } = await createFundedWallet();
     const paymentIds = await createPayments(accountId, 2);
 
-    const results = await Promise.allSettled(
-      paymentIds.map((paymentId) =>
-        service.hold({
-          customerWalletId: walletId,
-          amount: '352.50',
-          actorId: accountId,
-          paymentId,
-        }),
-      ),
-    );
+    const results = await holdPaymentsConcurrently(accountId, walletId, paymentIds);
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const rejected = results.filter((result) => result.status === 'rejected');
@@ -85,20 +76,11 @@ describe('Accounts and Wallet concurrency (PostgreSQL)', () => {
     await expectBalances(accountId, walletId, '0.00', '352.50');
   });
 
-  it('US-30 HC 4 keeps the wallet balance non-negative after 100 concurrent payments', async () => {
+  it('test_concurrent_payment_burst_keeps_wallet_balance_non_negative (HC 4, 100 requests)', async () => {
     const { accountId, walletId } = await createFundedWallet();
     const paymentIds = await createPayments(accountId, 100);
 
-    const results = await Promise.allSettled(
-      paymentIds.map((paymentId) =>
-        service.hold({
-          customerWalletId: walletId,
-          amount: '352.50',
-          actorId: accountId,
-          paymentId,
-        }),
-      ),
-    );
+    const results = await holdPaymentsConcurrently(accountId, walletId, paymentIds);
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(
@@ -135,6 +117,23 @@ describe('Accounts and Wallet concurrency (PostgreSQL)', () => {
       [wallet.id, account.id],
     );
     return { accountId: account.id, walletId: wallet.id };
+  }
+
+  function holdPaymentsConcurrently(
+    accountId: string,
+    walletId: string,
+    paymentIds: string[],
+  ): Promise<PromiseSettledResult<void>[]> {
+    return Promise.allSettled(
+      paymentIds.map((paymentId) =>
+        service.hold({
+          customerWalletId: walletId,
+          amount: '352.50',
+          actorId: accountId,
+          paymentId,
+        }),
+      ),
+    );
   }
 
   async function createPayments(accountId: string, count: number): Promise<string[]> {
