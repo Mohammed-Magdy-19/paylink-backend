@@ -217,4 +217,43 @@ describe('Accounts PostgreSQL integration', () => {
       },
     ]);
   });
+
+  it('test_account_transition_rolls_back_when_audit_append_fails', async () => {
+    const account = await accounts.registerCustomer({
+      name: 'Audit Rollback Customer',
+      phoneNumber: '01000000106',
+    });
+    const actorId = 'c95c1e16-a94c-4085-981b-693dd4318d6a';
+
+    await pool.query(`
+      CREATE FUNCTION reject_a3_account_audit() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.action = 'ACCOUNT_BLOCKED' THEN
+          RAISE EXCEPTION 'injected account audit failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql
+    `);
+    await pool.query(`
+      CREATE TRIGGER reject_a3_account_audit
+      BEFORE INSERT ON audit_records
+      FOR EACH ROW EXECUTE FUNCTION reject_a3_account_audit()
+    `);
+
+    try {
+      await expect(
+        accounts.block(account.id, actorId, 'Test audit rollback'),
+      ).rejects.toThrow(/injected account audit failure/);
+    } finally {
+      await pool.query('DROP TRIGGER reject_a3_account_audit ON audit_records');
+      await pool.query('DROP FUNCTION reject_a3_account_audit()');
+    }
+
+    const [row] = (await pool.query(
+      `SELECT status FROM accounts WHERE id = $1`,
+      [account.id],
+    )).rows as Array<{ status: string }>;
+    expect(row.status).toBe('ACTIVE');
+  });
 });
