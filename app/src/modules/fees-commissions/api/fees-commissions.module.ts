@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '../../../shared';
+import {
+  CONFIG_STORE,
+  ConfigService,
+  InMemoryConfigStore,
+} from '../../../shared';
 import { FeeCalculatorService } from '../application/fee-calculator.service';
 import {
   FEE_STRATEGIES,
@@ -33,6 +37,10 @@ import { ConfigFeeConfigProvider } from '../infrastructure/config-fee-config.pro
         TieredFeeStrategy,
         PromotionFeeStrategy,
       ],
+    },
+    {
+      provide: CONFIG_STORE,
+      useFactory: () => new InMemoryConfigStore(),
     },
     ConfigService,
     {

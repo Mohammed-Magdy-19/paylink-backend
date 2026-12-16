@@ -1,16 +1,24 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { UnknownFeeStrategyError } from '../domain/fee-errors';
 import { FeeStrategy } from '../domain/fee-strategy';
 
 export const FEE_STRATEGIES = Symbol('FEE_STRATEGIES');
 
 @Injectable()
 export class FeeStrategyResolver {
-  constructor(
-    @Inject(FEE_STRATEGIES) private readonly strategies: readonly FeeStrategy[],
-  ) {}
+  private readonly registry: ReadonlyMap<string, FeeStrategy>;
 
-  resolve(_strategyType: string): FeeStrategy {
-    void _strategyType;
-    throw new Error('Not implemented');
+  constructor(@Inject(FEE_STRATEGIES) strategies: readonly FeeStrategy[]) {
+    this.registry = new Map(
+      strategies.map((strategy) => [strategy.type, strategy]),
+    );
+  }
+
+  resolve(strategyType: string): FeeStrategy {
+    const strategy = this.registry.get(strategyType);
+    if (!strategy) {
+      throw new UnknownFeeStrategyError(strategyType);
+    }
+    return strategy;
   }
 }

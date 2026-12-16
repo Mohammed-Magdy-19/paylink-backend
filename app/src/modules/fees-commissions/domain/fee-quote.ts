@@ -1,4 +1,5 @@
 import { Money } from '../../../shared';
+import { InvalidFeeAmountError } from './fee-errors';
 
 export class FeeQuote {
   private constructor(
@@ -8,13 +9,17 @@ export class FeeQuote {
   ) {}
 
   static create(
-    _billAmount: Money,
-    _fee: Money,
-    _appliedStrategy: string,
+    billAmount: Money,
+    fee: Money,
+    appliedStrategy: string,
   ): FeeQuote {
-    void _billAmount;
-    void _fee;
-    void _appliedStrategy;
-    throw new Error('Not implemented');
+    if (billAmount.isZero() || billAmount.isNegative()) {
+      throw new InvalidFeeAmountError();
+    }
+    if (fee.isNegative()) {
+      throw new InvalidFeeAmountError('Fee must not be negative');
+    }
+
+    return new FeeQuote(fee, billAmount.add(fee), appliedStrategy);
   }
 }
