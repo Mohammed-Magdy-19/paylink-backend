@@ -1,0 +1,322 @@
+# PayLink: Prompt Log — Mahmoud Khaled Anwar
+
+> Prompts authored by **Mahmoud Khaled Anwar** (split from [`docs/prompt-log.md`](../prompt-log.md)).
+
+## Summary table
+
+| ID | Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict and why |
+|---|---|---|---|---|---|---|---|
+| P-19 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Audit | Antigravity / Gemini | [Run /check-consistency on all diagrams and specs](#p-19-run-check-consistency-on-all-diagrams-and-specs) | Audited all 7 diagrams and 7 specs; falsely marked 9 transitions and Class-vs-ER as OK while flagging 3 minor notes (`AGENTS.md` filename, `TBD` DB label, and missing `Wallet.billerId`). | Fixed: first AI response falsely marked transitions and Class-vs-ER as OK despite missing Unknown -> Completed in sequence-pay-bill.mmd (lines 157-160) and Wallet.billerId in class-domain.mmd (lines 26-32); verified manually and fixed in docs/fix-diagram-consistency. |
+| P-20 | `2026-12-14` | Mahmoud Khaled Anwar | Design / Consistency Fixes | Antigravity / Gemini | [Apply diagram and spec consistency fixes](#p-20-apply-diagram-and-spec-consistency-fixes) | Updated `sequence-pay-bill.mmd`, `class-domain.mmd`, and `component-modules.mmd`, renamed `state-transitions.md` with updated `docs/design/` links, consolidated `prompt-log.md` (`P-15a`), and rendered diagrams. | Accepted: applied all 5 consistency fixes, verified Mermaid CLI rendering with exit 0, and consolidated prompt-log.md. |
+| P-21 | `2026-12-14` | Mahmoud Khaled Anwar | Phase 2 / A1a implementation | GitHub Copilot (gpt-6-luna) | [Implement A1a Money and shared errors](#p-21-implement-a1a-money-and-shared-errors) | Plan approved with amendments; A1a is limited to Money and shared errors. Q22–Q24 were clarified. Implementation and test results are being recorded in the A1a commits. | Accepted: scope and implementation followed the approved A1a plan and amendments. |
+| P-22 | `2026-12-15` | Mahmoud Khaled Anwar | A1a green | GitHub Copilot (gpt-6-luna) | [Implement Money and shared errors with no hard-coded limits](#p-22-implement-money-and-shared-errors-with-no-hard-coded-limits) | The first implementation left `0.00` hard-coded in the `INVALID_AMOUNT` message; self-review changed it to a `{minimum}` template parameter. | Fixed: the hard-coded minimum was replaced with a `{minimum}` template parameter, consistent with configuration-driven limits. |
+| P-23 | `2026-12-15` | Mahmoud Khaled Anwar | A1a setup | GitHub Copilot | [Commit the docs edits](#p-23-commit-the-docs-edits) | The assistant attempted to run `git commit` with a `Co-authored-by` trailer; the command was denied before execution. | Rejected: the attempted trailer conflicted with the user's authorship preference and was denied before execution. |
+| P-24 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1b implementation | GitHub Copilot (gpt-6-luna) | [Implement A1b Config Store with TDD](#p-24-implement-a1b-config-store-with-tdd) | Added the shared config port and stores, typed configuration service, data-only seed, PostgreSQL integration test, and traceability/pattern updates. Recorded red, green, refactor, lint, build, and coverage evidence. | Accepted: the approved A1b scope and verification evidence were delivered. |
+| P-25 | `2026-12-15` | Mahmoud Khaled Anwar | A1b TDD evidence | GitHub Copilot (gpt-6-luna) | [Preserve separate red and green snapshots](#p-25-preserve-separate-red-and-green-snapshots) | The assistant briefly copied the green implementation into the red snapshot. It caught the error, restored the throwing stubs, reran the red suite, and then restored the verified green implementation. | Fixed: the green snapshot was removed from the red stage, which was rerun with the intended failing assertions. |
+| P-26 | `2026-12-15` | Mahmoud Khaled Anwar | A1b refactor verification | GitHub Copilot (gpt-6-luna) | [Keep the in-memory store signature compatible](#p-26-keep-the-in-memory-store-signature-compatible) | Refactor tests caught that the concrete in-memory `set` signature omitted the `updatedBy` parameter required by the port. The implementation signature was corrected without changing tests. | Fixed: the in-memory implementation signature was aligned with the ConfigStore port. |
+| P-27 | `2026-12-15` | Mahmoud Khaled Anwar | A1b test authoring | GitHub Copilot (gpt-6-luna) | [Use the synchronous test capture helper correctly](#p-27-use-the-synchronous-test-capture-helper-correctly) | The first draft used the existing synchronous `capture` helper with an asynchronous operation. The mismatch was caught by reading the helper and replaced with Jest's asynchronous rejection assertion before the final red run. | Fixed: the Promise assertion uses Jest's asynchronous rejection matcher rather than the synchronous capture helper. |
+| P-28 | `2026-12-15` | Mahmoud Khaled Anwar | Phase 2 / A1c implementation | GitHub Copilot (gpt-6-luna) | [Implement A1c validation kit with TDD](#p-28-implement-a1c-validation-kit-with-tdd) | Added the shared 422 validation pipe, recursive error formatter, DTO decorators and test helpers; wired the factory in `main.ts`; added the specified DTO and HTTP tests; updated traceability and A1 status. The red/green/refactor checks passed as required, with 89.79% validation line coverage. Deferred Swagger CLI plugin setup as OPEN for D4. | Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4. |
+| P-29 | `2026-12-15` | Mahmoud Khaled Anwar | A1c test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct the A1c validation test fixture](#p-29-correct-the-a1c-validation-test-fixture) | The first test draft's imports were corrected before execution; the first red run then failed at runtime because `BillerFieldsDto` was referenced before declaration. The fixture was corrected, initial output preserved separately, and red rerun with assertion failures. | Fixed: the fixture error was corrected and the red run then failed at assertions as intended. |
+| P-30 | `2026-12-15` | Mahmoud Khaled Anwar | Architecture (`AR3`) | GitHub Copilot (gpt-6-luna) | [Create ADR-003 data ownership and diagram](#p-30-create-adr-003-data-ownership-and-diagram) | Drafted the proposed single-database ownership decision, mapped all 20 A2 tables, and added the matching ownership diagram, Q25–Q28 and traceability updates. Mermaid rendered to a temporary SVG using installed Chrome; the ORM source conflict and transaction-context details remain explicit OPEN items. | DRAFT: verdict pending — Team must verify the ownership map, cross-module FK policy, transaction interface, future C4/C5/AR4 tables, ORM source conflict and rendered diagram before accepting. |
+| P-32 | `2026-12-16` | Mahmoud Khaled Anwar | Phase 2 / A4 implementation | GitHub Copilot (gpt-6-luna) | [Implement A4 wallet and ledger with TDD](#p-32-implement-a4-wallet-and-ledger-with-tdd) | Added wallet/ledger domain, transactional service port, TypeORM adapter and HTTP API; recorded red/green/refactor snapshots and updated A4 traceability, pattern, DAG and OPEN items. Final suite: 265 tests; domain line coverage 92.53%, global 94.68%. Commits and push are left to the user's script. | DRAFT: verdict pending |
+| P-33 | `2026-12-16` | Mahmoud Khaled Anwar | A4 implementation correction | GitHub Copilot (gpt-6-luna) | [Correct the wallet controller async implementation](#p-33-correct-the-wallet-controller-async-implementation) | The first green controller draft awaited top-up work without an `async` method; the TypeScript test compile caught it and the method was corrected. | DRAFT: verdict pending |
+| P-34 | `2026-12-16` | Mahmoud Khaled Anwar | A4 test correction | GitHub Copilot (gpt-6-luna) | [Align A4 test fixtures with Money and funding inputs](#p-34-align-a4-test-fixtures-with-money-and-funding-inputs) | Initial agent-cash coverage omitted available funding, and an integration assertion expected strings from a Money-returning application service. The fixtures/assertions were corrected. | DRAFT: verdict pending |
+| P-35 | `2026-12-16` | Mahmoud Khaled Anwar | A4 test-fixture correction | GitHub Copilot (gpt-6-luna) | [Correct A4 held-balance test fixtures](#p-35-correct-a4-held-balance-test-fixtures) | A patch placed `heldBalance` on the wrong input and nested a Jest test inside another test; TypeScript/Jest caught both and the fixtures were corrected. | DRAFT: verdict pending |
+| P-36 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot correction | GitHub Copilot (gpt-6-luna) | [Preserve final snapshot paths](#p-36-preserve-final-snapshot-paths) | The first final-snapshot copy placed `distributed-patterns.md` at `docs/` instead of `docs/patterns/`; the manifest check exposed the path error and it was corrected before finalizing the snapshot. | DRAFT: verdict pending |
+| P-37 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot verification correction | GitHub Copilot (gpt-6-luna) | [Correct manifest comparison grouping](#p-37-correct-manifest-comparison-grouping) | The first PowerShell snapshot check grouped a comparison and joins incorrectly and reported a false mismatch; the comparison was parenthesized, rerun successfully, and all 14 hashes matched. | DRAFT: verdict pending |
+| P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
+| P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
+| P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
+
+---
+
+## Full prompts
+
+### P-19: Run /check-consistency on all diagrams and specs
+
+```text
+Run the /check-consistency workflow on all diagrams in docs/design/diagrams/ and the specs. Report OK or MISMATCH per item with file and line: the 8 states and 9 transitions across state, class and sequence diagrams; class names vs ER entities; module names; Wallet derived balances; business-rule numbers; ledger entries vs ledger-rules.md. Do not edit anything. Then draft a prompt-log row marked "DRAFT: verdict pending". Wait for my decision before changing any file.
+```
+
+Answer summary: Reviewed 7 diagrams in `docs/design/diagrams/` and 7 spec files in `docs/design/specs/`; marked 9 transitions and Class-vs-ER as `OK` while listing 3 minor notes (`AGENTS.md` filename mismatch, `TBD` DB label in `component-modules.mmd`, and missing `Wallet.billerId` in `class-domain.mmd`).
+Verdict: DRAFT: verdict pending
+
+### P-20: Apply diagram and spec consistency fixes
+
+```text
+Proceed with the plan, with two corrections:
+
+1. Branch `docs/fix-diagram-consistency` is already checked out locally with `P-17` added to `docs/prompt-log.md`. Do NOT run `git checkout -b` again—just run `git status` to confirm and apply the edits.
+2. Do NOT use `Gemini 4 Hydrogen (Medium)`. Use the exact string `Antigravity / Gemini` for `Tool and model` in `P-18` (both the Summary table row and the detailed section) so it matches `P-17` and the earlier entries (`P-09`–`P-16`) identically, and name the AI tool in the commit message.
+
+I approve using `P-15a` for the merged `2026-11-25` report entry so `P-16` through `P-18` keep their IDs. Execute now.
+```
+
+Answer summary: Updated `sequence-pay-bill.mmd` (Unknown→Completed resolution), `class-domain.mmd` (`Wallet.billerId` + `Biller--Wallet` link), and `component-modules.mmd` (`PostgreSQL 18`), renamed `state-transitions.md` with updated `docs/design/` links, consolidated `docs/design/specs/prompt-log.md` (`P-15a`) into `docs/prompt-log.md`, and verified Mermaid rendering.
+Verdict: DRAFT: verdict pending
+
+### P-21: Implement A1a Money and shared errors
+
+```text
+Plan approved, with these amendments:
+1. Do not register the PostgreSQL config adapter or ConfigService in AppModule.
+2. Keep the config seed data-only and add the requested A2 migration/seed-step comment.
+3. Attribute AI-written commits to GitHub Copilot (gpt-6-luna).
+4. Red commits must reach failing assertions using minimal not-implemented stubs.
+
+Create feat/A1-shared-kernel from main. Set A1 DOING and correct X0 to
+MERGED. Implement only A1a with separate red test, green implementation,
+and refactor commits. Include Q22–Q24 in the A1a docs commit and leave a
+DRAFT prompt-log verdict. Stop after the refactor commit.
+```
+
+Answer summary: A1a Money and shared errors were implemented and verified in the A1a commits; the user confirmed the approved scope.
+Verdict: Accepted: scope and implementation followed the approved A1a plan and amendments.
+
+### P-22: Implement Money and shared errors with no hard-coded limits
+
+```text
+Implement Money and shared errors (A1a) with no hard-coded limits.
+```
+
+Answer summary: The first version left `0.00` hard-coded in the `INVALID_AMOUNT` message. On self-review, it was changed to a `{minimum}` template parameter.
+Verdict: Fixed: the hard-coded minimum was replaced with a `{minimum}` template parameter, consistent with configuration-driven limits.
+
+### P-23: Commit the docs edits
+
+```text
+Commit the docs edits.
+```
+
+Answer summary: The assistant attempted to run `git commit` with a `Co-authored-by` trailer. The command was denied before execution.
+Verdict: Rejected: the attempted trailer conflicted with the user's authorship preference and was denied before execution.
+
+### P-24: Implement A1b Config Store with TDD
+
+```text
+Implement the approved A1b Config Store and External Configuration Store
+pattern in one red-green-refactor run. Use the specified config port, stores,
+typed getters, validated setters, seed data, tests, and documentation updates.
+Do not register it in AppModule, add dependencies, or touch A1c files.
+```
+
+Answer summary: Implemented the PostgreSQL-backed shared configuration store and typed service; validation and integration evidence are recorded above.
+Verdict: Accepted: the approved A1b scope and verification evidence were delivered.
+
+### P-25: Preserve separate red and green snapshots
+
+```text
+Keep the red test/stub snapshot separate from the green implementation
+snapshot while executing the complete TDD sequence.
+```
+
+Answer summary: A green state was briefly copied into the red snapshot. The mistake was caught and corrected by restoring the minimal stubs and rerunning the failing suite before the green implementation was restored.
+Verdict: Fixed: the green snapshot was removed from the red stage, which was rerun with the intended failing assertions.
+
+### P-26: Keep the in-memory store signature compatible
+
+```text
+Make the concrete in-memory ConfigStore implementation match the port
+signature so tests can call the store through its concrete class.
+```
+
+Answer summary: A refactor-stage Jest run caught the omitted `updatedBy` parameter; the method signature was corrected and the tests remained untouched.
+Verdict: Fixed: the in-memory implementation signature was aligned with the ConfigStore port.
+
+### P-27: Use the synchronous test capture helper correctly
+
+```text
+Use the existing test-outcome helper only for synchronous operations; use
+Jest's async rejection assertions for ConfigService promises.
+```
+
+Answer summary: The initial test draft passed a Promise-returning operation to the synchronous helper. It was corrected before the final red test run.
+Verdict: Fixed: the Promise assertion uses Jest's asynchronous rejection matcher rather than the synchronous capture helper.
+
+### P-28: Implement A1c validation kit with TDD
+
+```text
+Complete all of A1c in one red-green-refactor run. Add the shared validation
+kit and its required tests, wire the factory in main.ts, update FR/NFR
+traceability and set A1 to REVIEW. Do not install or configure the Swagger
+CLI plugin; leave it OPEN for D4 and quote the applicable plan and rule text.
+```
+
+Answer summary: The validation pipe, nested error formatting, decorators and
+DTO test helpers were implemented and exported. `main.ts` uses the pipe factory.
+The red suite had 23 assertion failures and 36 passing tests; the corrected
+green and refactor runs each passed all 59 tests, lint and build. Validation
+coverage is 89.79% lines.
+
+D4 remains OPEN. `docs/phase-2-plan.md` §8.4 says: “The `@nestjs/swagger` CLI
+plugin enabled in `nest-cli.json`, so OpenAPI is generated from the DTOs
+(D4).” `.agents/rules/validation-and-dto.md` §OpenAPI says: “Enable the
+`@nestjs/swagger` CLI plugin so schemas come from the DTO decorators. Document
+422 on every endpoint that takes a body.” No CLI package or configuration was
+added in A1c.
+
+Verdict: Accepted: the requested A1c scope and evidence were delivered; Swagger CLI plugin remains OPEN for D4.
+
+### P-29: Correct the A1c validation test fixture
+
+```text
+Correct the A1c validation tests so red-stage failures are assertion failures,
+not test initialization errors; preserve the first diagnostic and rerun red.
+```
+
+Answer summary: The first test-file draft had incorrect imports, which were
+corrected before the first run. That run then found `BillerFieldsDto` was
+referenced before declaration, causing a runtime initialization failure before
+assertions. The initial output was retained separately and the red suite rerun.
+
+Verdict: Fixed: the fixture error was corrected and the red run then failed at assertions as intended.
+
+### P-30: Create ADR-003 data ownership and diagram
+
+```text
+Follow AGENTS.md and the p2-adr/new-diagram workflows for AR3. Propose
+one owner for every table in the real A2 migrations, compare the three
+ownership options against NFR-1/NFR-4 and the plan's delivery/reporting/
+deployment criteria, define the transaction and foreign-key proposal,
+and document all unresolved items explicitly. Create the required
+arch-data-ownership.mmd, update traceability, relevant pattern rows,
+the DAG status and this prompt log. Keep the ADR Proposed until the
+20-minute meeting. Documentation and diagram only; do not change code,
+migrations, packages, the ER diagram, or A1/A2 files. Do not commit or push.
+```
+
+Answer summary: Proposed Option B with an ORM-agnostic, exact 20-table owner
+map, owner interfaces, ID-only cross-module references and a single payment
+transaction boundary. The diagram and traceability are aligned; Q25–Q28 and
+future retry, event-deduplication and outbox choices remain OPEN for review.
+
+Verdict: DRAFT: verdict pending — An unrelated Pylance documentation skill was
+activated by mistake and had no repository effect. The first Mermaid render
+attempts lacked a configured browser / had a temporary config encoding issue;
+rendering then succeeded with installed Chrome and a temporary Puppeteer
+configuration. The user resolved the ORM source conflict for this task only;
+the wider conflict remains an Architecture-lead agenda item. Confirm all OPEN
+items in the team meeting.
+
+### P-32: Implement A4 wallet and ledger with TDD
+
+```text
+Implement the whole A4 Wallet and append-only Ledger task on
+feat/A4-wallet-ledger. Follow the authoritative PayLink docs, write domain,
+Testcontainers and Supertest tests first, preserve red/green/final snapshots,
+implement transactions and append-only repository behavior, update traceability,
+patterns, DAG and prompt log, and provide a user-run script for the three
+TDD commits and push. Do not commit or push in this session. Keep the Node 22
+source authoritative and record the existing Node 26 mismatch without changing
+configuration.
+```
+
+Answer summary: A4 was implemented with exact Money postings, derived wallet
+balances, caller-joined EntityManager transactions, A2 append-only enforcement,
+shape-only DTO validation, and an HTTP response that serializes EGP values as
+strings. The card-funding contra account and payment-reference resolution remain
+explicit OPEN items under the existing schema and ownership constraints.
+
+Verdict: DRAFT: verdict pending
+
+### P-33: Correct the wallet controller async implementation
+
+```text
+Fix the green compile failure: the controller top-up method awaits its service
+call but was not declared async; preserve the response shape.
+```
+
+Answer summary: Marked the controller action `async`; the complete green test,
+lint, boundary and build checks then passed.
+
+Verdict: DRAFT: verdict pending
+
+### P-34: Align A4 test fixtures with Money and funding inputs
+
+```text
+Correct the A4 green failures without changing the Money value-object contract:
+agent-cash top-up requires an available-funding input, and service balance
+results are Money values rather than strings.
+```
+
+Answer summary: Added the exact available-funding fixture and asserted Money
+values through `toString()` in the service integration test. The HTTP test uses
+Money objects so it verifies that the controller serializes response amounts.
+
+Verdict: DRAFT: verdict pending
+
+### P-35: Correct A4 held-balance test fixtures
+
+```text
+Fix the A4 tests after adding held-funds checks: provide heldBalance only to
+charge/release domain inputs and keep each Jest test at the describe level.
+```
+
+Answer summary: Moved the held-balance values to the charge/release fixtures and
+lifted the accidentally nested test to the suite level. The A4 suite passed
+after correction.
+
+Verdict: DRAFT: verdict pending
+
+### P-36: Preserve final snapshot paths
+
+```text
+Correct the final snapshot so every deliverable keeps its repository-relative
+path, especially docs/patterns/distributed-patterns.md.
+```
+
+Answer summary: Moved the pattern catalogue into its correct `docs/patterns/`
+location and rechecked the final manifest and hashes.
+
+Verdict: DRAFT: verdict pending
+
+### P-37: Correct manifest comparison grouping
+
+```text
+Fix the PowerShell final-snapshot manifest check so it compares the sorted,
+newline-joined path sets as strings and still verifies every SHA256.
+```
+
+Answer summary: Parenthesized each sorted/joined path set before comparing;
+the corrected check verified the exact 14-file manifest and matching hashes.
+
+Verdict: DRAFT: verdict pending
+
+### P-38: Refresh READY task note
+
+```text
+Update the dag-status.md footer after marking AR3 MERGED and A4 REVIEW so it
+names the current READY task for Mahmoud and the A4 branch status.
+```
+
+Answer summary: Changed the stale note to state A3 is READY with its four
+dependencies merged and A4 is in REVIEW on feat/A4-wallet-ledger.
+
+Verdict: DRAFT: verdict pending
+
+### P-39: Migrate PayLink Phase 2 to Prisma 7
+
+```text
+Task: Migrate PayLink Phase 2 from TypeORM to Prisma 7 (`@prisma/adapter-pg`), migrate the A4 `accounts-wallet` module and integration tests to Prisma, and reconcile all architecture/requirements/plan docs for full consistency.
+
+### Pre-flight & Branch Rules
+1. Confirm you are on branch `chore/prisma-7-setup` branched from `main` (with PR #62 merged). Do NOT push to remote (`origin`); make clean, logical local commits only, and leave the working tree clean at the end.
+2. Read these files first before making changes:
+   - `.agents/rules/` (all rule files, especially `libraries.md` and `phase-2-scope.md`)
+   - `AGENTS.md`
+   - `app/package.json`, `app/tsconfig.json`, `app/Dockerfile`, `app/.dependency-cruiser.cjs`, and Jest config in `app/`
+   - `app/src/database/` (all A2 TypeORM migrations, triggers, seed logic, and `data-source.ts`)
+   - `app/src/modules/accounts-wallet/` and `app/tests/modules/accounts-wallet/`
+   - `app/tests/database/` and `app/tests/shared/`
+   - `docs/adr/001-architecture-style.md`, `docs/adr/002-module-communication.md`, `docs/adr/003-data-ownership.md`
+   - `docs/requirements.md` (§9 Q25–Q41 and OPEN items), `docs/phase-2-plan.md` (§7.2), `docs/dag-status.md`, and `docs/prompt-log.md` (check the latest `P-xx` number on `main`).
+
+### P-40: Fallback database URL in Prisma config for CI generate
+
+```text
+Fix GitHub Actions CI failures in PR #65 by updating app/prisma.config.ts to use a process.env.DATABASE_URL fallback when DATABASE_URL is unset, and verify prisma generate, lint, boundaries, and build.
+```
+
+* **Result:** Updated `app/prisma.config.ts` and verified all CI checks locally with `DATABASE_URL` unset.
+* **Verdict:** `DRAFT: verdict pending`
+

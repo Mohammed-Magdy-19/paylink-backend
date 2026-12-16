@@ -1,6 +1,7 @@
 # AI Use, Git and Academic Integrity
 
-## Prompt log (`docs/prompt-log.md`)
+## Prompt log (`docs/prompt-log/<author-slug>.md`)
+- Entries are split by author under `docs/prompt-log/` (`adham-mohamed.md`, `mohammed-magdy-mohammed.md`, `mohamed-motaz-maher.md`, `mahmoud-khaled-anwar.md`), with `docs/prompt-log/README.md` and `docs/prompt-log.md` as the index.
 - Columns: Date, Author, Stage, Tool and model, Prompt, Summary of answer, Verdict (accepted / fixed / rejected) and why.
 - You may DRAFT an entry for me, but never invent the verdict. Mark it `DRAFT: verdict pending` and wait for my decision.
 - The log needs at least 5 entries, including 2 where the first answer was wrong and the prompt was improved. When you notice a mistake in your own earlier answer, say so clearly so I can log it.
