@@ -54,10 +54,13 @@ function nonEmptyString(value: unknown): string | undefined {
 function normalizeRole(value: string): Role | undefined {
   switch (value.toLowerCase()) {
     case 'customer':
+      return 'customer';
     case 'agent':
+      return 'agent';
     case 'admin':
+      return 'admin';
     case 'support':
-      return value.toLowerCase() as Role;
+      return 'support';
     default:
       return undefined;
   }

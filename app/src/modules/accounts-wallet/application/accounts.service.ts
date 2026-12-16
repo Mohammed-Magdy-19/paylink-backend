@@ -5,7 +5,6 @@ import {
 } from '../../../shared/db';
 import {
   Account,
-  AccountConflictError,
   AccountNotFoundError,
 } from '../domain/account';
 import {
@@ -150,8 +149,4 @@ function toAccountView(stored: StoredAccount): AccountView {
     status: account.status,
     createdAt: account.createdAt.toISOString(),
   };
-}
-
-export function isAccountConflict(error: unknown): error is AccountConflictError {
-  return error instanceof AccountConflictError;
 }
