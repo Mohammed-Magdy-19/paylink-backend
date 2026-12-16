@@ -184,9 +184,13 @@ describe('Accounts PostgreSQL integration', () => {
     expect(
       (await accounts.block(account.id, actorId, 'Fraud review')).status,
     ).toBe('BLOCKED');
+    await expect(accounts.assertCanPay(account.id)).rejects.toMatchObject({
+      code: 'ACCOUNT_BLOCKED',
+    });
     expect(
       (await accounts.unblock(account.id, actorId, 'Review completed')).status,
     ).toBe('ACTIVE');
+    await expect(accounts.assertCanPay(account.id)).resolves.toBeUndefined();
 
     const audits = (await pool.query(
       `SELECT action, reason, before_value, after_value
