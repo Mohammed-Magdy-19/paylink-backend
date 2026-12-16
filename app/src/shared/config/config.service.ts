@@ -61,6 +61,11 @@ export class ConfigService {
     return parsePromotionDate(key, value);
   }
 
+  async getString(key: ConfigKeyOfType<'string'>): Promise<string> {
+    const { value } = await this.readValue(key, 'string');
+    return value;
+  }
+
   async set(
     key: string,
     value: string,
@@ -159,6 +164,13 @@ function validateValue(definition: ConfigKeyDefinition, value: string): void {
       break;
     case 'promotion-date':
       parsePromotionDate(definition.key, value);
+      break;
+    case 'string':
+      if (value.trim().length === 0) {
+        throw new TypeError(
+          `Configuration string value must not be empty: ${definition.key}`,
+        );
+      }
       break;
   }
 

@@ -20,7 +20,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
 | A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | REVIEW | feat/A4-wallet-ledger |
 | B0 |  | Biller Catalog | Adham | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
-| B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
+| B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | REVIEW | feat/B1-fee-strategy |
 | B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
 | C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | DOING | feat/C2a-biller-adapter (issue #23) |
 | D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | TODO |  |
