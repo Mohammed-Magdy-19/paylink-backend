@@ -42,6 +42,7 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
     prisma = new PrismaService();
     await prisma.$connect();
     pool = new Pool({ connectionString: connectionUri });
+    pool.on('error', () => {});
     auditRepository = new PrismaAuditRepository(prisma);
     audit = new AuditService(auditRepository);
     wallet = new WalletService(new PrismaWalletRepository(prisma), audit);
@@ -58,8 +59,8 @@ describe('A6 append-only audit log PostgreSQL integration', () => {
   });
 
   afterAll(async () => {
-    await prisma?.onModuleDestroy();
     await pool?.end();
+    await prisma?.onModuleDestroy();
     if (container) {
       await container.stop();
     }
