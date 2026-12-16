@@ -88,6 +88,16 @@ export class AccountsService {
     );
   }
 
+  assertCanPay(accountId: string): Promise<void> {
+    return this.repository.transaction(async (transaction) => {
+      const stored = await this.repository.findById(accountId, transaction);
+      if (!stored) {
+        throw new AccountNotFoundError(accountId);
+      }
+      stored.account.assertCanPay();
+    });
+  }
+
   private transition(
     accountId: string,
     actorId: string,

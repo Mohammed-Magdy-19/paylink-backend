@@ -1,3 +1,9 @@
+import {
+  customerMessageFor,
+  DomainError,
+  ErrorCode,
+} from '../../../shared';
+
 export type AccountRole = 'customer' | 'agent' | 'admin' | 'support';
 export type VerificationLevel = 'BASIC' | 'VERIFIED';
 export type AccountStatus = 'ACTIVE' | 'BLOCKED';
@@ -101,6 +107,15 @@ export class Account {
       );
     }
     return this.copy({ status: 'ACTIVE' });
+  }
+
+  assertCanPay(): void {
+    if (this.status === 'BLOCKED') {
+      throw new DomainError(
+        ErrorCode.ACCOUNT_BLOCKED,
+        customerMessageFor(ErrorCode.ACCOUNT_BLOCKED),
+      );
+    }
   }
 
   private copy(
