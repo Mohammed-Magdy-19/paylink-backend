@@ -22,7 +22,7 @@ sequenceDiagram
     %% =========================================================
     %% Step 0: Idempotency & Pre-Checks (Sync, outside DB Tx)
     %% =========================================================
-    Client->>+PayProc: payBill(accountId, billerServiceId, input, idempotencyKey)
+    Client->>PayProc: payBill(accountId, billerServiceId, input, idempotencyKey)
     PayProc->>PayProc: Check IdempotencyRecord (accountId, key) within 24h (US-10)
     PayProc->>AccWallet: getAccountAndLimits(accountId)
     PayProc->>BillerCat: getActiveBillerService(billerServiceId)
@@ -52,12 +52,12 @@ sequenceDiagram
     %% =========================================================
     PayProc->>PayProc: Transition FundsHeld -> SentToBiller + append PaymentStateHistory
     Note over PayProc,Biller: External Biller Call runs OUTSIDE any DB transaction (never retry submit blindly)
-    PayProc->>+BillerInt: submitPayment(billerCode, paymentRef, 350.00, timeout=10s)
-    BillerInt->>+Biller: Submit payment (unique biller reference)
+    PayProc->>BillerInt: submitPayment(billerCode, paymentRef, 350.00, timeout=10s)
+    BillerInt->>Biller: Submit payment (unique biller reference)
 
     alt 3a. Biller confirms within 10s (Success Path)
-        Biller-->>-BillerInt: Confirmed (billerRef)
-        BillerInt-->>-PayProc: BillerConfirmed(billerRef)
+        Biller-->>BillerInt: Confirmed (billerRef)
+        BillerInt-->>PayProc: BillerConfirmed(billerRef)
 
         rect rgb(232, 245, 233)
             Note over PayProc,Audit: PostgreSQL Local ACID Tx 2a: Confirm & Settle Payment
@@ -69,11 +69,11 @@ sequenceDiagram
             PayProc->>Audit: writeAudit(who, whenUtc, COMPLETE_SETTLE, paymentRef, tx)
             AccWallet-->>-PayProc: Settlement committed
         end
-        PayProc-->>-Client: 201 Completed + receipt
+        PayProc-->>Client: 201 Completed + receipt
 
     else 3b. Biller refuses definitively (Failure & Compensation Path)
-        Biller-->>-BillerInt: Refused (errorCode)
-        BillerInt-->>-PayProc: BillerRefused(reason)
+        Biller-->>BillerInt: Refused (errorCode)
+        BillerInt-->>PayProc: BillerRefused(reason)
 
         rect rgb(255, 243, 224)
             Note over PayProc,Audit: PostgreSQL Local ACID Tx 2b: Compensating Action (Release Hold)
@@ -83,18 +83,18 @@ sequenceDiagram
             PayProc->>Audit: writeAudit(who, whenUtc, REFUND_RELEASE, paymentRef, tx)
             AccWallet-->>-PayProc: Hold released & committed
         end
-        PayProc-->>-Client: Payment Failed & Refunded (BILLER_REFUSED)
+        PayProc-->>Client: Payment Failed & Refunded (BILLER_REFUSED)
 
     else 3c. No answer within 10s timeout (Unknown Path)
-        Biller--x-BillerInt: 10s timeout expired
-        BillerInt-->>-PayProc: Timeout (PAYMENT_PROCESSING)
+        Biller--xBillerInt: 10s timeout expired
+        BillerInt-->>PayProc: Timeout (PAYMENT_PROCESSING)
 
         rect rgb(252, 232, 230)
-            Note over PayProc,Audit: PostgreSQL Local ACID Tx 2c: Record Unknown (NO ledger entries; hold stays)
+            Note over PayProc,Audit: PostgreSQL Local ACID Tx 2c: Record Unknown (NO ledger entries, hold stays)
             PayProc->>PayProc: Transition SentToBiller -> Unknown + append PaymentStateHistory
             Note over PayProc,AccWallet: Unknown is NEVER refunded automatically (US-11, Q11)
         end
-        PayProc-->>-Client: 202 Accepted + status URL (PAYMENT_PROCESSING)
+        PayProc-->>Client: 202 Accepted + status URL (PAYMENT_PROCESSING)
 
         opt Later Resolution (1/5/15 min status re-query, TopUpNet callback, or Reconciliation)
             BillerInt-->>PayProc: Late Confirm or Refusal / Reconciliation Missing
@@ -109,7 +109,7 @@ sequenceDiagram
         Note over PayProc,Recon: Post-Commit Choreography: Events emitted ONLY AFTER DB Tx commits (in-process in D3, broker in AR4)
         par Notify Customer & Record for Reconciliation
             PayProc--)Notif: Publish PaymentCompleted / PaymentFailed / PaymentRefunded
-            Note right of Notif: Up to 3 retries -> UNDELIVERED; failure NEVER changes payment state (Q16)
+            Note right of Notif: Up to 3 retries -> UNDELIVERED, failure NEVER changes payment state (Q16)
         and
             PayProc--)Recon: Publish PaymentCompleted / PaymentFailed / PaymentRefunded
             Note right of Recon: Nightly settlement matching & Unknown resolution (US-26)
