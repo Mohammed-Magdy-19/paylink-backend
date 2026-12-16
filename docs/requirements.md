@@ -362,7 +362,7 @@ As the business, I want the balance never to go negative.
 | Q38 | How is a resubmission identified? | Plan section 6.1 rule 1; biller contracts (`paymentReference`, `Idempotency-Key`) | A payment is resubmitted only with the same `paymentReference` and `idempotencyKey`. The fake adapter replays the first outcome for a repeated reference and never processes it twice. |
 | Q39 | Is the biller code a closed list? | US-29; NFR-4 | No. It is an open string chosen by configuration (a new biller is an adapter plus configuration). The factory fails with `BILLER_UNAVAILABLE` for an unregistered code, and fails fast at construction on an empty or duplicate code. |
 | Q40 | Is the fake adapter part of the public entry? | ADR-001 section 5 rule 1 (other modules import only `index.ts`); plan section 4.4 rule 3 | Yes. `FakeBillerAdapter` is exported from `index.ts` so B4a tests can use it. `BillerIntegrationModule.register(registrations)` takes adapters explicitly; C2b replaces them with configuration-driven real adapters. No configuration selects the fake. |
-
+| Q41 | Which ledger account represents simulated card top-up funding when A2 has no external-funding account type? | A4 implementation; `ledger-rules.md`; A2 `ledger_entries` check constraint | **OPEN:** A4 provisionally balances a card top-up with a `CUSTOMER_AVAILABLE` debit on the global `SYSTEM` wallet and a `CUSTOMER_AVAILABLE` credit on the customer wallet. Ratify whether a distinct external-funding account should be added in a later migration. |
 
 ---
 
@@ -372,21 +372,21 @@ As the business, I want the balance never to go negative.
 |---|---|---|---|
 | FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet` |
 | FR-2 | US-02 | Accounts & Wallet | `test_upgrade_raises_daily_limit` |
-| FR-3 | US-03 | Accounts & Wallet | `test_wallet_shows_available_and_held` |
-| FR-4 | US-04 | Accounts & Wallet | `test_topup_creates_ledger_credit` |
-| FR-5 | US-05 | Accounts & Wallet | `test_balance_equals_sum_of_ledger` |
+| FR-3 | US-03 | Accounts & Wallet | `test_wallet_shows_available_and_held`, `test_wallet_balance_returns_money_as_strings`, `test_wallet_history_is_newest_first` |
+| FR-4 | US-04 | Accounts & Wallet | `test_topup_creates_ledger_credit_and_balance_reads_back`, `test_invalid_topup_amount_creates_no_ledger_entry`, `test_agent_cash_topup_debits_agent_and_credits_customer` |
+| FR-5 | US-05 | Accounts & Wallet | `test_balance_equals_sum_of_ledger`, `test_ledger_entries_per_transition`, `test_database_rejects_ledger_entry_updates_and_deletes` |
 | FR-6 | US-06 | Biller Catalog | `test_disabled_biller_refuses_new_payments` |
 | FR-7 | US-07 | Biller Catalog | `test_list_shows_required_fields` |
 | FR-8 | US-08 | Payment Processing | `test_inquiry_returns_amount_fee_total` |
-| FR-9 | US-09 | Payment Processing | `test_pay_bill_happy_path_completes`, `test_pay_bill_dto_rejects_money_as_number`, `test_pay_bill_dto_rejects_extra_field`, `test_validation_error_envelope_has_nested_paths`, `serves the 422 envelope through the validation pipe factory` |
+| FR-9 | US-09 | Payment Processing / Accounts & Wallet | `test_pay_bill_happy_path_completes`, `test_ledger_entries_per_transition`, `test_pay_bill_dto_rejects_money_as_number`, `test_pay_bill_dto_rejects_extra_field`, `test_validation_error_envelope_has_nested_paths`, `serves the 422 envelope through the validation pipe factory` |
 | FR-10 | US-10 | Payment Processing | `test_duplicate_request_one_charge` (hard case 1) |
 | FR-11 | US-11 | Payment Processing | `test_illegal_transitions_refused` |
-| FR-12 | US-12 | Accounts & Wallet / Payment | `test_failed_payment_releases_hold` (hard case 3) |
+| FR-12 | US-12 | Accounts & Wallet / Payment | `test_failed_payment_releases_hold_without_fee_or_commission`, `test_wallet_operation_joins_caller_transaction_and_rolls_back` (hard case 3) |
 | FR-13 | US-13 | Biller Integration | `test_timeout_becomes_unknown_money_held` (hard case 2) |
 | FR-14 | US-14 | Biller Integration | `test_duplicate_callback_ignored` (hard case 6); C1 mock support: `test_mock_topupnet_duplicate_callback_switch_sends_the_same_callback_twice` |
 | FR-15 | US-15 | Biller Integration | `test_three_billers_same_interface` (C2a, done); C2a port: `test_one_biller_unavailable_does_not_affect_another_biller`, `test_contract_pay_returns_the_REFUSED_outcome_and_never_throws`, `test_contract_resubmitting_a_payment_reference_is_processed_once`, `test_biller_error_codes_are_the_five_specified_codes`, `test_biller_dto_not_imported_outside_integration`; C1 mock billers: `test_mock_electroco_error_switch_refuses_with_the_default_code`, `test_mock_aquaco_error_switch_refuses_with_the_default_code`, `test_mock_topupnet_error_switch_refuses_synchronously_with_…`, `test_mock_electroco_down_switch_answers_503_everywhere`, `test_mock_aquaco_delay_switch_slows_the_payment_but_still_settles` |
 | FR-16 | US-16 | Fees & Commissions | `test_fee_rules_and_promotion`, `test_fee_and_commission_examples`, `test_fixed_fee_electricity_and_water`, `test_percentage_fee_rounds_half_up`, `test_percentage_fee_applies_minimum_fee`, `test_internet_tier_boundary_200_00_and_200_01`, `test_total_is_bill_amount_plus_fee`, `test_promotion_gives_zero_fee_for_chosen_biller_only`, `test_promotion_not_active_before_start_or_at_end`, `test_missing_promotion_config_means_no_promotion`, `test_fee_calculation_never_uses_floats`, `test_fees_are_calculated_even_outside_single_payment_limits`, `test_non_positive_amount_is_rejected`, `test_missing_fee_rule_fails_fast_with_clear_error`, `test_new_strategy_can_be_added_without_changing_calculator`, `test_fee_quote_response_uses_money_strings`, `test_fee_calculator_resolves_through_nest_di`, `test_fees_domain_layer_has_no_framework_imports` |
-| FR-17 | US-17 | Fees & Commissions | `test_agent_commission_40_percent`, `test_commission_zero_when_fee_zero`, `test_commission_rounds_half_up`, `test_fee_and_commission_examples` |
+| FR-17 | US-17 | Fees & Commissions / Accounts & Wallet | `test_agent_commission_40_percent`, `test_commission_zero_when_fee_zero`, `test_commission_rounds_half_up`, `test_fee_and_commission_examples`, `test_agent_commission_postings` |
 | FR-18 | US-18 | Fraud Checks | `test_limits_reject_with_reason` |
 | FR-19 | US-19 | Fraud Checks | `test_velocity_blocks_for_10_minutes` |
 | FR-20 | US-20 | Payment Processing | `test_support_search_by_reference` |
@@ -398,9 +398,9 @@ As the business, I want the balance never to go negative.
 | FR-26 | US-26 | Reconciliation | `test_settlement_difference_flagged` (hard case 7) |
 | FR-27 | US-27 | Payment Processing | `test_refund_request_approval_flow` |
 | FR-28 | US-28 | Reporting | `test_daily_totals_report` |
-| NFR-6 | Testability: at least 70% line coverage on domain logic | Shared Validation | `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
+| NFR-6 | Testability: at least 70% line coverage on domain logic | Accounts & Wallet / Shared Validation | `test_ledger_entries_per_transition`, `test_balance_equals_sum_of_ledger`, `test_update_biller_dto_allows_partial`, `rejects a missing nested object when it is required`, `rejects an invalid Date after explicit transformation`, `validates money input %p`, `trims surrounding whitespace and preserves non-string input`, `validates Egyptian phone input %s`, `does not implicitly convert the string "false" to a boolean` |
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected` |
-| NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected` |
+| NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected`, `test_wallet_operation_joins_caller_transaction_and_rolls_back` |
 | NFR-4 | Modifiability: adding a biller touches only Biller Integration and configuration | Biller Integration / Shared Configuration | `test_new_biller_added_without_changing_modules` |
 | NFR-10 | Configurability: limits, fees, timeouts and retries are changed without code changes | Fees & Commissions / Shared Configuration | `test_fee_values_come_from_configuration` |
 | AR3 | Proposed ownership: all 20 A2 tables assigned exactly once; see Q25–Q28 | All eight modules / Shared Kernel | Manual migration-to-ER-to-ownership-map review |
@@ -417,6 +417,17 @@ As the business, I want the balance never to go negative.
 | R1 | AI-generated money logic may contain rounding or double-entry mistakes | Worked examples in specs; tests first; peer review of every PR |
 | R2 | Concurrency bugs under load | Database transactions and locking; concurrency test in CI |
 | R3 | Time lost around the 12 December midterm | Plan Phase 2 milestones backwards from 18 December |
+
+### A4 implementation OPEN items
+
+- **A3 authorization:** the wallet routes take `accountId` from the route and do not yet apply a role guard.
+- **A5 concurrency:** no wallet row lock is used; concurrent holds can overdraw until A5 adds the lock.
+- **A6 audit:** A4 does not write audit records.
+- **Card top-up accounting (Q41):** the existing six A2 ledger account types have no external card-clearing account; the current SYSTEM-wallet contra posting is provisional.
+- **History reference:** A4 returns `paymentId`, not the Payment Processing-owned payment reference. Resolve it through that module's public interface when available; do not read `payments` directly.
+- **TypeORM wiring:** `app/src/database/data-source.ts` exposes migration DataSource options, but `AppModule` only provides the `PG_POOL`; A4 is not registered there because no Nest TypeORM transaction provider is wired. The controller is tested in an isolated Nest test module.
+- **Node version — do not change in A4:** Node.js 22 governs per `AGENTS.md:6` and `docs/phase-2-plan.md:9`; `.agents/rules/phase-2-scope.md:6` says 26, `app/package.json:7` says `>=26 <27`, `app/Dockerfile:2,15` uses `node:26-alpine`, and `.nvmrc:1` is `26`. CI uses `.nvmrc` at `.github/workflows/ci.yml:30,72`. Local verification used Node `v26.13.1`; Node 22 was not installed, so a Node 22 runtime test remains OPEN.
+- **Validation duplication:** `app/src/mock-billers/validation/{validation.config.ts,money-string.decorator.ts,flatten-errors.ts}` duplicates parts of `app/src/shared/validation/`. It remains unchanged to preserve the mock-biller boundary.
 
 ---
 
