@@ -79,6 +79,16 @@ export class PrismaWalletRepository implements WalletRepository {
     );
   }
 
+  async lockWallet(walletId: string, transaction: WalletTransaction): Promise<void> {
+    const client = getPrismaTransaction(transaction);
+    const rows = await client.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM wallets WHERE id = ${walletId}::uuid FOR UPDATE
+    `;
+    if (rows.length !== 1) {
+      throw new Error(`Wallet ${walletId} must resolve to exactly one row; found ${rows.length}`);
+    }
+  }
+
   async readEntries(
     walletId: string,
     transaction: WalletTransaction,
