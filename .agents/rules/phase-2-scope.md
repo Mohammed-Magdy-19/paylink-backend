@@ -3,7 +3,7 @@
 Phase 2 is active. This replaces `phase-1-scope.md`. Final tag: `final`, due Friday 18 December.
 
 ## Stack (fixed)
-Node.js 26, NestJS 10, TypeScript 5.7, PostgreSQL 18, Prisma 7 (`pg` adapter), `decimal.js` + `dinero.js`, `cockatiel` 3, Jest 29 + supertest, ESLint 9, Mermaid, Docker + docker compose, GitHub Actions.
+Node.js >= 22, NestJS 10, TypeScript 5.7, PostgreSQL 18, Prisma 7 (`pg` adapter), `decimal.js` + `dinero.js`, `cockatiel` 3, Jest 29 + supertest, ESLint 9, Mermaid, Docker + docker compose, GitHub Actions.
 
 ## Build order
 1. Shared: money type (exact decimal, never `number`), errors, config loader.

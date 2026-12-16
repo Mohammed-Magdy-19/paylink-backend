@@ -3,7 +3,7 @@
 PayLink is a university project: a bill-payment and wallet backend for Egypt (like Fawry). Customers pay electricity, water, mobile and internet bills from a wallet. The system holds customer money, so correctness matters more than speed or cleverness.
 
 **Phase 2 is active** (final system, due Friday 18 December 2026). Build with TDD and follow `.agents/rules/phase-2-scope.md`.
-**Stack (fixed):** Node.js 22, NestJS 10, TypeScript 5.7, PostgreSQL 18, Jest + supertest, ESLint 9, Mermaid, Docker Compose, GitHub Actions.
+**Stack (fixed):** Node.js >= 22, NestJS 10, TypeScript 5.7, PostgreSQL 18, Jest + supertest, ESLint 9, Mermaid, Docker Compose, GitHub Actions.
 
 ## 1. Sources of truth
 

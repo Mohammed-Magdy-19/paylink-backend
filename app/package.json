@@ -4,7 +4,7 @@
   "private": true,
   "description": "PayLink Phase 1 bare skeleton",
   "engines": {
-    "node": ">=26 <27"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

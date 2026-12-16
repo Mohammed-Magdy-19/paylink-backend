@@ -6,7 +6,7 @@
 | **Planned on** | Friday 27 November 2026 (3 weeks, 21 days) |
 | **Midterm** | Saturday 12 December (no project work that day) |
 | **Individual discussion** | In lab from Saturday 19 December (20 min live change + 10 min questions, alone) |
-| **Stack (fixed)** | Node.js 22 + NestJS 10 + TypeScript 5.7, PostgreSQL 18, Jest + supertest, ESLint 9, Mermaid, Docker Compose, GitHub Actions |
+| **Stack (fixed)** | Node.js >= 22 + NestJS 10 + TypeScript 5.7, PostgreSQL 18, Jest + supertest, ESLint 9, Mermaid, Docker Compose, GitHub Actions |
 | **Late penalty** | -10% of the phase's points per day. Plan to finish by Thursday 17 December night. |
 
 ---

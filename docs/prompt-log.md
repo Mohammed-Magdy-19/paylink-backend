@@ -56,6 +56,7 @@
 | P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
 | P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
 | P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
+| P-41 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / A3 implementation | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A3 accounts and Gateway Offloading](#p-41-implement-phase-2-a3-accounts-and-gateway-offloading) | Delivered customer registration with an atomic customer wallet, verified upgrade, audited block/unblock and blocked-account payment check; shared gateway identity extraction/roles guard; PostgreSQL 18 integration tests; and Gateway Offloading pattern docs. Final suite: 42 suites / 497 tests, 92.78% Accounts & Wallet domain lines (93.33% account entity), 94.25% global lines; lint, build and dependency boundaries passed. TDD caught an invalid test type, a Prisma select typing issue and module DI omissions; corrected. Local commits only; existing lockfile metadata diff preserved, with root engine range aligned to >=22. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1660,6 +1661,7 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | P-19 | P-20 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
 | P-30 | P-32 | Moved from AR3's ownership proposal to A4's wallet and ledger implementation with explicitly preserved transaction, append-only, and TDD evidence. | Deliver the next READY critical-path task while recording the remaining schema, API ownership, and Node-version OPEN items. |
 | P-38 | P-39 | Moved from an A4 DAG-status correction to replacing TypeORM with Prisma 7, migrating A4/shared persistence, and reconciling accepted architecture decisions and docs. | Close the ORM and Q27 decisions while preserving A2 PostgreSQL DDL, with local commits and no push. |
+| P-40 | P-41 | Moved from a CI-only Prisma config correction to the A3 account lifecycle and shared Gateway Offloading implementation, with explicit Node >=22 support and local-only TDD commits. | Deliver the next READY task using the existing Prisma schema and frozen module boundaries, while recording measured test/coverage results and corrected implementation mistakes. |
 
 ---
 
@@ -1694,6 +1696,7 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | 2.3 | _2026-12-16_ | _Mohammed Magdy Mohammed_ | Added P-31 (C2a BillerAdapter port, fake adapter and factory, verdict pending) |
 | 2.4 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-32 through P-38 (A4 wallet and ledger, verdicts pending) |
 | 2.5 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-39 (Prisma 7 migration, persistence Adapter note, health failure-mode evidence and documentation reconciliation, verdict pending) |
+| 2.6 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-40 (Prisma config CI fix) and P-41 (A3 accounts and Gateway Offloading, verdict pending) |
 
 ---
 
@@ -1705,3 +1708,33 @@ Fix GitHub Actions CI failures in PR #65 by updating app/prisma.config.ts to use
 
 * **Result:** Updated `app/prisma.config.ts` and verified all CI checks locally with `DATABASE_URL` unset.
 * **Verdict:** `DRAFT: verdict pending`
+
+### P-41: Implement Phase 2 A3 accounts and Gateway Offloading
+
+**Tool and model:** GitHub Copilot (gpt-6-luna)
+
+```text
+Task: Implement Phase 2 task A3 (Accounts: registration, basic level, upgrade, block/unblock, roles customer/agent/admin/support with a role guard, and Gateway Offloading pattern) using strict TDD on branch `feat/A3-accounts`.
+
+Pre-flight and grounding: verify the branch is based on main at 6cadc8b and inspect the worktree. Read AGENTS.md, the applicable .agents/rules and workflows, requirements US-01/US-02/US-21, module-interfaces.md, ADR-001/002/003, the distributed-pattern catalogue, the Prisma schema, dependency-cruiser rules, shared/db and accounts-wallet code. Align with the existing Prisma schema and table ownership; use PrismaService and TransactionContext, not TypeORM.
+
+Scope: register a BASIC customer and atomically provision the required wallet; upgrade BASIC to VERIFIED with valid transition/conflict behavior; block/unblock ACTIVE accounts and prevent blocked accounts from restricted operations; support customer, agent, admin and support roles. Implement shared gateway-verified identity context extraction, @Roles(...) and RolesGuard with proper 401/403 behavior. Protect account administration and wallet access. Keep domain code framework/persistence-free and validate HTTP DTOs with the shared class-validator/class-transformer rules.
+
+Strict TDD: first add domain, role authorization-matrix, HTTP/DTO and PostgreSQL 18 Testcontainers tests; run Jest and record failing output before implementation. Then implement the domain, application ports/service, Prisma repositories, HTTP DTO/controller/module and guard. Finish with refactor, the complete suite, lint, dependency-boundary check, build, and at least 70% domain line coverage (aim above 90%).
+
+Documentation: add the Gateway Offloading pattern note and catalogue row, update pattern README, requirements traceability and DAG status, and add P-41 to this prompt log with test/coverage results, mistakes found, and DRAFT: verdict pending.
+
+Git: create local test/feat/refactor/docs commits on `feat/A3-accounts`; do not push or merge and do not add a Co-authored-by trailer.
+
+Architecture-lead clarification during grounding: Node.js >=22 is supported. Align AGENTS.md, .agents/rules/phase-2-scope.md, the plan's stack declaration and the app engines metadata to >=22. Preserve the pre-existing unrelated package-lock diff.
+```
+
+**Answer summary:** Added a pure account entity with BASIC→VERIFIED and ACTIVE↔BLOCKED transitions, customer registration, atomic wallet provisioning, atomic admin-action audit records, and a public blocked-account eligibility check. Added Prisma-backed account and shared audit repositories, registered the Accounts & Wallet module, validated account/action DTOs, and built shared `request.user` identity extraction, `@Roles(...)`, `@CurrentUser()`, and `RolesGuard`. Customer wallet reads and card top-ups are account-scoped; agent cash top-ups use the verified agent identity. Raw identity headers fail closed. Biller Catalog was refactored to reuse the shared guard. No schema migration or dependency installation was needed.
+
+**Verification:** `npm test -- --coverage --runInBand` — passed, 42 suites / 497 tests; Accounts & Wallet domain lines 92.78% (account entity 93.33%); global lines 94.25%. `npm run lint`, `npm run lint:boundaries` (132 modules, 424 dependencies), and `npm run build` — passed. The PostgreSQL 18 Testcontainers account integration suite passed all 6 tests, including registration rollback after wallet insertion failure and account rollback when audit append fails. The local runtime was Node v26.13.1; Node 22 was not installed.
+
+**Mistakes caught and corrected during TDD:** (1) The first role-guard test draft used a `Role` generic that was not imported; the initial red run caught the test-authoring error, which was corrected before the captured red baseline. (2) The first Prisma account select used `as const`, making its `orderBy` readonly and its inferred result unsuitable for wallet mapping; it was replaced with a `Prisma.AccountSelect`-checked selection and generated payload type. (3) The first AccountsWalletModule omitted `WalletService`, and its Prisma repositories lacked `@Injectable()` constructor metadata; the PostgreSQL module-integration run exposed both dependency-injection defects and they were fixed before the passing integration run. (4) A role normalization assertion was removed during refactor in favor of exhaustive role literals.
+
+**TDD and refactor commits:** `bd2d206`, `d52d12b`, `1c3749d`, `46ac89f`, `ab42f08`, `878c7bb`, `efc1c6d`, `fb72483`, `cb7ce8d`.
+
+**Verdict:** `DRAFT: verdict pending`
