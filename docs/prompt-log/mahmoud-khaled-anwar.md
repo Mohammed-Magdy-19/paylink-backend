@@ -28,6 +28,7 @@
 | P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
 | P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
 | P-42 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / A5 wallet concurrency lock | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A5 wallet concurrency lock](#p-42-implement-phase-2-a5-wallet-concurrency-lock) | Added a PostgreSQL wallet row lock before ledger reads for hold/debit flows. RED: both 2-way holds and 10/100 burst holds succeeded; GREEN/refactor: targeted tests pass. Final suite: 43 suites / 501 tests; Accounts & Wallet domain lines 92.78%, global lines 94.25%. Lint, boundaries and build pass. | DRAFT: verdict pending |
+| P-43 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / A6 append-only audit log | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A6 audit log](#p-43-implement-phase-2-a6-audit-log) | Added structured audit metadata, an append/query service, transactional audit writes for each wallet ledger posting and account upgrade/block/unblock, an additive Prisma migration, and PostgreSQL trigger/rollback tests. Biller Catalog mutation auditing is OPEN for B0. RED: 2 intended failures; targeted GREEN/refactor: 5/5 tests. Final full suite: 505/506 passed; the sole failure was a stale one-migration assertion, then fixed and verified by the targeted migration suite (10/10). Global line coverage 94.25%; Accounts & Wallet domain 92.78%. Lint, boundaries and build passed. | DRAFT: verdict pending |
 |
 
 ---
@@ -405,5 +406,69 @@ Execution Speed & Autonomy Rules (IMPORTANT):
 **Mistakes caught during TDD:** Schema inspection showed that each hold's `paymentId` must reference an existing payment, so the integration fixture creates valid accounts, wallets, biller services and payments before exercising the wallet service. The RED run then failed only on the concurrency assertions; no implementation or test-runtime defect remained.
 
 **TDD and refactor commits:** `2d7cbe8` (failing test), `4e9f1ce` (row-lock implementation), `39132d7` (test helper refactor).
+
+**Verdict:** `DRAFT: verdict pending`
+
+### P-43: Implement Phase 2 A6 audit log
+
+```text
+Task: Implement Phase 2 task A6 (Audit log for every money movement and admin action — US-25, NFR-5, Append-only pattern) using strict TDD on branch `feat/A6-audit-log`.
+
+Execution Speed & Autonomy Rules (IMPORTANT):
+- Do NOT pause for `Ask User` confirmation on the implementation plan or missing optional tools (`.agents/skills`, `graphify`). Proceed directly unless you hit an actual specification contradiction.
+- Keep scope strictly focused on A6 (`US-25`, `NFR-5`, `Append-only` audit logging). Do not alter unrelated modules' business logic.
+- During RED and GREEN, run ONLY the targeted A6 test file(s) (`npx jest ... --runInBand`) so Docker Testcontainers boots fast. Run the full suite (`npm test -- --coverage --runInBand`), `npm run lint`, `npm run lint:boundaries`, and `npm run build` ONCE at the end.
+
+1. Fast Grounding (Read first)
+- Read `AGENTS.md`, `.agents/rules/libraries.md`, `.agents/rules/phase-2-scope.md`, `.agents/rules/money-and-domain.md`, `.agents/rules/validation-and-dto.md`, `.agents/workflows/p2-tdd-feature.md`, and `.agents/workflows/p2-pattern-note.md`.
+- Read `docs/requirements.md` (`US-25`, `NFR-5`), `docs/design/specs/module-interfaces.md`, `docs/adr/003-data-ownership.md`, `docs/patterns/distributed-patterns.md`, `app/prisma/schema.prisma`, `app/prisma/migrations/0000000000000_init/migration.sql` (audit table + append-only trigger), `app/src/shared/db/*` (especially `audit-repository.ts`), `app/src/modules/accounts-wallet/**/*`, and `app/src/modules/biller-catalog/**/*`.
+
+2. Scope of A6 (`US-25`, `NFR-5`, `Append-only`)
+- Append-Only Audit Trail (`NFR-5`):
+  - Build/complete the shared append-only audit port, Prisma adapter, and query/service layer backed by `audit_records`, exposing strictly append-only write operations (no update/delete methods in domain/port/repository) and honoring the PostgreSQL `BEFORE UPDATE OR DELETE` append-only trigger.
+- Every Money Movement & Admin Action (`US-25`):
+  - Ensure every money movement in `accounts-wallet` (`topUp`, `hold`, `debitHeld` / `settle`, `releaseHold` / `refund`) writes a structured `AuditRecord` (actor id/role, action, entity type/id, correlation/reference metadata, before/after or amount details) inside the SAME `TransactionContext` / `PrismaService.$transaction` so audit entries commit or roll back atomically with the ledger entry.
+  - Ensure admin actions across implemented modules (`accounts-wallet` account `upgrade`, `block`, `unblock`, and `biller-catalog` admin create/update/toggle mutations if present) also record atomic `AuditRecord` entries within the active transaction.
+  - Expose any audit log read/query endpoint specified in `module-interfaces.md` / `US-25` protected by `@Roles('admin', 'support')` and `RolesGuard` with DTO validation.
+- Domain Purity: Keep domain logic pure (zero NestJS/Prisma imports in `domain/`) and preserve all 501 existing tests.
+
+3. Strict TDD Workflow (Red -> Green -> Refactor)
+- RED: Add focused unit tests and a PostgreSQL 18 Testcontainers integration test (`app/tests/shared/audit/audit-log.integration.spec.ts` or under the owning module per `ADR-003`) verifying:
+  1. Every money movement (`topUp`, `hold`, `debitHeld`, `releaseHold`) persists an `AuditRecord` atomically (and rolls back on transaction failure).
+  2. Every admin action (`upgrade`, `block`, `unblock`, and admin biller mutations if applicable) persists an `AuditRecord` atomically.
+  3. Direct SQL `UPDATE` / `DELETE` on `audit_records` is rejected by the PostgreSQL append-only trigger (`NFR-5`).
+  4. Admin/support query endpoint authorization (`@Roles('admin', 'support')` allows admin/support and rejects customer/agent with 403) if exposed by spec.
+  Run ONLY the new A6 test file(s) and confirm they fail before implementation.
+- GREEN: Implement the audit service/repository wiring across money movements, admin actions, and any specified query controller until the targeted A6 tests pass.
+- REFACTOR & FINAL GATE: Clean up code, then run ONCE:
+  - `npm test -- --coverage --runInBand`
+  - `npm run lint`
+  - `npm run lint:boundaries`
+  - `npm run build`
+
+4. Documentation & Author Prompt Log (`P-43`)
+- Add pattern note `docs/patterns/append-only.md` (documenting A6's append-only audit log design, transactional atomicity with `TransactionContext`, and PostgreSQL trigger enforcement) and link it in `docs/patterns/README.md` and `docs/patterns/distributed-patterns.md`.
+- Update `docs/requirements.md` traceability for `US-25` and `NFR-5`.
+- Update `docs/dag-status.md`: mark `A3` as `MERGED` (`PR #67`), `A5` as `MERGED` (`PR #69`), and `A6` as `REVIEW` (`feat/A6-audit-log`).
+- Add entry `P-43` to `docs/prompt-log/mahmoud-khaled-anwar.md` (summary table + full prompt section) and update `docs/prompt-log/README.md` (`23` -> `24`), recording AI tool as `GitHub Copilot (gpt-6-luna)`, test/coverage metrics, any mistakes caught during TDD, and `DRAFT: verdict pending`.
+
+5. Git Rules (Local Commits Only — NO PUSH)
+- Create 3–4 clean local commits (`test:`, `feat:`, optional `refactor:`, `docs:`) on `feat/A6-audit-log`.
+- Every commit subject MUST end with `(AI: GitHub Copilot (gpt-6-luna))`.
+- Do NOT add any `Co-authored-by` trailer to commit messages.
+- Do NOT run `git push` or merge anything; stop after reporting test results, coverage, and commit hashes.
+```
+
+**Scope clarification:** The Biller Catalog currently has an in-memory repository and no transaction context. Per the user's follow-up, do not add PostgreSQL support in A6; record catalog mutation auditing as OPEN for B0.
+
+**Answer summary:** Added actor role, entity, and correlation metadata to `audit_records`; exposed a shared append/query service with only append writes; logged every wallet ledger posting and account upgrade/block/unblock within the existing transaction. The original PostgreSQL append-only trigger remains in force. No audit endpoint was added because neither US-25 nor `module-interfaces.md` specifies one.
+
+**TDD evidence:** RED: `npx jest tests/shared/audit/audit-log.integration.spec.ts --runInBand` produced 2 intended failures (0 audit records for 15 ledger entries; audit-write failure did not reject/roll back) and 2 passes. GREEN/refactor: `npx jest tests/shared/audit/audit-log.integration.spec.ts tests/shared/audit/audit-service.spec.ts --runInBand` passed 2 suites / 5 tests.
+
+**Final checks:** `npm test -- --coverage --runInBand` ran 45 suites: 44 passed, 1 failed, 505/506 tests passed. The failure was the A2 migration idempotency test assuming only one migration; the assertion was updated for the additive A6 migration and `npx jest tests/database/migrations.spec.ts --runInBand` passed 10/10. The full suite was not rerun. Global line coverage was 94.25%; Accounts & Wallet domain line coverage was 92.78%. `npm run lint`, `npm run lint:boundaries` (133 modules, 431 dependencies), and `npm run build` passed.
+
+**Mistakes caught:** The first RED fixture omitted referenced payments and hit a foreign-key error before reaching the intended audit assertions; the fixture was corrected and RED rerun to assertion failures. The full gate then exposed the stale one-migration expectation, which was corrected and verified with the targeted migration suite.
+
+**Commits:** `f49941c` (RED tests), `587f193` (implementation), `8c36529` (refactor). Documentation and the migration-test expectation correction are in the final local docs commit.
 
 **Verdict:** `DRAFT: verdict pending`
