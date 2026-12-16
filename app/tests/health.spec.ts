@@ -1,20 +1,20 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { HealthController, PG_POOL } from '../src/health.controller';
+import { PrismaService } from '../src/shared/db';
+import { HealthController } from '../src/health.controller';
 
 describe('GET /health', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    // Mock the pg Pool so the test verifies the endpoint without a live DB.
-    const mockPool = {
-      query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),
+    const mockPrisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
     };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [HealthController],
-      providers: [{ provide: PG_POOL, useValue: mockPool }],
+      providers: [{ provide: PrismaService, useValue: mockPrisma }],
     }).compile();
 
     app = moduleRef.createNestApplication();

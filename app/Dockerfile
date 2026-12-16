@@ -1,11 +1,13 @@
-# Stage 1: Install all dependencies and compile TypeScript
+# Stage 1: Install dependencies, generate Prisma Client, and compile TypeScript
 FROM node:26-alpine AS builder
 
 WORKDIR /app
 
-# Copy manifests first to leverage Docker layer caching
-COPY package.json package-lock.json tsconfig.json ./
+# Copy manifests and Prisma schema first to leverage Docker layer caching
+COPY package.json package-lock.json tsconfig.json prisma.config.ts ./
+COPY prisma ./prisma
 RUN npm ci
+RUN DATABASE_URL=postgresql://paylink:paylink@127.0.0.1:5432/paylink npm run prisma:generate
 
 # Copy application source and compile to dist/
 COPY src ./src
@@ -23,6 +25,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy compiled output from builder stage
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 
 # Run as the built-in non-root 'node' user
 USER node

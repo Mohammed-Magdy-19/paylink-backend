@@ -50,7 +50,7 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
     }
   });
 
-  it('US-03 test_topup_creates_ledger_credit_and_balance_reads_back', async () => {
+  it('US-04 test_topup_creates_ledger_credit_and_balance_reads_back', async () => {
     const result = await service.topUp(customerAccountId, {
       amount: '352.50',
       method: 'card',
@@ -68,7 +68,7 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
     )).toBe(true);
   });
 
-  it('US-03 test_invalid_topup_amount_creates_no_ledger_entry', async () => {
+  it('US-04 test_invalid_topup_amount_creates_no_ledger_entry', async () => {
     await expect(
       service.topUp(customerAccountId, {
         amount: '0.00',
@@ -119,7 +119,7 @@ describe('Accounts and Wallet PostgreSQL integration', () => {
     ).rejects.toThrow(/append-only/);
   });
 
-  it('US-12 test_wallet_history_is_newest_first', async () => {
+  it('US-03 test_wallet_history_is_newest_first', async () => {
     await pool.query(
       `INSERT INTO ledger_entries (wallet_id, ledger_account, direction, amount, actor_id, reason, created_at)
        VALUES
