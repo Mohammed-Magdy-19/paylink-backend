@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import {
   getPrismaTransaction,
   PrismaService,
@@ -11,6 +12,7 @@ import type {
 } from '../application/wallet-repository';
 import type { LedgerPosting, LedgerRecord } from '../domain/ledger';
 
+@Injectable()
 export class PrismaWalletRepository implements WalletRepository {
   constructor(private readonly prisma: PrismaService) {}
 

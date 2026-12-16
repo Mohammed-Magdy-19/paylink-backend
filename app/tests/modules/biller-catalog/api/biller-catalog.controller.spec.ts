@@ -2,11 +2,14 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
-import { createValidationPipe } from '../../../../src/shared';
+import {
+  createValidationPipe,
+  GatewayIdentity,
+} from '../../../../src/shared';
 import { BillerCatalogModule } from '@modules/biller-catalog';
 
 interface TestAuthRequest extends Request {
-  user?: { role: string };
+  user?: GatewayIdentity;
 }
 
 function createBillerPayload(code = 'ELECTROCO') {
@@ -49,7 +52,7 @@ describe('BillerCatalogController (HTTP)', () => {
     app = moduleRef.createNestApplication();
     app.use((req: TestAuthRequest, _res: Response, next: NextFunction) => {
       if (simulatedRole !== undefined) {
-        req.user = { role: simulatedRole };
+        req.user = { accountId: 'test-actor', role: simulatedRole };
       }
       next();
     });
@@ -65,21 +68,20 @@ describe('BillerCatalogController (HTTP)', () => {
     simulatedRole = undefined;
   });
 
-  it('rejects non-admin and unauthenticated callers on admin endpoints with 403', async () => {
-    // Unauthenticated (no req.user) -> 403 Forbidden (fail-closed)
+  it('rejects unauthenticated callers with 401 and non-admin callers with 403', async () => {
     await request(app.getHttpServer())
       .post('/billers')
       .send(createBillerPayload('UNAUTH'))
-      .expect(403);
+      .expect(401);
 
-    // Header spoofing without req.user must still be rejected -> 403 Forbidden
+    // Headers alone do not prove that the gateway verified the identity.
     await request(app.getHttpServer())
       .post('/billers')
       .set('x-account-role', 'ADMIN')
+      .set('x-account-id', 'test-actor')
       .send(createBillerPayload('SPOOF'))
-      .expect(403);
+      .expect(401);
 
-    // CUSTOMER role -> 403 Forbidden
     simulatedRole = 'CUSTOMER';
     await request(app.getHttpServer())
       .post('/billers')

@@ -15,6 +15,7 @@ import {
   UnprocessableEntityException,
   UseGuards,
 } from '@nestjs/common';
+import { Roles, RolesGuard } from '../../../shared';
 import { BillerCatalogService } from '../application/biller-catalog.service';
 import {
   BillerDisabledError,
@@ -22,7 +23,6 @@ import {
   DuplicateBillerCodeError,
   InvalidFieldDefinitionError,
 } from '../domain/biller-catalog.errors';
-import { AdminRoleGuard } from './admin-role.guard';
 import {
   BillerResponseDto,
   BillerServiceResponseDto,
@@ -33,6 +33,7 @@ import { CreateBillerDto } from './dto/create-biller.dto';
 import { UpdateBillerDto } from './dto/update-biller.dto';
 
 @Controller('billers')
+@UseGuards(RolesGuard)
 export class BillerCatalogController {
   constructor(private readonly catalogService: BillerCatalogService) {}
 
@@ -57,7 +58,7 @@ export class BillerCatalogController {
   }
 
   @Post()
-  @UseGuards(AdminRoleGuard)
+  @Roles('admin')
   @HttpCode(HttpStatus.CREATED)
   async createBiller(
     @Body() dto: CreateBillerDto,
@@ -71,7 +72,7 @@ export class BillerCatalogController {
   }
 
   @Patch(':id')
-  @UseGuards(AdminRoleGuard)
+  @Roles('admin')
   async updateBiller(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateBillerDto,
@@ -85,7 +86,7 @@ export class BillerCatalogController {
   }
 
   @Patch(':id/disable')
-  @UseGuards(AdminRoleGuard)
+  @Roles('admin')
   async disableBiller(
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<BillerResponseDto> {

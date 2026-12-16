@@ -370,8 +370,8 @@ As the business, I want the balance never to go negative.
 
 | FR / NFR / Task | Story / measure | Module | Planned test (name) |
 |---|---|---|---|
-| FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet` |
-| FR-2 | US-02 | Accounts & Wallet | `test_upgrade_raises_daily_limit` |
+| FR-1 | US-01 | Accounts & Wallet | `test_register_creates_basic_account_and_wallet`, `test_register_customer_accepts_valid_input_and_returns_basic_account`, `test_registration_rolls_back_account_when_wallet_provisioning_fails` |
+| FR-2 | US-02 | Accounts & Wallet | `test_upgrade_transitions_basic_account_to_verified`, `test_upgrade_updates_level_and_appends_actor_reason_audit_atomically`, `test_upgrade_endpoint_authorizes_%s` |
 | FR-3 | US-03 | Accounts & Wallet | `test_wallet_shows_available_and_held`, `test_wallet_balance_returns_money_as_strings`, `US-03 test_wallet_history_is_newest_first` |
 | FR-4 | US-04 | Accounts & Wallet | `US-04 test_topup_creates_ledger_credit_and_balance_reads_back`, `US-04 test_invalid_topup_amount_creates_no_ledger_entry`, `test_topup_dto_rejects_%s_with_422_envelope`, `test_topup_dto_accepts_a_valid_money_string_and_method`, `test_agent_cash_topup_debits_agent_and_credits_customer`, `test_agent_cash_topup_rejects_insufficient_agent_funds` |
 | FR-5 | US-05 | Accounts & Wallet | `test_balance_equals_sum_of_ledger`, `test_ledger_entries_per_transition`, `NFR-1 test_database_rejects_ledger_entry_updates_and_deletes`, `test_a2_schema_keeps_ledger_account_and_seeds_global_system_wallet`, `test_prisma_migrate_deploy_is_idempotent` |
@@ -390,7 +390,8 @@ As the business, I want the balance never to go negative.
 | FR-18 | US-18 | Fraud Checks | `test_limits_reject_with_reason` |
 | FR-19 | US-19 | Fraud Checks | `test_velocity_blocks_for_10_minutes` |
 | FR-20 | US-20 | Payment Processing | `test_support_search_by_reference` |
-| FR-21 | US-21 | Accounts & Wallet | `test_block_and_unblock_account` |
+| FR-21 | US-21 | Accounts & Wallet | `test_block_and_unblock_follow_active_blocked_transitions`, `test_block_and_unblock_update_status_and_append_audit_records`, `test_blocked_account_cannot_pay`, `test_account_transition_rolls_back_when_audit_append_fails` |
+| A3 / Gateway Offloading | US-01, US-02, US-21 | Shared Auth / Accounts & Wallet / Biller Catalog | `test_admin_endpoints_authorize_%s_with_expected_status`, `test_role_%s_is_checked_against_%s`, `test_missing_gateway_identity_returns_401`, `test_client_supplied_role_header_is_not_a_gateway_identity` |
 | FR-22 | US-22 | Notifications | `test_sms_and_push_on_completion` |
 | FR-23 | US-23 | Notifications | `test_sms_down_retried_then_undelivered` (hard case 5) |
 | FR-24 | US-24 | Shared Configuration (`app/src/shared/config/`) | `test_limit_change_without_restart`, `test_missing_config_key_fails_fast`, `test_config_set_rejects_out_of_range`, `test_config_min_not_above_max`, `test_config_set_rejects_unknown_key`, `test_config_getters_return_typed_values`, `test_postgres_config_store_reads_and_writes_config_entries` |
@@ -420,13 +421,11 @@ As the business, I want the balance never to go negative.
 
 ### A4 implementation OPEN items
 
-- **A3 authorization:** the wallet routes take `accountId` from the route and do not yet apply a role guard.
 - **A5 concurrency:** no wallet row lock is used; concurrent holds can overdraw until A5 adds the lock.
 - **A6 audit:** A4 does not write audit records.
 - **Card top-up accounting (Q41, Ratified Phase 2):** the six A2 ledger account types have no external card-clearing account; simulated card funding uses the documented global SYSTEM-wallet contra posting without a schema change.
 - **History reference:** A4 returns `paymentId`, not the Payment Processing-owned payment reference. Resolve it through that module's public interface when available; do not read `payments` directly.
-- **Wallet module registration:** the shared `DatabaseModule` registers the single `PrismaService` in `AppModule`; A4's controller remains tested in an isolated Nest module pending the Accounts and Wallet module/authorization integration owned by A3.
-- **Node version — do not change in A4:** Node.js 22 governs per `AGENTS.md:6` and `docs/phase-2-plan.md:9`; `.agents/rules/phase-2-scope.md:6` says 26, `app/package.json:7` says `>=26 <27`, `app/Dockerfile:2,15` uses `node:26-alpine`, and `.nvmrc:1` is `26`. CI uses `.nvmrc` at `.github/workflows/ci.yml:30,72`. Local verification used Node `v26.13.1`; Node 22 was not installed, so a Node 22 runtime test remains OPEN.
+- **Node support:** Phase 2 supports Node.js `>=22` per `AGENTS.md:6`, `.agents/rules/phase-2-scope.md:6`, and `app/package.json:7`. Docker and `.nvmrc` currently select Node 26, which is within that range; CI follows `.nvmrc`. Local verification used Node `v26.13.1`; Node 22 was not installed, so a Node 22 runtime test remains OPEN.
 - **Validation duplication:** `app/src/mock-billers/validation/{validation.config.ts,money-string.decorator.ts,flatten-errors.ts}` duplicates parts of `app/src/shared/validation/`. It remains unchanged to preserve the mock-biller boundary.
 
 ---
@@ -439,3 +438,4 @@ As the business, I want the balance never to go negative.
 | 1.1 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Added A1c validation test traceability to FR-9 and NFR-6 |
 | 1.2 | _2026-12-16_ | _Adham Mohamed_ | Added B1 fee strategy and commission traceability (FR-16, FR-17, NFR-10) and decisions Q29–Q32 |
 | 1.3 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Accepted Q25–Q28 for Prisma 7 and Q41 card-top-up accounting; aligned A4 test traceability and OPEN items |
+| 1.4 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added A3 account lifecycle, Gateway Offloading and blocked-account traceability; clarified verified-ingress authorization |
