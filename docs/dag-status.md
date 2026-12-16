@@ -23,7 +23,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | REVIEW | feat/B1-fee-strategy |
 | B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
 | C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | DOING | feat/C2a-biller-adapter (issue #23) |
-| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | DOING | feat/D2-compose-health-checks |
+| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | REVIEW | feat/D2-compose-health-checks |
 | AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | TODO | |
 | A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | TODO | |
 | A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | TODO | |
