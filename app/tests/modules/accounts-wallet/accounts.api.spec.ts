@@ -5,6 +5,7 @@ import request from 'supertest';
 import {
   createValidationPipe,
   GatewayIdentity,
+  RolesGuard,
 } from '../../../src/shared';
 import {
   AccountsController,
@@ -51,7 +52,10 @@ describe('Accounts HTTP API', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [AccountsController],
-      providers: [{ provide: AccountsService, useValue: service }],
+      providers: [
+        RolesGuard,
+        { provide: AccountsService, useValue: service },
+      ],
     }).compile();
 
     app = moduleRef.createNestApplication();

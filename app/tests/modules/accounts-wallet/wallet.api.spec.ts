@@ -6,6 +6,7 @@ import {
   createValidationPipe,
   GatewayIdentity,
   Money,
+  RolesGuard,
 } from '../../../src/shared';
 import { WalletController } from '../../../src/modules/accounts-wallet/api/wallet.controller';
 import { WalletService } from '../../../src/modules/accounts-wallet/application/wallet.service';
@@ -32,7 +33,10 @@ describe('Accounts and Wallet HTTP API', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [WalletController],
-      providers: [{ provide: WalletService, useValue: service }],
+      providers: [
+        RolesGuard,
+        { provide: WalletService, useValue: service },
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     app.use((req: TestRequest, _res: Response, next: NextFunction) => {

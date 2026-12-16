@@ -1,30 +1,42 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   Post,
+  ForbiddenException,
+  UseGuards,
 } from '@nestjs/common';
+import {
+  CurrentUser,
+  Roles,
+  RolesGuard,
+  type AuthenticatedIdentity,
+} from '../../../shared';
 import { TopUpDto } from './top-up.dto';
 import { WalletService } from '../application/wallet.service';
 import type { LedgerRecord, WalletBalances } from '../domain/ledger';
 
 @Controller('accounts/:accountId/wallet')
+@UseGuards(RolesGuard)
 export class WalletController {
   constructor(private readonly service: WalletService) {}
 
   @Get()
+  @Roles('customer')
   async getBalance(
     @Param('accountId') accountId: string,
+    @CurrentUser() identity: AuthenticatedIdentity,
   ): Promise<{ available: string; held: string }> {
+    assertOwnAccount(accountId, identity);
     return balanceResponse(await this.service.getBalance(accountId));
   }
 
   @Get('history')
+  @Roles('customer')
   async getHistory(
     @Param('accountId') accountId: string,
+    @CurrentUser() identity: AuthenticatedIdentity,
   ): Promise<Array<{
     id: string;
     type: string;
@@ -32,27 +44,44 @@ export class WalletController {
     date: string;
     paymentId: string | null;
   }>> {
+    assertOwnAccount(accountId, identity);
     const history = await this.service.getHistory(accountId);
     return history.map(historyResponse);
   }
 
   @Post('top-ups')
+  @Roles('customer', 'agent')
   async topUp(
     @Param('accountId') accountId: string,
     @Body() dto: TopUpDto,
-    @Headers('x-agent-account-id') agentAccountId?: string,
+    @CurrentUser() identity: AuthenticatedIdentity,
   ): Promise<{ available: string; held: string }> {
-    if (dto.method === 'agent_cash' && !agentAccountId) {
-      throw new BadRequestException(
-        'x-agent-account-id is required for agent cash top-ups',
-      );
+    if (identity.role === 'customer') {
+      assertOwnAccount(accountId, identity);
+      if (dto.method === 'agent_cash') {
+        throw new ForbiddenException('Agent role is required for agent cash top-ups');
+      }
+    } else if (dto.method !== 'agent_cash') {
+      throw new ForbiddenException('Agent cash top-ups require the agent role');
     }
+
+    const agentAccountId =
+      dto.method === 'agent_cash' ? identity.accountId : undefined;
     const balances = await this.service.topUp(accountId, {
       ...dto,
-      actorId: agentAccountId ?? accountId,
+      actorId: identity.accountId,
       agentAccountId,
     });
     return balanceResponse(balances);
+  }
+}
+
+function assertOwnAccount(
+  accountId: string,
+  identity: AuthenticatedIdentity,
+): void {
+  if (identity.accountId !== accountId) {
+    throw new ForbiddenException('Customers may only access their own account');
   }
 }
 

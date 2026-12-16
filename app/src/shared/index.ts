@@ -28,3 +28,11 @@ export {
   expectInvalid,
   expectValid,
 } from './validation/dto-test.helper';
+export { CurrentUser, extractGatewayIdentity } from './auth/gateway-identity';
+export type {
+  AuthenticatedIdentity,
+  GatewayIdentity,
+  Role,
+} from './auth/gateway-identity';
+export { Roles } from './auth/roles.decorator';
+export { RolesGuard } from './auth/roles.guard';
