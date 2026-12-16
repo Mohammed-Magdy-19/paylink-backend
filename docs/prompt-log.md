@@ -54,6 +54,8 @@
 | P-36 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot correction | GitHub Copilot (gpt-6-luna) | [Preserve final snapshot paths](#p-36-preserve-final-snapshot-paths) | The first final-snapshot copy placed `distributed-patterns.md` at `docs/` instead of `docs/patterns/`; the manifest check exposed the path error and it was corrected before finalizing the snapshot. | DRAFT: verdict pending |
 | P-37 | `2026-12-16` | Mahmoud Khaled Anwar | A4 snapshot verification correction | GitHub Copilot (gpt-6-luna) | [Correct manifest comparison grouping](#p-37-correct-manifest-comparison-grouping) | The first PowerShell snapshot check grouped a comparison and joins incorrectly and reported a false mismatch; the comparison was parenthesized, rerun successfully, and all 14 hashes matched. | DRAFT: verdict pending |
 | P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
+| P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
+| P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
 ---
 
 ## Full prompts
@@ -1397,6 +1399,95 @@ dependencies merged and A4 is in REVIEW on feat/A4-wallet-ledger.
 
 Verdict: DRAFT: verdict pending
 
+### P-39: Migrate PayLink Phase 2 to Prisma 7
+
+```text
+Task: Migrate PayLink Phase 2 from TypeORM to Prisma 7 (`@prisma/adapter-pg`), migrate the A4 `accounts-wallet` module and integration tests to Prisma, and reconcile all architecture/requirements/plan docs for full consistency.
+
+### Pre-flight & Branch Rules
+1. Confirm you are on branch `chore/prisma-7-setup` branched from `main` (with PR #62 merged). Do NOT push to remote (`origin`); make clean, logical local commits only, and leave the working tree clean at the end.
+2. Read these files first before making changes:
+   - `.agents/rules/` (all rule files, especially `libraries.md` and `phase-2-scope.md`)
+   - `AGENTS.md`
+   - `app/package.json`, `app/tsconfig.json`, `app/Dockerfile`, `app/.dependency-cruiser.cjs`, and Jest config in `app/`
+   - `app/src/database/` (all A2 TypeORM migrations, triggers, seed logic, and `data-source.ts`)
+   - `app/src/modules/accounts-wallet/` and `app/tests/modules/accounts-wallet/`
+   - `app/tests/database/` and `app/tests/shared/`
+   - `docs/adr/001-architecture-style.md`, `docs/adr/002-module-communication.md`, `docs/adr/003-data-ownership.md`
+   - `docs/requirements.md` (§9 Q25–Q41 and OPEN items), `docs/phase-2-plan.md` (§7.2), `docs/dag-status.md`, and `docs/prompt-log.md` (check the latest `P-xx` number on `main`).
+
+---
+
+### Part 1: Install & Configure Prisma 7 (`@prisma/adapter-pg`)
+1. In `app/`, uninstall `typeorm` and `@nestjs/typeorm`, and install Prisma 7 packages (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`, and `@types/pg` as devDependency).
+2. Inspect the installed Prisma 7 CLI/runtime requirements (`npx prisma --version`) and configure:
+   - `app/prisma.config.ts` (for Prisma 7 datasource URL & migrations path)
+   - `app/prisma/schema.prisma` using `provider = "prisma-client-js"` (so standard `@prisma/client` imports work cleanly with NestJS CommonJS, Jest, and `.dependency-cruiser.cjs` without ESM/CJS friction) and `@prisma/adapter-pg`.
+3. Map all **20 tables** from the A2 migrations and `er-diagram.mmd` accurately in `schema.prisma` with exact PostgreSQL table names (`@@map`), column names (`@map`), `Decimal(12, 2)` for monetary columns, UUIDs, timestamps, FKs, unique constraints, and indexes.
+   - Important: Do NOT rely on Prisma cross-module relation includes in application code (per Q25/Q26, module queries must remain ID-only).
+4. Create the initial Prisma migration (`app/prisma/migrations/0000000000000_init/migration.sql`) preserving **100% of the A2 PostgreSQL DDL**:
+   - All 20 tables, FKs, indexes, and PostgreSQL `CHECK` constraints (including the 6 allowed `ledger_entries.account_type` values, non-zero amounts, wallet types, etc.).
+   - All PostgreSQL triggers/functions from A2, especially **`tr_ledger_entries_append_only`** rejecting `UPDATE` and `DELETE` on `ledger_entries`.
+   - Initial seed data (global `SYSTEM` wallet and any A1/A2 seed rows) either in the init migration or in `app/prisma/seed.ts` wired to `prisma.config.ts` / `package.json`.
+5. Remove obsolete TypeORM files (`app/src/database/data-source.ts` and TypeORM migration files) after verifying Prisma migrations apply cleanly to PostgreSQL 18.
+6. Update `app/package.json` scripts (`prisma:generate`, `db:migrate`, `db:migrate:deploy`, `db:seed`, etc.) and `app/Dockerfile` so `npx prisma generate` runs before `npm run build` and `prisma/` is included in the runtime container.
+
+---
+
+### Part 2: Shared Database Layer & ORM-Agnostic `TransactionContext` (`app/src/shared/db/`)
+1. Check `.dependency-cruiser.cjs` and `app/tsconfig.json` path aliases (`@shared/*` or relative imports) to ensure zero boundary violations.
+2. Create `app/src/shared/db/` (with a clean `index.ts` barrel):
+   - **`PrismaService`**: wraps `PrismaClient` instantiated with `new PrismaPg({ connectionString })` (`pg.Pool`), implements `OnModuleInit` (`$connect()`) and `OnModuleDestroy` (`$disconnect()` + `pool.end()`).
+   - **`TransactionContext` (closes Q27 open item)**: an ORM-agnostic transaction context type/interface that modules pass across boundaries without leaking Prisma or TypeORM types into domain/application ports.
+   - **Transaction helpers**: `runInTransaction(fn)` (wraps `prisma.$transaction(async (tx) => ...)`) and `withTransaction(existingTx, fn)` (joins `existingTx` if provided per Q27, or opens a new transaction if `undefined`).
+
+---
+
+### Part 3: Migrate A4 (`accounts-wallet`) & Tests to Prisma 7
+1. Update `app/src/modules/accounts-wallet/application/wallet-repository.ts` and `wallet.service.ts` to use the shared `TransactionContext` instead of TypeORM's `EntityManager`.
+2. Replace `TypeormWalletRepository` in `app/src/modules/accounts-wallet/infrastructure/` with **`PrismaWalletRepository`**:
+   - Insert and read operations only (never `update` or `delete` on `ledger_entries`).
+   - Exact decimal string conversion between Prisma `Decimal` and `Money` (zero floating-point math).
+   - Preserves `findSystemWallet` (`wallet_type = 'SYSTEM'`, `account_id IS NULL`, `biller_id IS NULL`) for Q41 card top-ups.
+3. Update `app/src/modules/accounts-wallet/index.ts` and any other files/tests referencing TypeORM (`wallet.integration.spec.ts`, `tests/database/migrations.spec.ts`, `tests/shared/postgres-config-store.spec.ts`, etc.) to use `PrismaService` / `prisma migrate deploy`.
+4. Verify in integration tests that:
+   - `tr_ledger_entries_append_only` still rejects raw `UPDATE` and `DELETE` on `ledger_entries` at the DB level (`NFR-1`).
+   - Caller-supplied `TransactionContext` rollback leaves zero `ledger_entries` rows (`Q27`).
+
+---
+
+### Part 4: Reconcile Documentation for Full Consistency
+1. **`docs/requirements.md`:**
+   - Update **`Q25`**, **`Q26`**, **`Q27`**, **`Q28`** from `Proposed`/`OPEN` to **`Accepted` / `Decided: Prisma 7`** (recording Prisma 7 with `@prisma/adapter-pg`, single `PrismaService` in `shared/db`, ORM-agnostic `TransactionContext`, and ID-only module queries with no cross-module Prisma `include`).
+   - Update **`Q41`** to **`Ratified (Phase 2)`** (ratifying the provisional `SYSTEM`-wallet `CUSTOMER_AVAILABLE` debit contra-posting for simulated card top-ups in Phase 2 as a documented limitation without adding a migration).
+   - Update any remaining TypeORM references in the OPEN items section to Prisma 7.
+2. **`docs/adr/003-data-ownership.md`:**
+   - Change status from `Proposed` to **`Accepted`** (date `2026-12-16`).
+   - Replace TypeORM `EntityManager` references in §1, §4, and §6 with Prisma 7 (`PrismaService`, `TransactionContext`, repository-only access, no cross-module Prisma `include`).
+3. **`docs/adr/002-module-communication.md`:**
+   - Update §7, §10, and §14 to replace TypeORM `EntityManager` with the ORM-agnostic `TransactionContext` backed by Prisma `$transaction`, marking Q27 resolved.
+4. **`docs/phase-2-plan.md`:**
+   - Update §7.2 (and any other TypeORM / `prisma ^5` references) to **Prisma 7** (`prisma`, `@prisma/client`, `@prisma/adapter-pg`).
+5. **`docs/dag-status.md`:**
+   - Update `A4` status from `REVIEW` to **`MERGED (PR #62)`** and update the footer note to state that `A3`, `A5`, and `A6` are now `READY`.
+6. **`docs/prompt-log.md`:**
+   - Append the next sequential `P-xx` entry (after the latest entry on `main`) summarizing this Prisma 7 migration and doc reconciliation, including honest notes on any issues encountered/fixed during setup, with `Verdict: DRAFT: verdict pending`.
+
+---
+
+### Verification Gates (Must All Pass Before Finishing)
+Run inside `app/` (with `npx prisma generate` and `npx prisma migrate deploy` executed against PostgreSQL):
+1. `npm test` — all unit and integration suites pass, and coverage remains above the 70% domain gate.
+2. `npm run lint` — 0 errors.
+3. `npm run lint:boundaries` — 0 boundary violations.
+4. `npm run build` — clean TypeScript build.
+5. `git status --short` — clean working tree on `chore/prisma-7-setup` with descriptive local commits.
+```
+
+Answer summary: Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Prisma generation initially required a `DATABASE_URL`; an adapter `@types/pg` mismatch, a Dockerfile patch-context miss and incorrect US labels were corrected and verified. The runtime audit reported 20 advisories; no audit fix or push was done.
+
+Verdict: DRAFT: verdict pending
+
 
 ---
 
@@ -1568,6 +1659,7 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | P-16 | P-17 | From the Phase 1 DevOps skeleton to the first Phase 2 implementation task (C1), driven by an issue with an explicit TDD, ADR and docs definition of done. | Build the mock billers on a fixed branch with local-only commits. |
 | P-19 | P-20 | Moved from a read-only consistency audit to applying the five targeted diagram, spec-link, and prompt-log fixes on `docs/fix-diagram-consistency`. | Resolve the identified diagram/spec mismatches, consolidate duplicate prompt logs, and verify Mermaid rendering. |
 | P-30 | P-32 | Moved from AR3's ownership proposal to A4's wallet and ledger implementation with explicitly preserved transaction, append-only, and TDD evidence. | Deliver the next READY critical-path task while recording the remaining schema, API ownership, and Node-version OPEN items. |
+| P-38 | P-39 | Moved from an A4 DAG-status correction to replacing TypeORM with Prisma 7, migrating A4/shared persistence, and reconciling accepted architecture decisions and docs. | Close the ORM and Q27 decisions while preserving A2 PostgreSQL DDL, with local commits and no push. |
 
 ---
 
@@ -1601,3 +1693,15 @@ Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experi
 | 2.2 | _2026-12-15_ | _Mahmoud Khaled Anwar_ | Recorded team verdicts for A1 entries P-21 through P-29 |
 | 2.3 | _2026-12-16_ | _Mohammed Magdy Mohammed_ | Added P-31 (C2a BillerAdapter port, fake adapter and factory, verdict pending) |
 | 2.4 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-32 through P-38 (A4 wallet and ledger, verdicts pending) |
+| 2.5 | _2026-12-16_ | _Mahmoud Khaled Anwar_ | Added P-39 (Prisma 7 migration, persistence Adapter note, health failure-mode evidence and documentation reconciliation, verdict pending) |
+
+---
+
+### P-40: Fallback database URL in Prisma config for CI generate
+
+```text
+Fix GitHub Actions CI failures in PR #65 by updating app/prisma.config.ts to use a process.env.DATABASE_URL fallback when DATABASE_URL is unset, and verify prisma generate, lint, boundaries, and build.
+```
+
+* **Result:** Updated `app/prisma.config.ts` and verified all CI checks locally with `DATABASE_URL` unset.
+* **Verdict:** `DRAFT: verdict pending`

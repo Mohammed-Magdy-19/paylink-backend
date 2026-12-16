@@ -19,10 +19,10 @@ PayLink is built as a **Pragmatic Hybrid Modular Monolith** (`ADR-001` / `AR1`) 
 
 Current repository state relevant to this decision:
 - **`A1` (Shared Kernel, `MERGED`):** `Money` (`decimal.js`), `DomainError` / `ErrorCode`, `ConfigService`, and validation decorators are implemented in `app/src/shared/`.
-- **`A2` (Database Migrations, `MERGED`):** All 20 tables (including `payments`, `payment_state_history`, `ledger_entries`, `audit_records`) and append-only triggers exist in `app/src/database/migrations/` using TypeORM 0.3.31.
+- **`A2` (Database Migrations, `MERGED`):** All 20 tables (including `payments`, `payment_state_history`, `ledger_entries`, `audit_records`) and append-only triggers are retained in the Prisma 7 SQL migration under `app/prisma/migrations/`.
 - **`B1` (Fees & Commissions, implemented):** `app/src/modules/fees-commissions/` exposes `FeeCalculatorService` (`quoteFee`, `calculateAgentCommission`) via `index.ts`.
 - **`B2` (Payment State Machine, implemented):** `app/src/modules/payment-processing/` exposes `PaymentStateService` (`createPayment`, `transition`, `getHistory`) enforcing the 8 states and 9 legal transitions with append-only `PaymentStateHistoryEntry` records.
-- **Planned (`B4a`, `A4`, `A5`, `C2a/C2b`, `D3`, `A7`, `AR4`):** Full pay-bill orchestration, wallet ledger persistence + row locking, external biller adapters, asynchronous notifications, and reconciliation are not yet wired into `AppModule`.
+- **Planned (`B4a`, `A5`, `C2a/C2b`, `D3`, `A7`, `AR4`):** Full pay-bill orchestration, wallet row locking, external biller adapters, asynchronous notifications, and reconciliation are not yet wired into `AppModule`.
 
 ---
 
@@ -106,7 +106,7 @@ Modules query and join tables owned by other modules directly (e.g., `Payment Pr
 
 We adopt **Option E (Hybrid Communication Approach)**:
 1. **Orchestrated Saga on the money path:** `Payment Processing` (`B4a`/`B4b`) owns and orchestrates the pay-bill flow via synchronous calls to each module's public entry (`@modules/<name>` → `index.ts`).
-2. **Short-lived, explicit local DB transactions:** Database transactions wrap only local state/ledger/audit writes (`Hold Tx`, `Confirm Tx`, `Compensate/Refund Tx`). External biller calls **never** run inside an open database transaction.
+2. **Short-lived, explicit local DB transactions:** `PrismaService.runInTransaction` wraps Prisma `$transaction` and supplies an opaque, ORM-agnostic `TransactionContext`. `withTransaction(existingTx, fn)` joins a caller's context or opens a transaction for standalone work. Module ports expose only this context, never Prisma client or adapter types. Database transactions wrap only local state/ledger/audit writes (`Hold Tx`, `Confirm Tx`, `Compensate/Refund Tx`). External biller calls **never** run inside an open database transaction.
 3. **Post-commit Choreography for side effects:** Domain events (`PaymentCompleted`, `PaymentFailed`, `PaymentRefunded`) are emitted **only after** the corresponding PostgreSQL transaction commits, and are consumed asynchronously by `Notifications` and `Reconciliation`.
 4. **Strict Rejection of Direct Table Access:** Option D is rejected; cross-module reads and writes must go through the owning module's public interface (`ADR-003`). Option C is rejected for the money path to preserve single-database ACID guarantees (`NFR-1`).
 
@@ -170,9 +170,9 @@ We adopt **Option E (Hybrid Communication Approach)**:
 ## 10. Transaction Boundaries
 
 1. **No giant saga transaction:** A single PostgreSQL transaction never spans the external biller HTTP/SOAP call.
-2. **Hold Tx (Tx 1):** Atomic commit of `Initiated → FundsHeld`, `PaymentStateHistory` append, `LedgerEntry` hold postings, and synchronous `AuditRecord`.
+2. **Hold Tx (Tx 1):** `Payment Processing` starts the transaction through `PrismaService.runInTransaction` and passes its `TransactionContext` to owner interfaces. The transition `Initiated → FundsHeld`, `PaymentStateHistory` append, `LedgerEntry` hold postings, and synchronous `AuditRecord` commit atomically.
 3. **Biller I/O (Outside Tx):** `FundsHeld → SentToBiller` is committed before calling `Biller Integration`; the 10 s timeout runs without holding any DB connection or wallet lock.
-4. **Confirmation Tx (Tx 2a) / Compensation Tx (Tx 2b):** Atomic commit of final state transition (`→ Completed` or `→ Failed → Refunded`), `PaymentStateHistory` append, settlement or release `LedgerEntry` rows, and synchronous `AuditRecord`.
+4. **Confirmation Tx (Tx 2a) / Compensation Tx (Tx 2b):** Each caller-owned transaction passes the same opaque `TransactionContext` to module operations. The final state transition (`→ Completed` or `→ Failed → Refunded`), `PaymentStateHistory` append, settlement or release `LedgerEntry` rows, and synchronous `AuditRecord` commit atomically.
 5. **Post-Commit Events:** `PaymentCompleted`, `PaymentFailed`, and `PaymentRefunded` are published **only after** the database transaction commits, guaranteeing consumers never observe uncommitted or rolled-back payment states.
 
 ---
@@ -196,7 +196,7 @@ We adopt **Option E (Hybrid Communication Approach)**:
 - Provides a clean seam for `AR4` broker evolution without rewriting the pay-bill saga.
 
 ### Negative / Trade-offs
-- Requires an explicit transaction-context mechanism (`Q27`) so `Payment Processing` can start Tx 1 / Tx 2a / Tx 2b while `Accounts and Wallet` and `Audit Log` join the same transaction without leaking TypeORM internals across module boundaries.
+- Requires an explicit transaction-context mechanism (`Q27`) so `Payment Processing` can start Tx 1 / Tx 2a / Tx 2b while `Accounts and Wallet` and `Audit Log` join the same transaction without leaking ORM internals across module boundaries.
 - Until `AR4` adds a transactional outbox, an in-process crash between DB commit and in-process event dispatch could drop a notification event (acceptable for `D3`, resolved in `AR4`/`D5a`).
 
 ---
@@ -207,12 +207,12 @@ We adopt **Option E (Hybrid Communication Approach)**:
 |---|---|
 | Holding a DB transaction across a slow biller call | Enforced by Tx 1 / Tx 2 split; code reviews and integration tests verify biller calls run outside DB transactions. |
 | Duplicate callbacks or retries double-charging or double-refunding | `PaymentStateMachine` (`B2`) refuses illegal transitions out of `Completed`/`Refunded`, and `Idempotent Consumer` (`C5`) deduplicates callbacks. |
-| Transaction-context coupling across modules (`Q27`) | Define an ORM-agnostic `TransactionContext` port/runner in `shared/db` or `B4a` (`AR3` §4) rather than exposing raw repositories. |
+| Transaction-context coupling across modules (`Q27`) | Resolved: `shared/db` owns the ORM-agnostic `TransactionContext` and helpers backed by Prisma `$transaction`; repositories unwrap it internally. |
 
 ---
 
 ## 14. Status & Open Questions
 
-- **Status:** `Proposed` (pending the 20-minute team meeting before `Accepted`).
-- **Open Question 1 (`Q27` for `B4a`):** Finalize the exact `TransactionContext` interface passed from `Payment Processing` to `Accounts and Wallet` and `Audit Log` so all writes in Tx 1, Tx 2a, and Tx 2b share one TypeORM `EntityManager` without breaking `AR1` boundaries.
+- **Status:** `Proposed` (Q27 resolved; AR4 broker/outbox decision remains open).
+- **Resolved Q27 (2026-12-16):** `Payment Processing` owns the application transaction boundary and uses `PrismaService.runInTransaction`, backed by Prisma `$transaction`. It passes the opaque `TransactionContext` through public module operations; `Accounts and Wallet` joins it. `withTransaction(existingTx, fn)` uses the supplied context or opens a new transaction when none is supplied. No ORM type crosses the module port.
 - **Open Question 2 (`AR4`):** Confirm whether `AR4` introduces a transactional outbox table owned by `Payment Processing` alongside the message broker (RabbitMQ vs. BullMQ) for `D5a`/`D5b`.

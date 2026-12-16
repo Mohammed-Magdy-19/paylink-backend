@@ -1,10 +1,6 @@
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Pool } from 'pg';
-import { DataSource } from 'typeorm';
-import { buildDataSourceOptions } from '../../src/database/data-source';
-import { CreateInitialTables1700000000000 } from '../../src/database/migrations/1700000000000-CreateInitialTables';
-import { CreateIndexes1700000000001 } from '../../src/database/migrations/1700000000001-CreateIndexes';
-import { AddAppendOnlyGuards1700000000002 } from '../../src/database/migrations/1700000000002-AddAppendOnlyGuards';
+import { deployPrismaMigrations } from './prisma-migration.helper';
 
 jest.setTimeout(120_000);
 
@@ -77,15 +73,12 @@ interface ForeignKeyRow {
   update_rule: string;
 }
 
-const MIGRATIONS = [
-  CreateInitialTables1700000000000,
-  CreateIndexes1700000000001,
-  AddAppendOnlyGuards1700000000002,
-];
-
 describe('Database migrations (A2)', () => {
   let container: StartedPostgreSqlContainer;
-  let dataSource: DataSource;
+  let pool: Pool;
+  let dataSource: {
+    query: (text: string, values?: Array<string | string[]>) => Promise<unknown[]>;
+  };
   let connectionUri: string;
 
   beforeAll(async () => {
@@ -99,20 +92,15 @@ describe('Database migrations (A2)', () => {
     }
 
     connectionUri = container.getConnectionUri();
-    const baseOptions = buildDataSourceOptions(connectionUri);
-    // Pass migration classes explicitly because ts-node is not installed under ts-jest.
-    dataSource = new DataSource({
-      ...baseOptions,
-      migrations: MIGRATIONS,
-    });
-    await dataSource.initialize();
-    await dataSource.runMigrations();
+    deployPrismaMigrations(connectionUri);
+    pool = new Pool({ connectionString: connectionUri });
+    dataSource = {
+      query: async (text, values) => (await pool.query(text, values)).rows,
+    };
   });
 
   afterAll(async () => {
-    if (dataSource?.isInitialized) {
-      await dataSource.destroy();
-    }
+    await pool?.end();
     if (container) {
       await container.stop();
     }
@@ -150,13 +138,52 @@ describe('Database migrations (A2)', () => {
       FROM information_schema.tables
       WHERE table_schema = 'public'
         AND table_type = 'BASE TABLE'
-        AND table_name <> 'typeorm_migrations'
+        AND table_name <> '_prisma_migrations'
       ORDER BY table_name
     `)) as Array<{ table_name: string }>;
 
     const tableNames = rows.map((row) => row.table_name);
     expect(tableNames).toHaveLength(20);
     expect(tableNames).toEqual(EXPECTED_TABLES);
+  });
+
+  it('test_a2_schema_keeps_ledger_account_and_seeds_global_system_wallet', async () => {
+    const ledgerColumns = (await dataSource.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'ledger_entries'
+    `)) as Array<{ column_name: string }>;
+    const columnNames = ledgerColumns.map((column) => column.column_name);
+    expect(columnNames).toContain('ledger_account');
+    expect(columnNames).not.toContain('account_type');
+
+    const ledgerAccountCheck = (await dataSource.query(`
+      SELECT pg_get_constraintdef(oid) AS definition
+      FROM pg_constraint
+      WHERE conrelid = 'ledger_entries'::regclass
+        AND conname = 'ck_ledger_entries_ledger_account'
+    `)) as Array<{ definition: string }>;
+    expect(ledgerAccountCheck).toHaveLength(1);
+    for (const ledgerAccount of [
+      'CUSTOMER_AVAILABLE',
+      'CUSTOMER_HELD',
+      'BILLER_PAYABLE',
+      'PAYLINK_FEE_INCOME',
+      'AGENT_WALLET',
+      'COMMISSION_EXPENSE',
+    ]) {
+      expect(ledgerAccountCheck[0].definition).toContain(ledgerAccount);
+    }
+
+    const systemWallets = (await dataSource.query(`
+      SELECT id
+      FROM wallets
+      WHERE wallet_type = 'SYSTEM'
+        AND account_id IS NULL
+        AND biller_id IS NULL
+    `)) as Array<{ id: string }>;
+    expect(systemWallets).toHaveLength(1);
   });
 
   it('test_migration_creates_required_indexes', async () => {
@@ -213,72 +240,55 @@ describe('Database migrations (A2)', () => {
     });
   });
 
-  it('test_migration_roundtrip_up_down_up', async () => {
+  it('test_prisma_migrate_deploy_is_idempotent', async () => {
     const adminPool = new Pool({ connectionString: connectionUri });
     const roundtripDbName = 'paylink_roundtrip';
-    await adminPool.query(`DROP DATABASE IF EXISTS ${roundtripDbName}`);
     await adminPool.query(`CREATE DATABASE ${roundtripDbName}`);
 
     const roundtripUrl = new URL(connectionUri);
     roundtripUrl.pathname = `/${roundtripDbName}`;
-
-    const roundtripDs = new DataSource({
-      ...buildDataSourceOptions(roundtripUrl.toString()),
-      migrations: MIGRATIONS,
-    });
+    const roundtripPool = new Pool({ connectionString: roundtripUrl.toString() });
 
     try {
-      await roundtripDs.initialize();
+      deployPrismaMigrations(roundtripUrl.toString());
 
-      const firstRun = await roundtripDs.runMigrations();
-      expect(firstRun).toHaveLength(3);
+      const migrationsBefore = await roundtripPool.query(`
+        SELECT migration_name, finished_at
+        FROM _prisma_migrations
+        WHERE rolled_back_at IS NULL
+      `);
+      expect(migrationsBefore.rows).toHaveLength(1);
+      expect(migrationsBefore.rows[0].migration_name).toBe('0000000000000_init');
+      expect(migrationsBefore.rows[0].finished_at).not.toBeNull();
 
-      const tablesAfterUp = (await roundtripDs.query(`
+      deployPrismaMigrations(roundtripUrl.toString());
+      const migrationsAfter = await roundtripPool.query(`
+        SELECT migration_name
+        FROM _prisma_migrations
+        WHERE rolled_back_at IS NULL
+      `);
+      expect(migrationsAfter.rows).toHaveLength(1);
+
+      const tables = await roundtripPool.query(`
         SELECT table_name
         FROM information_schema.tables
         WHERE table_schema = 'public'
           AND table_type = 'BASE TABLE'
-          AND table_name <> 'typeorm_migrations'
-      `)) as Array<{ table_name: string }>;
-      expect(tablesAfterUp).toHaveLength(20);
+          AND table_name <> '_prisma_migrations'
+      `);
+      expect(tables.rows).toHaveLength(20);
 
-      for (let i = 0; i < MIGRATIONS.length; i += 1) {
-        await roundtripDs.undoLastMigration();
-      }
-
-      const tablesAfterDown = (await roundtripDs.query(`
-        SELECT table_name
-        FROM information_schema.tables
-        WHERE table_schema = 'public'
-          AND table_type = 'BASE TABLE'
-      `)) as Array<{ table_name: string }>;
-      expect(tablesAfterDown.map((row) => row.table_name)).toEqual(['typeorm_migrations']);
-
-      const functionsAfterDown = (await roundtripDs.query(`
+      const functions = await roundtripPool.query(`
         SELECT p.proname
         FROM pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public'
           AND p.proname = 'prevent_modification'
-      `)) as Array<{ proname: string }>;
-      expect(functionsAfterDown).toHaveLength(0);
-
-      const secondRun = await roundtripDs.runMigrations();
-      expect(secondRun).toHaveLength(3);
-
-      const tablesAfterReUp = (await roundtripDs.query(`
-        SELECT table_name
-        FROM information_schema.tables
-        WHERE table_schema = 'public'
-          AND table_type = 'BASE TABLE'
-          AND table_name <> 'typeorm_migrations'
-      `)) as Array<{ table_name: string }>;
-      expect(tablesAfterReUp).toHaveLength(20);
+      `);
+      expect(functions.rows).toHaveLength(1);
     } finally {
-      if (roundtripDs.isInitialized) {
-        await roundtripDs.destroy();
-      }
-      await adminPool.query(`DROP DATABASE IF EXISTS ${roundtripDbName}`);
+      await roundtripPool.end();
+      await adminPool.query(`DROP DATABASE ${roundtripDbName}`);
       await adminPool.end();
     }
   });
@@ -483,6 +493,13 @@ describe('Database migrations (A2)', () => {
         dataSource.query(
           `INSERT INTO ledger_entries (wallet_id, payment_id, ledger_account, direction, amount, actor_id, reason) VALUES ($1, $2, 'CUSTOMER_AVAILABLE', 'DEBIT', 0.00, $3, 'Zero amount')`,
           [wallet.id, payment.id, account.id],
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        dataSource.query(
+          `INSERT INTO ledger_entries (wallet_id, ledger_account, direction, amount, actor_id, reason) VALUES ($1, 'UNKNOWN_ACCOUNT', 'DEBIT', 1.00, $2, 'Unknown ledger account')`,
+          [wallet.id, account.id],
         ),
       ).rejects.toThrow();
 

@@ -460,9 +460,9 @@ Source: the `libraries` list you supplied. I checked every package and range aga
 ### 7.1 Rules
 
 1. Use only the libraries in sections 7.2 to 7.6. Anything else needs a note in the PR saying why the existing libraries are not enough, and an ADR if it is architectural.
-2. **Install only with the pinned ranges in section 7.7.** A bare `npm install @nestjs/swagger` installs the registry's latest major. Today that is NestJS 12.x, `@nestjs/typeorm` 12.x and TypeORM 1.x, which do not match the NestJS 10 and TypeORM 0.3 stack you declared. The install commands in your list have no ranges, so they would pull the wrong majors.
+2. **Install only with the pinned ranges in section 7.7.** A bare `npm install` can install an incompatible major for the fixed NestJS 10 / Prisma 7 stack. The install commands in your list have no ranges, so they would pull the wrong majors.
 3. Commit `package-lock.json`. Use `npm ci` in the Dockerfile and in CI.
-4. NestJS 10 stays (the Phase 1 declaration). `npm audit --omit=dev` on the pinned set reports 23 advisories (10 high, 12 moderate, 1 low, 0 critical). The high ones come from transitive dependencies (body-parser, multer, lodash, js-yaml) reached through the NestJS 10 packages, and npm's suggested fix is the NestJS 12 major. Do not upgrade majors during the project. Keep `helmet`, do not expose the stack to the internet, run `npm audit` in CI as a report (not a gate), and record the finding in the report's risk section.
+4. NestJS 10 stays (the Phase 1 declaration). On 2026-12-16, `npm audit --omit=dev` after the Prisma 7 migration reports 20 advisories (10 high, 9 moderate, 1 critical). Findings include transitive NestJS/body-parser/multer issues, `cross-spawn`, and `effect` through Prisma configuration dependencies; suggested fixes include breaking-major upgrades. Do not apply forced major upgrades during the project. Keep `helmet`, do not expose the stack to the internet, run `npm audit` in CI as a report (not a gate), and record the finding in the report's risk section.
 
 ### 7.2 Core runtime
 
@@ -470,7 +470,7 @@ Source: the `libraries` list you supplied. I checked every package and range aga
 |---|---|---|---|---|
 | Framework | `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express` `^10.0.0` | 10.4.22 | all | OK |
 | Decorators and driver | `reflect-metadata ^0.2.0`, `rxjs ^7.8.0`, `pg ^8.12.0` | 0.2.2, 7.8.2, 8.23.1 | all | **Fix:** your core install command left out `reflect-metadata` and `rxjs` |
-| ORM and migrations | `@nestjs/typeorm ^10.0.0`, `typeorm ^0.3.0` | 10.0.2, 0.3.31 | A2, A4, A5 | **Recommended.** TypeORM has native `pessimistic_write` row locks for the wallet (A5) and built-in migrations. Prisma needs raw SQL for `SELECT ... FOR UPDATE` and advisory locks. **Fix:** `@nestjs/prisma` does not exist on npm (404). If you pick Prisma, use `prisma ^5.0.0` (5.22.0) with `@prisma/client` and your own `PrismaService`. |
+| ORM and migrations | `prisma ^7.10.1`, `@prisma/client ^7.10.1`, `@prisma/adapter-pg ^7.10.1`, `pg ^8.12.0` | 7.10.1, 7.10.1, 7.10.1, 8.23.1 | A2, A4, A5 | Prisma 7 with the PostgreSQL driver adapter and a shared `PrismaService`. Repositories alone use the generated client. Migrations retain PostgreSQL checks, partial indexes, and triggers in SQL; row and advisory locks use repository-only raw SQL. |
 | Money | `decimal.js ^10.4.0` or `dinero.js ^2.0.0` | 10.6.0 or 2.0.2 | A1 | Choose ONE in X0. Both are exact. See 7.8. |
 | Validation | `class-validator ^0.14.0`, `class-transformer ^0.5.0` | 0.14.4, 0.5.1 | A1, every DTO | OK. Stay on 0.14 (0.15.1 is the latest). See section 8. |
 | Configuration | `@nestjs/config ^3.0.0` | 3.3.0 | A1 | OK for environment variables. **Fix:** it is not "runtime-editable". The editable config store is the database config table (A1). `envalid ^8.0.0` (8.2.0) is optional and redundant if you validate environment variables with class-validator. |
@@ -534,7 +534,7 @@ Both options add one compose service (Redis or RabbitMQ).
 # core
 npm install @nestjs/common@^10 @nestjs/core@^10 @nestjs/platform-express@^10 \
   reflect-metadata@^0.2 rxjs@^7.8 pg@^8.12 \
-  @nestjs/typeorm@^10 typeorm@^0.3 \
+  @prisma/client@^7.10.1 @prisma/adapter-pg@^7.10.1 \
   class-validator@^0.14 class-transformer@^0.5 @nestjs/config@^3 \
   cockatiel@^3 @nestjs/terminus@^10 @nestjs/schedule@^4 @nestjs/event-emitter@^2 \
   @nestjs/axios@^3 axios@^1.6 @nestjs/swagger@^7 \
@@ -550,6 +550,7 @@ npm install --save-dev @nestjs/testing@^10 jest@^29 ts-jest@^29 @types/jest@^29 
   supertest@^7 @types/supertest@^7 @faker-js/faker@^8.4 \
   testcontainers@^10 @testcontainers/postgresql@^10 nock@^13.5 autocannon@^7.15 pg-mem@^2.8 \
   graphlib@^2.1 @types/graphlib@^2.1 @mermaid-js/mermaid-cli@^10.6
+npm install --save-dev prisma@^7.10.1 @types/pg@^8.23.1
 
 # broker: install ONE (decided in AR4)
 npm install @nestjs/bullmq@^10 bullmq@^5
@@ -766,7 +767,7 @@ Endpoint target (at least 20): accounts and wallet 6 (register, get account, upg
 | B4a becomes a bottleneck (everything waits for it) | High | C2a first so B4a uses the fake adapter; pair on B4a; start it as soon as A4, B0, B1, B2, C2a and AR2 merge |
 | Capacity: about 49 person-days of work against about 45 available | High | Critical-first rule; B5 treated as not planned; Stretch patterns only with slack; time-boxed ADRs; the cut line; re-check capacity after M1 |
 | Pattern overload: over-engineering delays the money path | Medium | Core only if forced by a hard case, NFR or brief requirement; Stretch and Considered are not built; a library is added only after the C2b or D5a decision |
-| An unpinned `npm install` pulls NestJS 12 or TypeORM 1.x and breaks the stack | Medium | Install only with the pinned ranges (section 7.7); commit `package-lock.json`; `npm ci` in CI and Docker |
+| An unpinned `npm install` pulls incompatible major versions and breaks the stack | Medium | Install only with the pinned ranges (section 7.7); commit `package-lock.json`; `npm ci` in CI and Docker |
 | DTO validation hides business rules, or money becomes a float | Medium | Two-layer validation (section 8.1); money is a string at the API; DTO tests and the review checklist in section 8.6 |
 | A retry causes a double payment | Medium | Money-safety rule 1 (section 6.1); a test that a payment submit is never retried without the same biller reference |
 | The circuit breaker adds an illegal state transition | Medium | Money-safety rule 2: refuse before creating the payment; state-machine tests stay unchanged |

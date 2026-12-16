@@ -14,6 +14,7 @@ import {
   topUp as createTopUp,
 } from '../domain/ledger';
 import { Money } from '../../../shared';
+import { withTransaction } from '../../../shared/db';
 import {
   WALLET_REPOSITORY,
   type WalletRepository,
@@ -133,6 +134,8 @@ export class WalletService {
     transaction: WalletTransaction | undefined,
     work: (manager: WalletTransaction) => Promise<T>,
   ): Promise<T> {
-    return transaction ? work(transaction) : this.repository.transaction(work);
+    return withTransaction(transaction, work, (run) =>
+      this.repository.transaction(run),
+    );
   }
 }

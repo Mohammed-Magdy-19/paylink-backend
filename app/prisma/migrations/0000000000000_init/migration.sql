@@ -1,11 +1,6 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+-- A2 DDL copied from the original PostgreSQL migrations.
 
-export class CreateInitialTables1700000000000 implements MigrationInterface {
-  public name = 'CreateInitialTables1700000000000';
-
-  public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`
-      CREATE TABLE accounts (
+CREATE TABLE accounts (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         phone_number VARCHAR(20) NOT NULL,
         name VARCHAR(255) NOT NULL,
@@ -20,10 +15,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_accounts_verification_level CHECK (verification_level IN ('BASIC', 'VERIFIED')),
         CONSTRAINT ck_accounts_status CHECK (status IN ('ACTIVE', 'BLOCKED'))
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE billers (
+CREATE TABLE billers (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         code VARCHAR(64) NOT NULL,
         name VARCHAR(255) NOT NULL,
@@ -33,19 +26,15 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT pk_billers PRIMARY KEY (id),
         CONSTRAINT uq_billers_code UNIQUE (code)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE notification_templates (
+CREATE TABLE notification_templates (
         code VARCHAR(64) NOT NULL,
         channel VARCHAR(64) NOT NULL,
         body_template TEXT NOT NULL,
         CONSTRAINT pk_notification_templates PRIMARY KEY (code)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE config_entries (
+CREATE TABLE config_entries (
         "key" VARCHAR(64) NOT NULL,
         value TEXT NOT NULL,
         value_type VARCHAR(64) NOT NULL,
@@ -53,10 +42,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         updated_by VARCHAR(64) NOT NULL,
         CONSTRAINT pk_config_entries PRIMARY KEY ("key")
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE audit_records (
+CREATE TABLE audit_records (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         who VARCHAR(64) NOT NULL,
         when_utc TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -67,10 +54,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         after_value TEXT NULL,
         CONSTRAINT pk_audit_records PRIMARY KEY (id)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE fee_rules (
+CREATE TABLE fee_rules (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         service_type VARCHAR(64) NOT NULL,
         fee_type VARCHAR(64) NOT NULL,
@@ -99,10 +84,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           )
         )
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE wallets (
+CREATE TABLE wallets (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         account_id UUID NULL,
         biller_id UUID NULL,
@@ -119,10 +102,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_wallets_owner CHECK (wallet_type = 'SYSTEM' OR account_id IS NOT NULL),
         CONSTRAINT ck_wallets_biller_system CHECK (biller_id IS NULL OR wallet_type = 'SYSTEM')
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE biller_services (
+CREATE TABLE biller_services (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         biller_id UUID NOT NULL,
         code VARCHAR(64) NOT NULL,
@@ -137,10 +118,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT uq_biller_services_code UNIQUE (code),
         CONSTRAINT ck_biller_services_amount_range CHECK (min_amount >= 0 AND max_amount >= min_amount)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE biller_fields (
+CREATE TABLE biller_fields (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         biller_service_id UUID NOT NULL,
         field_name VARCHAR(64) NOT NULL,
@@ -152,10 +131,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           REFERENCES biller_services (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
         CONSTRAINT uq_biller_fields_service_name UNIQUE (biller_service_id, field_name)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE promotions (
+CREATE TABLE promotions (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         biller_id UUID NOT NULL,
         fee_override NUMERIC(18,2) NOT NULL DEFAULT 0.00,
@@ -168,10 +145,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_promotions_fee_override CHECK (fee_override >= 0),
         CONSTRAINT ck_promotions_period CHECK (ends_at > starts_at)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE settlement_files (
+CREATE TABLE settlement_files (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         biller_id UUID NOT NULL,
         settlement_date DATE NOT NULL,
@@ -181,10 +156,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT fk_settlement_files_biller_id FOREIGN KEY (biller_id)
           REFERENCES billers (id) ON DELETE RESTRICT ON UPDATE RESTRICT
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE payments (
+CREATE TABLE payments (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         reference VARCHAR(64) NOT NULL,
         idempotency_key VARCHAR(64) NOT NULL,
@@ -220,10 +193,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           )
         )
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE ledger_entries (
+CREATE TABLE ledger_entries (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         wallet_id UUID NOT NULL,
         payment_id UUID NULL,
@@ -251,10 +222,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_ledger_entries_direction CHECK (direction IN ('DEBIT', 'CREDIT')),
         CONSTRAINT ck_ledger_entries_amount CHECK (amount > 0)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE payment_state_history (
+CREATE TABLE payment_state_history (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         payment_id UUID NOT NULL,
         from_state VARCHAR(64) NULL,
@@ -291,10 +260,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           )
         )
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE idempotency_records (
+CREATE TABLE idempotency_records (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         account_id UUID NOT NULL,
         idempotency_key VARCHAR(64) NOT NULL,
@@ -310,10 +277,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT uq_idempotency_records_account_key UNIQUE (account_id, idempotency_key),
         CONSTRAINT ck_idempotency_records_expires_at CHECK (expires_at > created_at)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE refund_requests (
+CREATE TABLE refund_requests (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         payment_id UUID NOT NULL,
         requested_by UUID NOT NULL,
@@ -332,10 +297,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_refund_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
         CONSTRAINT ck_refund_requests_reviewer CHECK (status = 'PENDING' OR reviewed_by IS NOT NULL)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE biller_callbacks (
+CREATE TABLE biller_callbacks (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         payment_id UUID NOT NULL,
         biller_reference VARCHAR(128) NOT NULL,
@@ -347,10 +310,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT fk_biller_callbacks_payment_id FOREIGN KEY (payment_id)
           REFERENCES payments (id) ON DELETE RESTRICT ON UPDATE RESTRICT
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE retry_attempts (
+CREATE TABLE retry_attempts (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         payment_id UUID NOT NULL,
         attempt_number INTEGER NOT NULL,
@@ -363,10 +324,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_retry_attempts_attempt_number CHECK (attempt_number >= 1),
         CONSTRAINT uq_retry_attempts_payment_attempt UNIQUE (payment_id, attempt_number)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE notifications (
+CREATE TABLE notifications (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         payment_id UUID NOT NULL,
         template_code VARCHAR(64) NOT NULL,
@@ -384,10 +343,8 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
         CONSTRAINT ck_notifications_status CHECK (status IN ('PENDING', 'SENT', 'UNDELIVERED')),
         CONSTRAINT ck_notifications_retry_count CHECK (retry_count >= 0)
       );
-    `);
 
-    await queryRunner.query(`
-      CREATE TABLE reconciliation_items (
+CREATE TABLE reconciliation_items (
         id UUID NOT NULL DEFAULT gen_random_uuid(),
         settlement_file_id UUID NOT NULL,
         payment_id UUID NULL,
@@ -403,29 +360,97 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           match_status IN ('MATCHED', 'MISMATCH', 'MISSING_IN_FILE', 'MISSING_IN_PAYLINK')
         )
       );
-    `);
-  }
 
-  public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP TABLE IF EXISTS reconciliation_items;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS notifications;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS retry_attempts;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS biller_callbacks;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS refund_requests;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS idempotency_records;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS payment_state_history;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS ledger_entries;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS payments;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS settlement_files;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS promotions;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS biller_fields;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS biller_services;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS wallets;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS fee_rules;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS audit_records;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS config_entries;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS notification_templates;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS billers;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS accounts;`);
-  }
-}
+CREATE INDEX ix_payments_customer_created_at
+        ON payments (customer_account_id, created_at);
+
+CREATE INDEX ix_ledger_entries_wallet_created_at
+        ON ledger_entries (wallet_id, created_at);
+
+CREATE INDEX ix_ledger_entries_payment
+        ON ledger_entries (payment_id)
+        WHERE payment_id IS NOT NULL;
+
+CREATE INDEX ix_payment_state_history_payment_changed
+        ON payment_state_history (payment_id, changed_at);
+
+CREATE INDEX ix_payments_service_created
+        ON payments (biller_service_id, created_at);
+
+CREATE INDEX ix_payments_agent_created
+        ON payments (agent_account_id, created_at)
+        WHERE agent_account_id IS NOT NULL;
+
+CREATE INDEX ix_payments_unknown
+        ON payments (created_at)
+        WHERE status = 'Unknown';
+
+CREATE INDEX ix_wallets_account
+        ON wallets (account_id);
+
+CREATE INDEX ix_wallets_biller
+        ON wallets (biller_id)
+        WHERE biller_id IS NOT NULL;
+
+CREATE INDEX ix_biller_services_biller
+        ON biller_services (biller_id);
+
+CREATE INDEX ix_promotions_biller_period
+        ON promotions (biller_id, starts_at, ends_at);
+
+CREATE INDEX ix_notifications_payment
+        ON notifications (payment_id);
+
+CREATE INDEX ix_notifications_open
+        ON notifications (status, created_at)
+        WHERE status IN ('PENDING', 'UNDELIVERED');
+
+CREATE INDEX ix_retry_attempts_due
+        ON retry_attempts (scheduled_at)
+        WHERE executed_at IS NULL;
+
+CREATE INDEX ix_biller_callbacks_payment_received
+        ON biller_callbacks (payment_id, received_at);
+
+CREATE INDEX ix_settlement_files_biller_date
+        ON settlement_files (biller_id, settlement_date);
+
+CREATE INDEX ix_reconciliation_items_file
+        ON reconciliation_items (settlement_file_id);
+
+CREATE INDEX ix_refund_requests_pending
+        ON refund_requests (created_at)
+        WHERE status = 'PENDING';
+
+CREATE INDEX ix_audit_records_related_reference
+        ON audit_records (related_reference);
+
+CREATE INDEX ix_audit_records_when
+        ON audit_records (when_utc);
+
+CREATE OR REPLACE FUNCTION prevent_modification()
+      RETURNS trigger
+      LANGUAGE plpgsql
+      AS $$
+      BEGIN
+        RAISE EXCEPTION 'Table % is append-only; % operations are not allowed', TG_TABLE_NAME, TG_OP;
+      END;
+      $$;
+
+CREATE TRIGGER tr_ledger_entries_append_only
+      BEFORE UPDATE OR DELETE ON ledger_entries
+      FOR EACH ROW
+      EXECUTE FUNCTION prevent_modification();
+
+CREATE TRIGGER tr_audit_records_append_only
+      BEFORE UPDATE OR DELETE ON audit_records
+      FOR EACH ROW
+      EXECUTE FUNCTION prevent_modification();
+
+CREATE TRIGGER tr_payment_state_history_append_only
+      BEFORE UPDATE OR DELETE ON payment_state_history
+      FOR EACH ROW
+      EXECUTE FUNCTION prevent_modification();
+
+-- Global SYSTEM wallet used as the card top-up funding source.
+INSERT INTO wallets (wallet_type) VALUES ('SYSTEM');

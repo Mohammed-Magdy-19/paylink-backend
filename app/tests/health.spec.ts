@@ -1,20 +1,22 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { HealthController, PG_POOL } from '../src/health.controller';
+import { PrismaService } from '../src/shared/db';
+import { HealthController } from '../src/health.controller';
 
 describe('GET /health', () => {
   let app: INestApplication;
+  let queryRaw: jest.Mock;
 
   beforeAll(async () => {
-    // Mock the pg Pool so the test verifies the endpoint without a live DB.
-    const mockPool = {
-      query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),
+    queryRaw = jest.fn().mockResolvedValue([{ '?column?': 1 }]);
+    const mockPrisma = {
+      $queryRaw: queryRaw,
     };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [HealthController],
-      providers: [{ provide: PG_POOL, useValue: mockPool }],
+      providers: [{ provide: PrismaService, useValue: mockPrisma }],
     }).compile();
 
     app = moduleRef.createNestApplication();
@@ -30,5 +32,14 @@ describe('GET /health', () => {
       .get('/health')
       .expect(200)
       .expect({ status: 'ok' });
+  });
+
+  it('test_health_returns_503_when_database_down', async () => {
+    queryRaw.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await request(app.getHttpServer())
+      .get('/health')
+      .expect(503)
+      .expect({ status: 'error' });
   });
 });

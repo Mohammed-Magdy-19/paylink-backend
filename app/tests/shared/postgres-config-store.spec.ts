@@ -1,10 +1,11 @@
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { Pool } from 'pg';
+import { PrismaService } from '../../src/shared/db';
 import { PostgresConfigStore } from '../../src/shared';
+import { deployPrismaMigrations } from '../database/prisma-migration.helper';
 
 describe('PostgresConfigStore', () => {
   let container: StartedPostgreSqlContainer;
-  let pool: Pool;
+  let prisma: PrismaService;
 
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:18-alpine')
@@ -12,26 +13,20 @@ describe('PostgresConfigStore', () => {
       .withUsername('paylink_test')
       .withPassword('paylink_test')
       .start();
-    pool = new Pool({ connectionString: container.getConnectionUri() });
-    // replace with the A2 migration once A2 is merged
-    await pool.query(`
-      CREATE TABLE config_entry (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        value_type TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_by TEXT NOT NULL
-      )
-    `);
+    const connectionUri = container.getConnectionUri();
+    deployPrismaMigrations(connectionUri);
+    process.env.DATABASE_URL = connectionUri;
+    prisma = new PrismaService();
+    await prisma.$connect();
   }, 120_000);
 
   afterAll(async () => {
-    await pool?.end();
+    await prisma?.onModuleDestroy();
     await container?.stop();
   });
 
-  it('test_postgres_config_store_reads_and_writes_config_entry', async () => {
-    const store = new PostgresConfigStore(pool);
+  it('test_postgres_config_store_reads_and_writes_config_entries', async () => {
+    const store = new PostgresConfigStore(prisma);
 
     await store.set('payment.single.min', '5.00', 'money', 'test-user');
     await expect(store.get('payment.single.min')).resolves.toEqual({

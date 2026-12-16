@@ -1,20 +1,15 @@
-import { Pool } from 'pg';
+import { PrismaService } from '../db';
 import type { ConfigEntry, ConfigStore } from './config-store';
 import type { ConfigValueType } from './config-keys';
 
 export class PostgresConfigStore implements ConfigStore {
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async get(key: string): Promise<ConfigEntry | undefined> {
-    const result = await this.pool.query<{
-      key: string;
-      value: string;
-      valueType: string;
-    }>(
-      'SELECT key, value, value_type AS "valueType" FROM config_entry WHERE key = $1',
-      [key],
-    );
-    const entry = result.rows[0];
+    const entry = await this.prisma.configEntry.findUnique({
+      where: { key },
+      select: { key: true, value: true, valueType: true },
+    });
     if (!entry) {
       return undefined;
     }
@@ -32,16 +27,11 @@ export class PostgresConfigStore implements ConfigStore {
     valueType: ConfigValueType,
     updatedBy: string,
   ): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO config_entry (key, value, value_type, updated_at, updated_by)
-       VALUES ($1, $2, $3, NOW(), $4)
-       ON CONFLICT (key)
-       DO UPDATE SET value = EXCLUDED.value,
-                     value_type = EXCLUDED.value_type,
-                     updated_at = EXCLUDED.updated_at,
-                     updated_by = EXCLUDED.updated_by`,
-      [key, value, valueType, updatedBy],
-    );
+    await this.prisma.configEntry.upsert({
+      where: { key },
+      create: { key, value, valueType, updatedBy },
+      update: { value, valueType, updatedAt: new Date(), updatedBy },
+    });
   }
 }
 

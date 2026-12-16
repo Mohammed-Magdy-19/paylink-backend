@@ -1,9 +1,9 @@
-import type { EntityManager } from 'typeorm';
+import type { TransactionContext } from '../../../shared/db';
 import type { LedgerPosting, LedgerRecord } from '../domain/ledger';
 
 export const WALLET_REPOSITORY = Symbol('WALLET_REPOSITORY');
 
-export type WalletTransaction = EntityManager;
+export type WalletTransaction = TransactionContext;
 
 export interface WalletAccount {
   id: string;

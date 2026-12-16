@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id                 String              @id(map: "pk_accounts") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneNumber        String              @unique(map: "uq_accounts_phone_number") @map("phone_number") @db.VarChar(20)
+  name               String              @db.VarChar(255)
+  role               String              @db.VarChar(64)
+  verificationLevel  String              @default("BASIC") @map("verification_level") @db.VarChar(64)
+  status             String              @default("ACTIVE") @db.VarChar(64)
+  blockedUntil       DateTime?           @map("blocked_until") @db.Timestamptz(6)
+  createdAt          DateTime            @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  wallets            Wallet[]
+  customerPayments   Payment[]           @relation("PaymentCustomer")
+  agentPayments      Payment[]           @relation("PaymentAgent")
+  idempotencyRecords IdempotencyRecord[]
+  refundRequestsBy   RefundRequest[]     @relation("RefundRequestedBy")
+  refundReviews      RefundRequest[]     @relation("RefundReviewedBy")
+
+  @@map("accounts")
+}
+
+model Biller {
+  id                  String           @id(map: "pk_billers") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                String           @unique(map: "uq_billers_code") @db.VarChar(64)
+  name                String           @db.VarChar(255)
+  protocol            String           @db.VarChar(64)
+  enabled             Boolean          @default(true)
+  supportsLiveInquiry Boolean          @map("supports_live_inquiry")
+  wallets             Wallet[]
+  services            BillerService[]
+  promotions          Promotion[]
+  settlementFiles     SettlementFile[]
+
+  @@map("billers")
+}
+
+model NotificationTemplate {
+  code          String         @id(map: "pk_notification_templates") @db.VarChar(64)
+  channel       String         @db.VarChar(64)
+  bodyTemplate  String         @map("body_template") @db.Text
+  notifications Notification[]
+
+  @@map("notification_templates")
+}
+
+model ConfigEntry {
+  key       String   @id(map: "pk_config_entries") @db.VarChar(64)
+  value     String   @db.Text
+  valueType String   @map("value_type") @db.VarChar(64)
+  updatedAt DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String   @map("updated_by") @db.VarChar(64)
+
+  @@map("config_entries")
+}
+
+model AuditRecord {
+  id               String   @id(map: "pk_audit_records") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  who              String   @db.VarChar(64)
+  whenUtc          DateTime @default(dbgenerated("now()")) @map("when_utc") @db.Timestamptz(6)
+  action           String   @db.VarChar(64)
+  reason           String   @db.Text
+  relatedReference String   @map("related_reference") @db.VarChar(64)
+  beforeValue      String?  @map("before_value") @db.Text
+  afterValue       String?  @map("after_value") @db.Text
+
+  @@index([relatedReference], map: "ix_audit_records_related_reference")
+  @@index([whenUtc], map: "ix_audit_records_when")
+  @@map("audit_records")
+}
+
+model FeeRule {
+  id             String   @id(map: "pk_fee_rules") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  serviceType    String   @map("service_type") @db.VarChar(64)
+  feeType        String   @map("fee_type") @db.VarChar(64)
+  fixedAmount    Decimal? @map("fixed_amount") @db.Decimal(18, 2)
+  percentageRate Decimal? @map("percentage_rate") @db.Decimal(8, 6)
+  minFee         Decimal? @map("min_fee") @db.Decimal(18, 2)
+  tierThreshold  Decimal? @map("tier_threshold") @db.Decimal(18, 2)
+  lowTierFee     Decimal? @map("low_tier_fee") @db.Decimal(18, 2)
+  highTierFee    Decimal? @map("high_tier_fee") @db.Decimal(18, 2)
+
+  @@map("fee_rules")
+}
+
+model Wallet {
+  id         String        @id(map: "pk_wallets") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId  String?       @map("account_id") @db.Uuid
+  billerId   String?       @map("biller_id") @db.Uuid
+  walletType String        @map("wallet_type") @db.VarChar(64)
+  currency   String        @default("EGP") @db.VarChar(3)
+  createdAt  DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  account    Account?      @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_wallets_account_id")
+  biller     Biller?       @relation(fields: [billerId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_wallets_biller_id")
+  entries    LedgerEntry[]
+
+  @@index([accountId], map: "ix_wallets_account")
+  @@map("wallets")
+}
+
+model BillerService {
+  id          String        @id(map: "pk_biller_services") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  billerId    String        @map("biller_id") @db.Uuid
+  code        String        @unique(map: "uq_biller_services_code") @db.VarChar(64)
+  name        String        @db.VarChar(255)
+  serviceType String        @map("service_type") @db.VarChar(64)
+  minAmount   Decimal       @map("min_amount") @db.Decimal(18, 2)
+  maxAmount   Decimal       @map("max_amount") @db.Decimal(18, 2)
+  enabled     Boolean       @default(true)
+  biller      Biller        @relation(fields: [billerId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_biller_services_biller_id")
+  fields      BillerField[]
+  payments    Payment[]
+
+  @@index([billerId], map: "ix_biller_services_biller")
+  @@map("biller_services")
+}
+
+model BillerField {
+  id                String        @id(map: "pk_biller_fields") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  billerServiceId   String        @map("biller_service_id") @db.Uuid
+  fieldName         String        @map("field_name") @db.VarChar(64)
+  fieldType         String        @map("field_type") @db.VarChar(64)
+  required          Boolean       @default(true)
+  validationPattern String?       @map("validation_pattern") @db.Text
+  billerService     BillerService @relation(fields: [billerServiceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_biller_fields_biller_service_id")
+
+  @@unique([billerServiceId, fieldName], map: "uq_biller_fields_service_name")
+  @@map("biller_fields")
+}
+
+model Promotion {
+  id          String   @id(map: "pk_promotions") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  billerId    String   @map("biller_id") @db.Uuid
+  feeOverride Decimal  @default(0.00) @map("fee_override") @db.Decimal(18, 2)
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime @map("ends_at") @db.Timestamptz(6)
+  active      Boolean  @default(true)
+  biller      Biller   @relation(fields: [billerId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_promotions_biller_id")
+
+  @@index([billerId, startsAt, endsAt], map: "ix_promotions_biller_period")
+  @@map("promotions")
+}
+
+model SettlementFile {
+  id             String               @id(map: "pk_settlement_files") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  billerId       String               @map("biller_id") @db.Uuid
+  settlementDate DateTime             @map("settlement_date") @db.Date
+  fileName       String               @map("file_name") @db.VarChar(255)
+  receivedAt     DateTime             @default(dbgenerated("now()")) @map("received_at") @db.Timestamptz(6)
+  biller         Biller               @relation(fields: [billerId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_settlement_files_biller_id")
+  items          ReconciliationItem[]
+
+  @@index([billerId, settlementDate], map: "ix_settlement_files_biller_date")
+  @@map("settlement_files")
+}
+
+model Payment {
+  id                  String                @id(map: "pk_payments") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reference           String                @unique(map: "uq_payments_reference") @db.VarChar(64)
+  idempotencyKey      String                @map("idempotency_key") @db.VarChar(64)
+  customerAccountId   String                @map("customer_account_id") @db.Uuid
+  agentAccountId      String?               @map("agent_account_id") @db.Uuid
+  billerServiceId     String                @map("biller_service_id") @db.Uuid
+  billAmount          Decimal               @map("bill_amount") @db.Decimal(18, 2)
+  feeAmount           Decimal               @map("fee_amount") @db.Decimal(18, 2)
+  totalAmount         Decimal               @map("total_amount") @db.Decimal(18, 2)
+  status              String                @default("Initiated") @db.VarChar(64)
+  createdAt           DateTime              @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  customer            Account               @relation("PaymentCustomer", fields: [customerAccountId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_payments_customer_account_id")
+  agent               Account?              @relation("PaymentAgent", fields: [agentAccountId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_payments_agent_account_id")
+  billerService       BillerService         @relation(fields: [billerServiceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_payments_biller_service_id")
+  ledgerEntries       LedgerEntry[]
+  stateHistory        PaymentStateHistory[]
+  idempotencyRecords  IdempotencyRecord[]
+  refundRequest       RefundRequest?
+  callbacks           BillerCallback[]
+  retryAttempts       RetryAttempt[]
+  notifications       Notification[]
+  reconciliationItems ReconciliationItem[]
+
+  @@index([customerAccountId, createdAt], map: "ix_payments_customer_created_at")
+  @@index([billerServiceId, createdAt], map: "ix_payments_service_created")
+  @@map("payments")
+}
+
+model LedgerEntry {
+  id            String   @id(map: "pk_ledger_entries") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  walletId      String   @map("wallet_id") @db.Uuid
+  paymentId     String?  @map("payment_id") @db.Uuid
+  ledgerAccount String   @map("ledger_account") @db.VarChar(64)
+  direction     String   @db.VarChar(64)
+  amount        Decimal  @db.Decimal(18, 2)
+  createdAt     DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  actorId       String   @map("actor_id") @db.VarChar(64)
+  reason        String   @db.Text
+  wallet        Wallet   @relation(fields: [walletId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ledger_entries_wallet_id")
+  payment       Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ledger_entries_payment_id")
+
+  @@index([walletId, createdAt], map: "ix_ledger_entries_wallet_created_at")
+  @@map("ledger_entries")
+}
+
+model PaymentStateHistory {
+  id        String   @id(map: "pk_payment_state_history") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId String   @map("payment_id") @db.Uuid
+  fromState String?  @map("from_state") @db.VarChar(64)
+  toState   String   @map("to_state") @db.VarChar(64)
+  event     String   @db.VarChar(64)
+  reason    String?  @db.Text
+  changedAt DateTime @default(dbgenerated("now()")) @map("changed_at") @db.Timestamptz(6)
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_payment_state_history_payment_id")
+
+  @@index([paymentId, changedAt], map: "ix_payment_state_history_payment_changed")
+  @@map("payment_state_history")
+}
+
+model IdempotencyRecord {
+  id             String   @id(map: "pk_idempotency_records") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(64)
+  payloadHash    String   @map("payload_hash") @db.VarChar(128)
+  paymentId      String?  @map("payment_id") @db.Uuid
+  createdAt      DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_idempotency_records_account_id")
+  payment        Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_idempotency_records_payment_id")
+
+  @@unique([accountId, idempotencyKey], map: "uq_idempotency_records_account_key")
+  @@map("idempotency_records")
+}
+
+model RefundRequest {
+  id          String   @id(map: "pk_refund_requests") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId   String   @unique(map: "uq_refund_requests_payment") @map("payment_id") @db.Uuid
+  requestedBy String   @map("requested_by") @db.Uuid
+  status      String   @default("PENDING") @db.VarChar(64)
+  reviewedBy  String?  @map("reviewed_by") @db.Uuid
+  reason      String?  @db.Text
+  createdAt   DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_refund_requests_payment_id")
+  requester   Account  @relation("RefundRequestedBy", fields: [requestedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_refund_requests_requested_by")
+  reviewer    Account? @relation("RefundReviewedBy", fields: [reviewedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_refund_requests_reviewed_by")
+
+  @@map("refund_requests")
+}
+
+model BillerCallback {
+  id              String   @id(map: "pk_biller_callbacks") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId       String   @map("payment_id") @db.Uuid
+  billerReference String   @map("biller_reference") @db.VarChar(128)
+  externalStatus  String   @map("external_status") @db.VarChar(64)
+  payloadHash     String   @map("payload_hash") @db.VarChar(128)
+  receivedAt      DateTime @default(dbgenerated("now()")) @map("received_at") @db.Timestamptz(6)
+  processed       Boolean  @default(false)
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_biller_callbacks_payment_id")
+
+  @@map("biller_callbacks")
+}
+
+model RetryAttempt {
+  id            String    @id(map: "pk_retry_attempts") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId     String    @map("payment_id") @db.Uuid
+  attemptNumber Int       @map("attempt_number")
+  scheduledAt   DateTime  @map("scheduled_at") @db.Timestamptz(6)
+  executedAt    DateTime? @map("executed_at") @db.Timestamptz(6)
+  outcome       String?   @db.VarChar(64)
+  payment       Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_retry_attempts_payment_id")
+
+  @@unique([paymentId, attemptNumber], map: "uq_retry_attempts_payment_attempt")
+  @@map("retry_attempts")
+}
+
+model Notification {
+  id           String               @id(map: "pk_notifications") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId    String               @map("payment_id") @db.Uuid
+  templateCode String               @map("template_code") @db.VarChar(64)
+  channel      String               @db.VarChar(64)
+  recipient    String               @db.VarChar(255)
+  status       String               @default("PENDING") @db.VarChar(64)
+  retryCount   Int                  @default(0) @map("retry_count")
+  sentAt       DateTime?            @map("sent_at") @db.Timestamptz(6)
+  createdAt    DateTime             @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(6)
+  payment      Payment              @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_payment_id")
+  template     NotificationTemplate @relation(fields: [templateCode], references: [code], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_template_code")
+
+  @@index([paymentId], map: "ix_notifications_payment")
+  @@map("notifications")
+}
+
+model ReconciliationItem {
+  id                String         @id(map: "pk_reconciliation_items") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  settlementFileId  String         @map("settlement_file_id") @db.Uuid
+  paymentId         String?        @map("payment_id") @db.Uuid
+  externalReference String         @map("external_reference") @db.VarChar(128)
+  matchStatus       String         @map("match_status") @db.VarChar(64)
+  resolutionNote    String?        @map("resolution_note") @db.Text
+  settlementFile    SettlementFile @relation(fields: [settlementFileId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reconciliation_items_settlement_file_id")
+  payment           Payment?       @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reconciliation_items_payment_id")
+
+  @@index([settlementFileId], map: "ix_reconciliation_items_file")
+  @@map("reconciliation_items")
+}
