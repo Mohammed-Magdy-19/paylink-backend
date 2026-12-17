@@ -17,6 +17,7 @@
 | P-17 | `2026-12-09` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D1`) | Antigravity / Gemini | [Implement Task D1 (CI quality gates)](#p-17-implement-task-d1-ci-quality-gates) | Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`. | DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`. |
 | P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
 | P-31 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 / C2a implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2a BillerAdapter port, fake adapter and factory](#p-31-implement-c2a-billeradapter-port-fake-adapter-and-factory) | Added the `BillerAdapter` port, canonical models, a five-code biller error taxonomy, `RegistryBillerAdapterFactory`, `FakeBillerAdapter`, a reusable adapter contract suite and an ACL boundary test; froze the contract in `module-interfaces.md` v1.2; updated FR-15 traceability, the ACL and Circuit Breaker rows and `arch-component-layers.mmd`. All 116 biller tests pass; the only failing suites need Docker. | DRAFT: verdict pending — Team must verify the frozen contract, the Q33–Q40 proposals, and the `ports/` folder versus ADR-001 §4.2 before accepting. |
+| P-44 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 / C2b implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2b real biller adapters, resilience and configuration](#p-44-implement-c2b-real-biller-adapters-resilience-and-configuration) | Added real ElectroCo (JSON), AquaCo (SOAP/XML) and TopUpNet (async) adapters behind the C2a port, a per-biller circuit breaker, bulkhead and read-only retry (cockatiel), and environment-driven factory selection with no defaults in code; froze the additions in `module-interfaces.md` v1.3; updated US-15 and NFR-3 traceability, the ACL, Circuit Breaker, Bulkhead, Retry and Semaphore rows and `arch-component-layers.mmd`. All adapters pass the shared contract suite over real HTTP against the C1 mocks. 28 tests fail locally only because they need Docker. | DRAFT: verdict pending — Team must verify Q42–Q48, especially Q46 (environment instead of the config table) and Q47 (AquaCo fault mapping), before accepting. |
 
 ---
 
@@ -435,6 +436,112 @@ What the AI got wrong or the team should check (honest notes):
    closed, and no PR is open. A git bundle is the fallback.
 
 Verdict: DRAFT: verdict pending
+
+### P-44: Implement C2b real biller adapters, resilience and configuration
+
+```text
+Implement task C2b (PayLink Phase 2) on a new branch feat/C2b-real-adapters
+using TDD (separate test/code/refactor commits; no squash; merge/rebase
+only), assuming C2a, C1, and B0 are on main:
+- Build real adapters for ElectroCo (JSON), AquaCo (XML via fast-xml-parser),
+  and TopUpNet (async), mapped via ACL to canonical models/error codes.
+- Implement config-driven Factory selection.
+- Add per-biller Circuit Breaker and Bulkhead (semaphore + separate HTTP
+  agent via cockatiel / @nestjs/axios), plus Retry for inquiry and
+  queryStatus only (never blind retry on payment submit without same biller
+  reference; never auto-compensate Unknown; open circuit refuses before
+  payment creation).
+- Write tests (including failure-mode tests and >70% coverage), update
+  docs/requirements.md (US-15, NFR-3), docs/patterns/distributed-patterns.md
+  (ACL, Circuit Breaker, Bulkhead, Retry, Semaphore), and add a prompt-log
+  entry (with rejected/corrected AI items).
+```
+
+Follow-up prompts in the same session: "continue" (twice, across pauses) and
+"take care the repo has changed" (twice, when `main` moved under the branch).
+
+Answer summary: Branched `feat/C2b-real-adapters` and rebased it three times
+onto the moving `main` (last base `ea1a58e`, after B0 v2 and B3). Added, under
+`app/src/modules/biller-integration/`: `infrastructure/electroco/`,
+`aquaco/` and `topupnet/` (each adapter with its own `*.dto.ts` wire types),
+`infrastructure/http/` (one `HttpService` with its own `http.Agent` per
+biller, a transport-failure classifier, shared adapter helpers),
+`resilience/ResilientBillerAdapter` (cockatiel breaker, bulkhead and retry)
+and `application/` (`loadBillerIntegrationConfig`, `createBillerAdapters`);
+`BillerIntegrationModule` gained `registerFromConfig` and `registerFromEnv`.
+Every adapter passes the C2a `describeBillerAdapterContract` suite against its
+real C1 mock over real HTTP, plus `nock` tests for wire formats and failure
+modes. `pay` is never retried; a transport failure where nothing could have
+been accepted (connection refused, DNS, HTTP 503) is `UNAVAILABLE`, anything
+that may have reached the biller is `UNKNOWN` and is never compensated. The
+public entry surface did not change. Seven design proposals (Q42–Q48) are
+recorded in `requirements.md` §9 as Proposed.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Wrong idempotency key in my own C2a contract helper (corrected).** The
+   shared contract suite built the key as `key-<reference>`. All three real
+   mocks require a UUID v4, so every real payment was refused. The helper now
+   uses `randomUUID()`; this was a flaw in C2a test code, fixed in its own
+   commit.
+2. **C2a test was too broad (corrected).** `test_no_canonical_model_file_uses_the_dto_suffix`
+   banned any `*.dto.ts` in the module, which forbids the biller wire types the
+   ACL needs. It now scans only `domain/` and `ports/`.
+3. **Decision numbers collided with other branches (corrected).** Upstream took
+   Q29–Q41 while this work was in progress. C2a's Q33–Q40 and C2b's Q42–Q48
+   were renumbered and every reference (code comments, `module-interfaces.md`,
+   P-31) was fixed after each rebase. Conflicts in `requirements.md`,
+   `dag-status.md` and the prompt log were resolved by taking upstream's file
+   and re-applying only my rows.
+4. **Missing field in the frozen C2a request (worked around, needs a decision).**
+   `BillerPayRequest` has no place for the bill reference that ElectroCo and
+   AquaCo need to pay. The AI did not change the frozen type; it reserved the
+   key `billReference` in `fields` (Q42). A typed field may be cleaner.
+5. **A first idea rejected: one breaker for all billers.** Sharing a policy
+   would let one failing biller block the others and break NFR-3. State is now
+   per biller, with a test (`test_circuit_state_is_per_biller_one_open_circuit_does_not_affect_another`).
+6. **`isAvailable` design (changed).** A first version ran the health probe
+   through the breaker, so a healthy `/health` could reset the failure count
+   while payments kept failing. While the breaker is closed the probe now calls
+   the inner adapter directly; otherwise it is the half-open trial. It never
+   throws.
+7. **Money-safety assumption to confirm (Q47).** Any AquaCo fault other than a
+   known code is mapped to `REFUSED OTHER`. A real biller might use such a
+   fault for "processed but errored". Confirm against the real AquaCo contract
+   (Q18) before accepting; a 500 without a readable fault is `UNKNOWN`.
+8. **Red stages that were not fully red.** Several red suites had a few tests
+   pass against stubs (TopUpNet 5 of 40, AquaCo 3 of 57, resilience 2 of 42, and
+   the config suite 1 of 33). The commit messages state this. The NFR-3
+   test (`test_electroco_down_50_aquaco_payments_still_succeed`) was written
+   after the behaviour existed and passed on first run; it is evidence, not a
+   red test.
+9. **Test helper mistake (corrected).** The first config-builder test imported
+   `billerEnv` from another spec file, which re-ran that spec inside the new
+   suite. It moved to `tests/biller-integration/support/biller-env.ts`.
+10. **Security choices.** AquaCo request values are XML-escaped; replies that
+    contain a DOCTYPE or ENTITY are rejected; configuration errors name the
+    variable but never repeat its value.
+11. **Decision on config source (needs a decision, Q46).** Settings come from
+    environment variables with no defaults in code, not the shared
+    `ConfigService` table, so they cannot be changed at runtime. NFR-10 asks for
+    changes without code changes, which this meets only with a restart.
+12. **Sandbox limits.** The Prisma engine download is blocked here, so Prisma
+    was generated with `PRISMA_SCHEMA_ENGINE_BINARY=/bin/true`. Six suites that
+    need Docker (28 tests) fail with "Could not find a working container
+    runtime strategy"; they are the migration, config-store, accounts, wallet
+    and audit integration suites, not C2b code. Everything else passes (737
+    tests); coverage over the collected files is 95.24% lines.
+13. **Not done on purpose.** No `AppModule` import (B4a and the pay-bill
+    orchestration call `isAvailable()` before creating a payment); the TopUpNet
+    callback endpoint is C5; the Adapter + Factory pattern note (Motaz) is left
+    for the merge.
+14. **No push.** The session repository access is read-only and the `gh` token
+    is invalid, so the branch is not pushed and no PR is open. A git bundle is
+    the fallback.
+
+Verdict: DRAFT: verdict pending
+
+---
 
 ### P-17: Implement Task D1 (CI quality gates)
 
