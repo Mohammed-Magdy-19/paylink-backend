@@ -3,7 +3,18 @@ export {
   type NotificationsModuleOptions,
 } from './api/notifications.module';
 export { NotificationsService } from './application/notifications.service';
+export {
+  NotificationBrokerConsumer,
+  type BrokerConsumeOutcome,
+} from './application/notification-broker.consumer';
 export { NotificationEventListener } from './application/notification-event.listener';
+export {
+  PROCESSED_EVENT_STORE,
+  type ProcessedEventStorePort,
+} from './application/ports/processed-event.port';
+export { InMemoryNotificationRepository } from './infrastructure/in-memory-notification.repository';
+export { InMemoryProcessedEventStore } from './infrastructure/in-memory-processed-event.store';
+export { PrismaProcessedEventStore } from './infrastructure/prisma-processed-event.store';
 export {
   NOTIFICATION_REPOSITORY,
   type NotificationRepositoryPort,

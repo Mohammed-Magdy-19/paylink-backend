@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
+  OUTBOX_REPOSITORY,
+  type OutboxRepositoryPort,
+} from '../../../shared/events';
+import {
   WALLET_REPOSITORY,
   WalletService,
   WalletTransaction,
@@ -96,6 +100,9 @@ export class PayBillService {
     private readonly adapterFactory: BillerAdapterFactory,
     @Optional()
     private readonly eventEmitter?: EventEmitter2,
+    @Optional()
+    @Inject(OUTBOX_REPOSITORY)
+    private readonly outbox?: OutboxRepositoryPort,
   ) {}
 
   async payBill(
@@ -449,33 +456,61 @@ export class PayBillService {
   }
 
   private emitPostCommitEvent(result: PaymentWithHistory): void {
-    if (!this.eventEmitter) {
-      return;
-    }
-
     const { payment } = result;
+    const version = result.history.length || 1;
+    const eventsToPublish: Array<{
+      eventType: string;
+      payload: Record<string, unknown>;
+    }> = [];
+
     if (payment.status === PaymentStatus.Completed) {
-      this.eventEmitter.emit('payment.completed', {
-        paymentId: payment.id,
-        paymentReference: payment.reference,
-        amountEgp: payment.totalAmount,
+      eventsToPublish.push({
+        eventType: 'payment.completed',
+        payload: {
+          paymentId: payment.id,
+          paymentReference: payment.reference,
+          amountEgp: payment.totalAmount,
+        },
       });
     } else if (payment.status === PaymentStatus.Refunded) {
       const reason =
         result.history[result.history.length - 1]?.reason ??
         ErrorCode.BILLER_REFUSED;
-      this.eventEmitter.emit('payment.failed', {
-        paymentId: payment.id,
-        paymentReference: payment.reference,
-        amountEgp: payment.totalAmount,
-        reason,
-      });
-      this.eventEmitter.emit('payment.refunded', {
-        paymentId: payment.id,
-        paymentReference: payment.reference,
-        amountEgp: payment.totalAmount,
-        reason,
-      });
+      eventsToPublish.push(
+        {
+          eventType: 'payment.failed',
+          payload: {
+            paymentId: payment.id,
+            paymentReference: payment.reference,
+            amountEgp: payment.totalAmount,
+            reason,
+          },
+        },
+        {
+          eventType: 'payment.refunded',
+          payload: {
+            paymentId: payment.id,
+            paymentReference: payment.reference,
+            amountEgp: payment.totalAmount,
+            reason,
+          },
+        },
+      );
+    }
+
+    for (const evt of eventsToPublish) {
+      if (this.outbox) {
+        void this.outbox
+          .enqueue({
+            aggregateType: 'Payment',
+            aggregateId: payment.id,
+            eventType: evt.eventType,
+            version,
+            payload: evt.payload,
+          })
+          .catch(() => undefined);
+      }
+      this.eventEmitter?.emit(evt.eventType, evt.payload);
     }
   }
 }
