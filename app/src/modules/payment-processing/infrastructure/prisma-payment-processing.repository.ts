@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Money } from '../../../shared';
 import {
   getPrismaTransaction,
   PrismaService,
@@ -210,6 +211,54 @@ export class PrismaPaymentProcessingRepository
       },
     });
     return row ? toPaymentWithHistory(row) : null;
+  }
+
+  async getDailyBillTotal(
+    accountId: string,
+    dayStartUtc: Date,
+    dayEndUtc: Date,
+    tx?: TransactionContext,
+  ): Promise<Money> {
+    const client = tx ? getPrismaTransaction(tx) : this.prisma;
+    const aggregate = await client.payment.aggregate({
+      _sum: { billAmount: true },
+      where: {
+        customerAccountId: accountId,
+        status: {
+          in: [
+            PaymentStatus.FundsHeld,
+            PaymentStatus.SentToBiller,
+            PaymentStatus.Unknown,
+            PaymentStatus.Completed,
+          ],
+        },
+        createdAt: {
+          gte: dayStartUtc,
+          lt: dayEndUtc,
+        },
+      },
+    });
+
+    const sum = aggregate._sum.billAmount;
+    return sum ? Money.fromString(sum.toFixed(2)) : Money.zero();
+  }
+
+  async countRecentAttempts(
+    accountId: string,
+    windowStartUtc: Date,
+    atUtc: Date,
+    tx?: TransactionContext,
+  ): Promise<number> {
+    const client = tx ? getPrismaTransaction(tx) : this.prisma;
+    return client.payment.count({
+      where: {
+        customerAccountId: accountId,
+        createdAt: {
+          gte: windowStartUtc,
+          lte: atUtc,
+        },
+      },
+    });
   }
 }
 
