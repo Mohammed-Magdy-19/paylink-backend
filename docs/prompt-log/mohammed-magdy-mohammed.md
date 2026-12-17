@@ -542,7 +542,12 @@ What the AI got wrong or the team should check (honest notes):
     a mock looks like a timeout. The mock-backed adapters now use 1000 ms and
     the slow-biller delay scales to it; the in-process `nock` tests keep 150 ms.
     The cause is the likely one but is not proven: it did not reproduce here,
-    even under heavy CPU load with the old values.
+    even under heavy CPU load with the old values. After the user ran the fix,
+    ElectroCo and TopUpNet passed but the AquaCo inquiry contract test still
+    failed with a bare "expected value, received error". The contract suite now
+    prints the canonical code, the operation and the transport cause (status and
+    body, or the low-level error such as `ECONNABORTED`) so the next run says
+    which it was. The AquaCo cause is still open.
 15. **No push.** The session repository access is read-only and the `gh` token
     is invalid, so the branch is not pushed and no PR is open. A git bundle is
     the fallback.

@@ -7,6 +7,7 @@ import {
   BillerPayStatus,
 } from '../../src/modules/biller-integration/domain/biller.model';
 import { BillerAdapter } from '../../src/modules/biller-integration/ports/biller-adapter.port';
+import { TestOutcome } from '../shared/test-outcome';
 import { captureAsync } from './capture-async';
 
 // What a contract run needs from an adapter under test. A real adapter (C2b)
@@ -22,6 +23,38 @@ export interface BillerAdapterContractHarness {
   arrangeUnavailable(): void;
   // How many times the biller actually processed this payment.
   processedCount(paymentReference: string): number;
+}
+
+// Says why an outcome is not a value: the canonical code, the operation and what
+// the transport saw (HTTP status and body, or the low-level error). A bare
+// "expected value, received error" hides whether a slow machine timed out or
+// the biller really answered something unexpected.
+// Axios errors carry the whole request configuration; only the rest is useful.
+const NOISY_KEYS = new Set(['stack', 'config', 'request', 'headers']);
+
+function describeFailure(outcome: TestOutcome<unknown>): string {
+  if (outcome.kind !== 'error') {
+    return outcome.kind;
+  }
+  const { error } = outcome;
+  if (!(error instanceof BillerError)) {
+    return String(error);
+  }
+  let cause = '';
+  try {
+    cause = JSON.stringify(error.cause, (key, value: unknown) =>
+      NOISY_KEYS.has(key) ? undefined : value,
+    );
+  } catch {
+    cause = String(error.cause);
+  }
+  return `${error.code} on ${error.operation}; cause=${(cause ?? '').slice(0, 600)}`;
+}
+
+function expectValue(outcome: TestOutcome<unknown>): void {
+  if (outcome.kind !== 'value') {
+    throw new Error(`expected the adapter to return a value but it failed: ${describeFailure(outcome)}`);
+  }
 }
 
 const PAY_STATUSES: readonly BillerPayStatus[] = [
@@ -94,7 +127,7 @@ export function describeBillerAdapterContract(
         }),
       );
 
-      expect(outcome.kind).toBe('value');
+      expectValue(outcome);
       if (outcome.kind === 'value') {
         expect(outcome.value.billerCode).toBe(harness.adapter.billerCode);
         expect(outcome.value.billReference).not.toBe('');
@@ -152,7 +185,7 @@ export function describeBillerAdapterContract(
           harness.adapter.pay(payRequest(harness, `PAY-${status}`)),
         );
 
-        expect(outcome.kind).toBe('value');
+        expectValue(outcome);
         if (outcome.kind === 'value') {
           expect(outcome.value.status).toBe(status);
         }
@@ -167,7 +200,7 @@ export function describeBillerAdapterContract(
           harness.adapter.pay(payRequest(harness, `PAY-ID-${status}`)),
         );
 
-        expect(outcome.kind).toBe('value');
+        expectValue(outcome);
         if (
           outcome.kind === 'value' &&
           (outcome.value.status === 'CONFIRMED' ||
@@ -243,7 +276,7 @@ export function describeBillerAdapterContract(
         }),
       );
 
-      expect(outcome.kind).toBe('value');
+      expectValue(outcome);
       if (outcome.kind === 'value') {
         expect(outcome.value.status).toBe('CONFIRMED');
       }
