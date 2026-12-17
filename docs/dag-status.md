@@ -21,16 +21,16 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | A4 | ★ | Wallet and ledger (TDD 1) | Mahmoud | A1, A2, AR1, AR3 | 2.0 | 2 | MERGED (PR #62) | feat/A4-wallet-ledger |
 | B0 |  | Biller Catalog | Adham | A1, A2, AR1, AR3 | 1.0 | 2 | TODO | |
 | B1 |  | Fee Strategy (TDD 2) | Adham | A1, AR1 | 1.5 | 2 | REVIEW | feat/B1-fee-strategy |
-| B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | TODO | |
-| C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | DOING | feat/C2a-biller-adapter (issue #23) |
-| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | REVIEW | feat/D2-compose-health-checks |
-| AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | TODO | |
+| B2 |  | Payment State machine (TDD 3) | Adham | A1, AR1 | 1.5 | 2 | MERGED | ci/B2-State-Machine (PR #60) |
+| C2a |  | BillerAdapter port + fake adapter (ACL) | Motaz | A1, AR1 | 0.5 | 2 | MERGED | feat/C2a-biller-adapter (PR #58) |
+| D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | MERGED | feat/D2-compose-health-checks |
+| AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | MERGED | ci/AR2-Saga-Choreography (PR #63) |
 | A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | MERGED | feat/A5-concurrency-lock (PR #69) |
 | A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | REVIEW | feat/A6-audit-log |
 | B3 |  | Fraud chain | Adham | A3 | 1.5 | 3 | TODO | |
 | B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | TODO | |
 | C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | TODO |  |
-| D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | TODO | |
+| D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | REVIEW | feat/D3-notifications |
 | D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | TODO |  |
 | AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | TODO | |
 | B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | TODO | |
