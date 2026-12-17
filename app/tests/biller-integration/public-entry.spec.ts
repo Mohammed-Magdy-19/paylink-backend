@@ -53,11 +53,18 @@ describe('Biller Integration public entry', () => {
     expect(offenders).toEqual([]);
   });
 
+  // Biller wire types (electroco.dto.ts and so on) live in infrastructure/ and
+  // keep the .dto.ts suffix, so the ACL lint rule stops them leaving the module.
+  // The canonical types in domain/ and ports/ must never use that suffix.
   it('test_no_canonical_model_file_uses_the_dto_suffix', () => {
-    const dtoFiles = sourceFilesOutside(MODULE_DIR, '')
+    const canonicalDirs = ['domain', 'ports'].map((dir) => join(MODULE_DIR, dir));
+    const canonicalFiles = canonicalDirs.flatMap((dir) =>
+      sourceFilesOutside(dir, ''),
+    );
+    const dtoFiles = canonicalFiles
       .filter((file) => file.endsWith('.dto.ts'))
       .map((file) => relative(MODULE_DIR, file));
-    const modelFiles = sourceFilesOutside(MODULE_DIR, '').filter((file) =>
+    const modelFiles = canonicalFiles.filter((file) =>
       file.endsWith('.model.ts'),
     );
 

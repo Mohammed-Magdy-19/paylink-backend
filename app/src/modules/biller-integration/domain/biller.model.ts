@@ -29,7 +29,7 @@ export interface BillerInquiryResult {
 }
 
 // A payment is resubmitted only with the same paymentReference and
-// idempotencyKey (AGENTS.md rule 9, Q34).
+// idempotencyKey (AGENTS.md rule 9, Q38).
 export interface BillerPayRequest {
   readonly billerCode: BillerCode;
   readonly paymentReference: string;
@@ -39,7 +39,7 @@ export interface BillerPayRequest {
 }
 
 // pay never throws for a biller result: the outcome is explicit, so a caller
-// cannot catch an error and retry the submission (Q32).
+// cannot catch an error and retry the submission (Q36).
 export type BillerPayOutcome =
   // The biller completed the payment.
   | { readonly status: 'CONFIRMED'; readonly billerTransactionId: string }
@@ -47,7 +47,7 @@ export type BillerPayOutcome =
   | { readonly status: 'ACCEPTED'; readonly billerTransactionId: string }
   // The biller refused the payment. The payment may be failed and refunded.
   | { readonly status: 'REFUSED'; readonly reason: BillerRefusalReason }
-  // The biller certainly did not accept the submission (Q33). Safe to refuse.
+  // The biller certainly did not accept the submission (Q37). Safe to refuse.
   | { readonly status: 'UNAVAILABLE' }
   // The submission may have reached the biller. Never refund automatically.
   | { readonly status: 'UNKNOWN' };

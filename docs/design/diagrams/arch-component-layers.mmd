@@ -51,11 +51,13 @@ flowchart TD
             INT_APP["application/ (Adapter Factory & Retry Command)"]:::aclBox
             INT_DOM["domain/ (Canonical Biller Model & Error Codes)"]:::aclBox
             INT_PORT["ports/ (BillerAdapter Port + BillerAdapterFactory)"]:::aclBox
-            INT_INFRA["infrastructure/ (ElectroCo, AquaCo, TopUpNet, NetCo + cockatiel 3; FakeBillerAdapter for tests)"]:::aclBox
+            INT_INFRA["infrastructure/ (ElectroCo, AquaCo, TopUpNet, NetCo, one HTTP agent per biller; FakeBillerAdapter for tests)"]:::aclBox
+            INT_RES["resilience/ (per-biller circuit breaker, bulkhead and read retry, cockatiel 3)"]:::aclBox
             INT_API --> INT_APP
             INT_APP --> INT_DOM
             INT_APP --> INT_PORT
             INT_INFRA -.->|"implements"| INT_PORT
+            INT_RES -.->|"decorates adapters of"| INT_PORT
         end
 
         %% --- الوحدات الست الأخرى (مختصرة وتلتزم بنفس الطبقات الأربع) ---

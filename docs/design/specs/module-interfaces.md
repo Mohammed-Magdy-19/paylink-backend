@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Phase** | 1: Requirements, Design, DevOps Foundation |
-| **Version / Date** | v1.2 / 2026-12-16 |
+| **Version / Date** | v1.3 / 2026-12-17 |
 
 ---
 
@@ -66,7 +66,7 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 
 ## BillerAdapter port (frozen by C2a)
 
-**Status: FROZEN on 2026-12-16 (task C2a, issue #23).** B4a, C2b, C3, C4 and C5 code against this section. Any change needs a PR that edits this section first and is approved by the Architecture lead. Decisions behind it: `requirements.md` section 9, Q29 to Q36.
+**Status: FROZEN on 2026-12-16 (task C2a, issue #23).** B4a, C2b, C3, C4 and C5 code against this section. Any change needs a PR that edits this section first and is approved by the Architecture lead. Decisions behind it: `requirements.md` section 9, Q33 to Q40.
 
 ### Where it lives
 
@@ -76,8 +76,9 @@ Every code maps to existing stories in `requirements.md` section 6 and business 
 |---|---|
 | `domain/` | Canonical models (`biller.model.ts`), error taxonomy (`biller-error-code.ts`), `BillerError`. Plain TypeScript, no `@nestjs/*`. |
 | `ports/` | `BillerAdapter` and `BillerAdapterFactory` interfaces, the `BILLER_ADAPTER_FACTORY` injection token (a `Symbol`). |
-| `application/` | `RegistryBillerAdapterFactory` (internal, not exported). |
-| `infrastructure/` | `FakeBillerAdapter`. Real adapters arrive with C2b. |
+| `application/` | `RegistryBillerAdapterFactory`, `loadBillerIntegrationConfig`, `createBillerAdapters` (internal, not exported). |
+| `infrastructure/` | `FakeBillerAdapter`; the real adapters `electroco/`, `aquaco/`, `topupnet/` (each with its own `*.dto.ts` wire types) and `http/` (one HTTP client and agent per biller). Only the fake is exported. |
+| `resilience/` | `ResilientBillerAdapter`: per-biller circuit breaker, bulkhead and read retry (internal, not exported). |
 
 ### Port
 
@@ -162,7 +163,7 @@ A refusal also carries a canonical **reason**, `BILLER_REFUSAL_REASONS`: `INVALI
 
 ### Factory and module
 
-`BillerIntegrationModule.register(adapters)` builds the factory when the module is declared and exports only `BILLER_ADAPTER_FACTORY`. An empty or duplicate `billerCode` throws at that moment, so a misconfiguration stops the application before it starts. `resolve` is case-sensitive. The module is not imported by `AppModule` yet: B4a and C2b do that. C2b replaces the explicit adapter list with one built from configuration; no configuration ever selects the fake.
+`BillerIntegrationModule.register(adapters)` builds the factory when the module is declared and exports only `BILLER_ADAPTER_FACTORY`. An empty or duplicate `billerCode` throws at that moment, so a misconfiguration stops the application before it starts. `resolve` is case-sensitive. The module is not imported by `AppModule` yet: B4a and C2b do that. `registerFromConfig(config)` and `registerFromEnv(env = process.env)` (C2b) build the adapters of the billers named in `BILLERS_ENABLED`, each wrapped in `ResilientBillerAdapter`, and call `register`; no configuration ever selects the fake. The export surface of `index.ts` is unchanged by C2b.
 
 ### Fake adapter
 
@@ -183,9 +184,35 @@ A resubmitted `paymentReference` replays the first outcome and is processed once
 
 `app/tests/biller-integration/biller-adapter.contract.ts` exports `describeBillerAdapterContract(name, createHarness)`. Every adapter must pass it: the fake does today, and C2b runs it against each real adapter with its mock biller.
 
-### Not part of C2a
+### Real adapters, resilience and configuration (C2b)
 
-Resilience policies (retry, circuit breaker, bulkhead, timeout) and the configuration-driven factory are C2b. TopUpNet callback handling is C5, the retry scheduler C4, SMS text C3, and settlement files A7.
+Decisions Q42 to Q48 in `requirements.md` section 9.
+
+| Biller | Required `fields` keys | Notes |
+|---|---|---|
+| ELECTROCO (JSON) | `meterNumber`; `pay` also needs `billReference` | `Idempotency-Key` header on `POST /v1/payments`. |
+| AQUACO (SOAP/XML) | `subscriberNo`; `pay` also needs `billReference` (sent as `InvoiceCode`) | Input is XML-escaped; a reply with a DOCTYPE or ENTITY is rejected. |
+| TOPUPNET (async) | `phoneNumber` | `inquiry` throws `NO_LIVE_INQUIRY` and sends nothing; `pay` returns `ACCEPTED` and the result arrives later (callback is C5). |
+
+`billReference` is a reserved key: the C2a `BillerPayRequest` has no field for the bill reference, so the caller copies it from the inquiry result into `fields` (Q42).
+
+Transport failures map to `pay` outcomes (Q43): connection refused, DNS failure and HTTP 503 mean the biller certainly did not accept the payment (`UNAVAILABLE`); a timeout, a reset or any other failure after the request may have been sent is `UNKNOWN` and is never compensated automatically.
+
+`ResilientBillerAdapter(inner, config)` adds, per biller and in this order:
+
+| Policy | Applies to | Behaviour |
+|---|---|---|
+| Circuit breaker | every call | Opens after `breakerFailureThreshold` consecutive failures (`BILLER_UNAVAILABLE`, `UNAVAILABLE` or `UNKNOWN` pay outcomes, failed probes; Q44). Refusals and not-found never count. Half-opens after `breakerHalfOpenAfterMs`. |
+| Bulkhead (semaphore) | every call | `maxConcurrent` calls at once plus `queueSize` waiting. A full bulkhead is load, not a biller failure, so it does not open the circuit. |
+| Retry | `inquiry` and `queryStatus` only | `retryAttempts` more tries, `retryBaseDelayMs` apart, only on `BILLER_UNAVAILABLE`. `pay` is never retried here. |
+
+An open circuit or full bulkhead makes `pay` return `UNAVAILABLE` before anything is sent, and makes reads throw `BILLER_UNAVAILABLE` (Q45). `isAvailable` never throws.
+
+Configuration (Q46) comes from the environment and has no defaults in code: `BILLERS_ENABLED` plus, for each enabled biller `<CODE>`, `BILLER_<CODE>_BASE_URL`, `_TIMEOUT_MS`, `_MAX_CONCURRENT`, `_QUEUE_SIZE`, `_BREAKER_FAILURE_THRESHOLD`, `_BREAKER_HALF_OPEN_AFTER_MS`, `_RETRY_ATTEMPTS`, `_RETRY_BASE_DELAY_MS`, and `BILLER_TOPUPNET_CALLBACK_URL`. A missing or invalid value stops the start-up and names the variable, never its value. Values are listed in `.env.example`.
+
+### Not part of C2b
+
+TopUpNet callback handling is C5, the retry scheduler C4, SMS text C3, and settlement files A7.
 
 ---
 
@@ -195,6 +222,8 @@ Resilience policies (retry, circuit breaker, bulkhead, timeout) and the configur
 |---|---|
 | US-01, US-04, US-06, US-08, US-09, US-10, US-11, US-13, US-15, US-18, US-19, US-21 | `test_error_codes_returned` |
 | US-15 (C2a) | `test_three_billers_same_interface`, `test_one_biller_unavailable_does_not_affect_another_biller`, `test_biller_error_codes_are_the_five_specified_codes`, `test_contract_resubmitting_a_payment_reference_is_processed_once`, `test_biller_dto_not_imported_outside_integration` |
+| US-15 (C2b) | `test_electroco_pay_%s_is_unavailable_because_nothing_was_accepted` and the matching AquaCo and TopUpNet adapter tests, `test_open_circuit_refuses_a_payment_before_anything_is_sent`, `test_semaphore_limits_concurrent_payments_to_the_configured_number`, `test_config_has_no_default_for_%s_and_names_it_when_missing`, `test_register_from_env_fails_at_declaration_when_a_setting_is_missing` |
+| NFR-3 (C2b) | `test_electroco_down_50_aquaco_payments_still_succeed`, `test_circuit_state_is_per_biller_one_open_circuit_does_not_affect_another` |
 | US-29 (C2a part) | `test_factory_resolves_the_adapter_registered_for_a_biller_code`, `test_factory_unknown_biller_code_is_biller_unavailable` |
 
 ---
@@ -215,5 +244,6 @@ Resilience policies (retry, circuit breaker, bulkhead, timeout) and the configur
 | 1.0 | _2026-11-25_ | _Adham Mohamed_ | Split from the former specs.md (removed) |
 | 1.1 | _2026-12-08_ | _Team (X0)_ | Recorded Phase 2 X0 decisions (TypeORM, `decimal.js`, RabbitMQ candidate) |
 | 1.2 | _2026-12-16_ | _Team (C2a)_ | Froze the `BillerAdapter` port, canonical models, biller error-code taxonomy and factory and fake adapter contract |
+| 1.3 | _2026-12-17_ | _Team (C2b)_ | Added the real adapters, the `billReference` reserved key, transport-failure mapping, per-biller resilience, and environment configuration. The public entry surface is unchanged |
 
 Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transitions.md](state-transitions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).
