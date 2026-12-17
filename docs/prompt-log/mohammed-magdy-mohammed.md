@@ -20,6 +20,7 @@
 | P-44 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D2`) | Antigravity / Gemini | [Implement D2 Compose stack and /health/ready](#p-44-implement-d2-compose-stack-and-healthready) | Added `GET /health/ready` (`test_ready_fails_when_database_down`), wired `docker-compose.yml` migrations and `service_healthy` dependencies for all 5 services (`db`, `app`, 3 mock billers), fixed `@modules/*` runtime imports in `app.module.ts`, and verified all 5 containers healthy with `450/450` tests. | DRAFT: verdict pending — Initial `app.module.ts` used `@modules/*` TypeScript path aliases which failed at runtime under `node dist/main.js`; switched to relative public-entry imports. |
 | P-45 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 Notifications (`D3`) | Antigravity / Gemini | [Implement D3 Notifications module with TDD](#p-45-implement-d3-notifications-module-with-tdd) | Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed. | DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`. |
 | P-46 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D6`) | Antigravity / Gemini | [Implement D6 rolling deploy and rollback](#p-46-implement-d6-rolling-deploy-and-rollback) | Added `APP_IMAGE_TAG` in `docker-compose.yml`, `scripts/deploy.cjs` + `scripts/deploy.sh`, `test_deploy_rolls_back_when_health_fails`, CI `deploy` job on `main`, and `docs/deploy.md`; verified `51/51` suites (`527/527` tests) and live Docker rollback (`v2-bad` → `v1-good`). | DRAFT: verdict pending — Initial `scripts/deploy.mjs` used ESM syntax which Jest (CommonJS) could not import without flags; switched to `scripts/deploy.cjs` + `deploy.d.cts`. |
+| P-47 | `2026-12-17` | Mohammed Magdy Mohammed | Architecture (`AR4`) | Antigravity / Gemini | [Create ADR-004 message broker and arch-event-driven.mmd](#p-47-create-adr-004-message-broker-and-arch-event-drivenmmd) | Drafted `docs/adr/004-message-broker.md` (Status: `Proposed`, Option B: RabbitMQ + Transactional Outbox + 3-retry DLQ + `processed_events` + Claim Check) and rendered `docs/design/diagrams/arch-event-driven.mmd` via `mmdc`. | DRAFT: verdict pending |
 
 ---
 
@@ -606,3 +607,15 @@ D6 Deploy on main (self-hosted runner or compose on a team laptop): recreate wit
 
 Answer summary: Added `APP_IMAGE_TAG` in `docker-compose.yml`, `scripts/deploy.cjs` + `scripts/deploy.sh`, `test_deploy_rolls_back_when_health_fails`, CI `deploy` job on `main`, and `docs/deploy.md`; verified `51/51` suites (`527/527` tests) and live Docker rollback (`v2-bad` → `v1-good`).
 Verdict: DRAFT: verdict pending — Initial `scripts/deploy.mjs` used ESM syntax which Jest (CommonJS) could not import without flags; switched to `scripts/deploy.cjs` + `deploy.d.cts`.
+
+### P-47: Create ADR-004 message broker and arch-event-driven.mmd
+
+```text
+/lean-loop
+/p2-next
+/p2-adr
+AR4: ADR-004 message broker + event-driven diagram (NFR-2, 3, Mohammed, AR2, Queue Leveling, Competing Consumers, Idempotent Consumer, Quarantine, Claim Check, Sequential Convoy)
+```
+
+Answer summary: Drafted `docs/adr/004-message-broker.md` (Status: `Proposed`, Option B: RabbitMQ + Transactional Outbox + 3-retry DLQ + `processed_events` + Claim Check) and rendered `docs/design/diagrams/arch-event-driven.mmd` via `mmdc`.
+Verdict: DRAFT: verdict pending

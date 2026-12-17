@@ -1,0 +1,62 @@
+%% Purpose: Event-driven architecture for Notifications (D5a) and Reconciliation (D5b) via RabbitMQ (ADR-004 / AR4)
+%% Last updated: 2026-12-17
+%% Related stories & NFRs: US-22, US-23, US-26, NFR-2, NFR-3, Q16, Hard Case 5, Hard Case 7
+
+flowchart LR
+
+    classDef syncBox fill:#e8f4fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
+    classDef brokerBox fill:#fff3e0,stroke:#ef6c00,stroke-width:2px,color:#e65100
+    classDef workerBox fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
+    classDef storeBox fill:#f5f5f5,stroke:#616161,stroke-width:2px,color:#212121
+    classDef dlqBox fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#b71c1c
+
+    %% =========================================================
+    %% 1. Synchronous Money Path + Transactional Outbox (ADR-002)
+    %% =========================================================
+    subgraph SYNC["Synchronous Money Path (ADR-002)"]
+        direction TB
+        PAY["Payment Processing<br/>(Hold / Confirm / Refund Tx)"]:::syncBox
+        OUTBOX[("PostgreSQL 18<br/>outbox_events + ledger_entries")]:::storeBox
+        RELAY["Outbox Relay Worker"]:::syncBox
+        PAY -->|"atomic single DB tx"| OUTBOX
+        OUTBOX -->|"poll unpublished"| RELAY
+    end
+
+    %% =========================================================
+    %% 2. RabbitMQ Broker (ADR-004)
+    %% =========================================================
+    subgraph BROKER["RabbitMQ Broker (Compose Service)"]
+        direction TB
+        EX["Topic Exchange<br/>paylink.events"]:::brokerBox
+        Q_NOTIF["notifications.queue<br/>(Load Leveling)"]:::brokerBox
+        Q_RECON["reconciliation.queue"]:::brokerBox
+        DLQ["paylink.dlq<br/>(Quarantine after 3 retries)"]:::dlqBox
+
+        EX -->|"payment.completed / failed / refunded"| Q_NOTIF
+        EX -->|"settlement.ready / payment.*"| Q_RECON
+        Q_NOTIF -->|"3 failed attempts"| DLQ
+        Q_RECON -->|"poison message"| DLQ
+    end
+
+    RELAY -->|"publish eventId + version"| EX
+
+    %% =========================================================
+    %% 3. Consumers (D5a Notifications & D5b Reconciliation)
+    %% =========================================================
+    subgraph CONSUMERS["Idempotent Workers"]
+        direction TB
+        W_NOTIF["Notifications Workers<br/>(Competing Consumers: 2+ replicas)"]:::workerBox
+        W_RECON["Reconciliation Worker<br/>(Pipes & Filters)"]:::workerBox
+        DEDUPE[("processed_events<br/>(eventId + version)")]:::storeBox
+        VOL[("Shared Volume<br/>Settlement CSV Files")]:::storeBox
+        SMS["Simulated SMS / Push Provider<br/>(Q16: never alters payment state)"]:::storeBox
+
+        W_NOTIF -->|"check / insert eventId"| DEDUPE
+        W_RECON -->|"check / insert eventId"| DEDUPE
+        W_NOTIF -->|"send SMS & Push"| SMS
+        W_RECON -->|"Claim Check: read by fileId & path"| VOL
+    end
+
+    Q_NOTIF -->|"deliver"| W_NOTIF
+    Q_RECON -->|"deliver {fileId, checksum, path}"| W_RECON
+    DLQ -.->|"mark UNDELIVERED (US-23)"| W_NOTIF
