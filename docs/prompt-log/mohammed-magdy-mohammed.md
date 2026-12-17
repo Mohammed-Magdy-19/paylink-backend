@@ -17,6 +17,8 @@
 | P-17 | `2026-12-09` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D1`) | Antigravity / Gemini | [Implement Task D1 (CI quality gates)](#p-17-implement-task-d1-ci-quality-gates) | Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`. | DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`. |
 | P-18 | `2026-12-13` | Mohammed | Architecture (`AR1`) | Antigravity / Gemini | [Create ADR-001 and arch-component-layers.mmd](#p-17-create-adr-001-and-arch-component-layersmmd) | Created `docs/adr/000-template.md`, `docs/adr/001-architecture-style.md` (Status: `Proposed`, Option D), and `docs/design/diagrams/arch-component-layers.mmd` (rendered via `mmdc`); removed `component-modules.mmd`. | DRAFT: verdict pending — First draft needed 4 fixes: explicit `component-modules.mmd` replacement, `Audit Log` as `shared/db/` repository, `decimal.js` + `Money` clarification, and locking Prisma 7 + `$queryRaw`. |
 | P-31 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 / C2a implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2a BillerAdapter port, fake adapter and factory](#p-31-implement-c2a-billeradapter-port-fake-adapter-and-factory) | Added the `BillerAdapter` port, canonical models, a five-code biller error taxonomy, `RegistryBillerAdapterFactory`, `FakeBillerAdapter`, a reusable adapter contract suite and an ACL boundary test; froze the contract in `module-interfaces.md` v1.2; updated FR-15 traceability, the ACL and Circuit Breaker rows and `arch-component-layers.mmd`. All 116 biller tests pass; the only failing suites need Docker. | DRAFT: verdict pending — Team must verify the frozen contract, the Q29–Q36 proposals, and the `ports/` folder versus ADR-001 §4.2 before accepting. |
+| P-44 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D2`) | Antigravity / Gemini | [Implement D2 Compose stack and /health/ready](#p-44-implement-d2-compose-stack-and-healthready) | Added `GET /health/ready` (`test_ready_fails_when_database_down`), wired `docker-compose.yml` migrations and `service_healthy` dependencies for all 5 services (`db`, `app`, 3 mock billers), fixed `@modules/*` runtime imports in `app.module.ts`, and verified all 5 containers healthy with `450/450` tests. | DRAFT: verdict pending — Initial `app.module.ts` used `@modules/*` TypeScript path aliases which failed at runtime under `node dist/main.js`; switched to relative public-entry imports. |
+| P-45 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 Notifications (`D3`) | Antigravity / Gemini | [Implement D3 Notifications module with TDD](#p-45-implement-d3-notifications-module-with-tdd) | Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed. | DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`. |
 
 ---
 
@@ -452,3 +454,24 @@ Implement Phase 2 Task D1 (`ci/D1-quality-gates`):
 
 Answer summary: Aligned `.nvmrc`, `app/Dockerfile`, and `app/package.json` on Node 26; reworked `.github/workflows/ci.yml` (`lint`, `test`, `images`, `diagrams`); added `dependency-cruiser@^16` boundary rules, 70% domain coverage gate, `mmdc` render check, and `docs/ci.md`.
 Verdict: DRAFT: verdict pending — Initial `eslint-plugin-boundaries@^7` experiment did not fire under ESLint 9 flat config without an external TS resolver, so switched to `dependency-cruiser@^16`; caught existing parse error in `sequence-refund-failed.mmd`.
+
+### P-44: Implement D2 Compose stack and /health/ready
+
+```text
+/p2-next
+Start in: D2 Compose: app, db, mock billers; Dockerfile per runnable component; health checks on every service (NFR-9, Mohammed, C1, A2, Health Endpoint Monitoring)
+```
+
+Answer summary: Added `GET /health/ready` (`test_ready_fails_when_database_down`), wired `docker-compose.yml` migrations and `service_healthy` dependencies for all 5 services (`db`, `app`, 3 mock billers), fixed `@modules/*` runtime imports in `app.module.ts`, and verified all 5 containers healthy with `450/450` tests.
+Verdict: DRAFT: verdict pending — Initial `app.module.ts` used `@modules/*` TypeScript path aliases which failed at runtime under `node dist/main.js`; switched to relative public-entry imports.
+
+### P-45: Implement D3 Notifications module with TDD
+
+```text
+/lean-loop
+/p2-next
+D3 Notifications: templates, Observer (in-process events), 3 retries then undelivered, never changes payment state (US-22, 23, HC 5, Mohammed, B2, AR2, Pub/Sub, Retry, Choreography)
+```
+
+Answer summary: Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed.
+Verdict: DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`.
