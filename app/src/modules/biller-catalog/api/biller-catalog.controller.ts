@@ -22,6 +22,7 @@ import {
   BillerNotFoundError,
   DuplicateBillerCodeError,
   InvalidFieldDefinitionError,
+  InvalidServiceAmountRangeError,
 } from '../domain/biller-catalog.errors';
 import {
   BillerResponseDto,
@@ -112,7 +113,10 @@ function mapCatalogError(error: unknown): Error {
   if (error instanceof DuplicateBillerCodeError) {
     return new ConflictException(error.message);
   }
-  if (error instanceof InvalidFieldDefinitionError) {
+  if (
+    error instanceof InvalidFieldDefinitionError ||
+    error instanceof InvalidServiceAmountRangeError
+  ) {
     return new UnprocessableEntityException(error.message);
   }
   if (error instanceof Error) {

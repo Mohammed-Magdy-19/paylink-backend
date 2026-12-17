@@ -28,6 +28,16 @@ export class InvalidFieldDefinitionError extends Error {
   }
 }
 
+export class InvalidServiceAmountRangeError extends DomainError {
+  constructor(serviceCode: string) {
+    super(
+      ErrorCode.INVALID_AMOUNT,
+      `Service ${serviceCode} minAmount must not exceed maxAmount`,
+    );
+    this.name = 'InvalidServiceAmountRangeError';
+  }
+}
+
 export class CatalogValidationError extends Error {
   constructor(
     public readonly errors: Readonly<Record<string, readonly string[]>>,

@@ -1,6 +1,7 @@
 import { expectInvalid, expectValid } from '../../../../src/shared';
 import {
   CreateBillerDto,
+  InquiryDto,
   UpdateBillerDto,
 } from '@modules/biller-catalog';
 
@@ -78,6 +79,35 @@ describe('Biller Catalog DTOs', () => {
       UpdateBillerDto,
       { name: 'Valid', unknownProp: true },
       'unknownProp',
+    );
+  });
+
+  it('validates InquiryDto shape (billerId UUID, fields object, no extra props)', async () => {
+    const valid = await expectValid(InquiryDto, {
+      billerId: '11111111-1111-4111-8111-111111111111',
+      fields: { meterNumber: '1234567890' },
+    });
+    expect(valid.billerId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(valid.fields).toEqual({ meterNumber: '1234567890' });
+
+    await expectInvalid(
+      InquiryDto,
+      { billerId: 'not-a-uuid', fields: {} },
+      'billerId',
+    );
+    await expectInvalid(
+      InquiryDto,
+      { billerId: '11111111-1111-4111-8111-111111111111', fields: 'bad' },
+      'fields',
+    );
+    await expectInvalid(
+      InquiryDto,
+      {
+        billerId: '11111111-1111-4111-8111-111111111111',
+        fields: {},
+        extra: 'nope',
+      },
+      'extra',
     );
   });
 });

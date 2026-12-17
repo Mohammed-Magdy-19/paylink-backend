@@ -127,7 +127,17 @@ describe('BillerCatalogController (HTTP)', () => {
     expect(fieldsRes.body).toHaveLength(1);
     expect(fieldsRes.body[0].fields[0].key).toBe('meterNumber');
 
-    // Non-admin cannot update or disable
+    // Unauthenticated callers cannot update or disable (401 Unauthorized)
+    simulatedRole = undefined;
+    await request(app.getHttpServer())
+      .patch(`/billers/${billerId}`)
+      .send({ name: 'Nope' })
+      .expect(401);
+    await request(app.getHttpServer())
+      .patch(`/billers/${billerId}/disable`)
+      .expect(401);
+
+    // Non-admin cannot update or disable (403 Forbidden)
     simulatedRole = 'CUSTOMER';
     await request(app.getHttpServer())
       .patch(`/billers/${billerId}`)
@@ -137,8 +147,8 @@ describe('BillerCatalogController (HTTP)', () => {
       .patch(`/billers/${billerId}/disable`)
       .expect(403);
 
-    // Admin partial update preserves omitted fields
-    simulatedRole = 'ADMIN';
+    // Admin partial update preserves omitted fields (lowercase 'admin' normalized by RolesGuard)
+    simulatedRole = 'admin';
     const patchRes = await request(app.getHttpServer())
       .patch(`/billers/${billerId}`)
       .send({ name: 'ElectroCo Updated' })
@@ -146,7 +156,7 @@ describe('BillerCatalogController (HTTP)', () => {
     expect(patchRes.body.name).toBe('ElectroCo Updated');
     expect(patchRes.body.code).toBe('ELECTROCO');
 
-    // Admin disable -> excluded from GET /billers and GET /billers/:id/fields returns 404/400?
+    // Admin disable -> excluded from GET /billers and GET /billers/:id/fields returns 400 BILLER_UNAVAILABLE
     const disableRes = await request(app.getHttpServer())
       .patch(`/billers/${billerId}/disable`)
       .expect(200);
@@ -156,5 +166,10 @@ describe('BillerCatalogController (HTTP)', () => {
       .get('/billers')
       .expect(200);
     expect(afterDisableList.body).toHaveLength(0);
+
+    const disabledFieldsRes = await request(app.getHttpServer())
+      .get(`/billers/${billerId}/fields`)
+      .expect(400);
+    expect(disabledFieldsRes.body.code).toBe('BILLER_UNAVAILABLE');
   });
 });

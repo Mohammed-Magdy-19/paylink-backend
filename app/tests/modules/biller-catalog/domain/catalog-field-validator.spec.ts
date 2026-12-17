@@ -114,6 +114,12 @@ describe('CatalogFieldValidator (domain)', () => {
         meterNumber: 1234567890,
       }),
     ).toThrow(CatalogValidationError);
+
+    expect(() =>
+      validator.validate(definitions, {
+        meterNumber: '   ',
+      }),
+    ).toThrow(CatalogValidationError);
   });
 
   it('rejects non-object fields payloads safely', () => {
