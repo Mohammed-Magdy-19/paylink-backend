@@ -1,9 +1,8 @@
 import { HttpService } from '@nestjs/axios';
 import { ErrorCode } from '../../../../shared/errors/error-code';
-import { BillerError, BillerOperation } from '../../domain/biller-error';
+import { BillerError } from '../../domain/biller-error';
 import {
   BillerCode,
-  BillerFields,
   BillerInquiryRequest,
   BillerInquiryResult,
   BillerPayOutcome,
@@ -13,18 +12,19 @@ import {
 } from '../../domain/biller.model';
 import { BillerAdapter } from '../../ports/biller-adapter.port';
 import { HttpResult, sendRequest } from '../http/biller-http';
+import {
+  assertOwnBiller,
+  billerError,
+  isClientError,
+  isSuccess,
+  isSuccessReply,
+  payOutcomeForFailure,
+  requiredField,
+} from '../http/adapter-support';
 import { readRefusalCode, readTopUp, refusalReasonOf } from './topupnet.dto';
 
 const BILLER_CODE: BillerCode = 'TOPUPNET';
 const NOT_FOUND = 404;
-
-function isSuccess(status: number): boolean {
-  return status >= 200 && status < 300;
-}
-
-function isClientError(status: number): boolean {
-  return status >= 400 && status < 500;
-}
 
 export interface TopUpNetAdapterOptions {
   // Where TopUpNet sends its result later (handled by C5, not by this adapter).
@@ -44,7 +44,7 @@ export class TopUpNetAdapter implements BillerAdapter {
 
   // TopUpNet has no bill: the customer gives a phone number and an amount.
   inquiry(request: BillerInquiryRequest): Promise<BillerInquiryResult> {
-    this.assertOwn(request.billerCode);
+    assertOwnBiller('TopUpNetAdapter', BILLER_CODE, request.billerCode);
     return Promise.reject(
       new BillerError(ErrorCode.NO_LIVE_INQUIRY, {
         billerCode: BILLER_CODE,
@@ -54,8 +54,8 @@ export class TopUpNetAdapter implements BillerAdapter {
   }
 
   async pay(request: BillerPayRequest): Promise<BillerPayOutcome> {
-    this.assertOwn(request.billerCode);
-    const phoneNumber = this.requiredField(request.fields, 'phoneNumber');
+    assertOwnBiller('TopUpNetAdapter', BILLER_CODE, request.billerCode);
+    const phoneNumber = requiredField('TopUpNet', request.fields, 'phoneNumber');
 
     const result = await sendRequest(this.http, {
       method: 'POST',
@@ -74,7 +74,7 @@ export class TopUpNetAdapter implements BillerAdapter {
   }
 
   async queryStatus(request: BillerStatusRequest): Promise<BillerStatusResult> {
-    this.assertOwn(request.billerCode);
+    assertOwnBiller('TopUpNetAdapter', BILLER_CODE, request.billerCode);
 
     const result = await sendRequest(this.http, {
       method: 'GET',
@@ -97,18 +97,18 @@ export class TopUpNetAdapter implements BillerAdapter {
     if (topUp?.status === 'failed') {
       return { status: 'REFUSED', reason: refusalReasonOf(topUp.reasonCode) };
     }
-    throw this.unavailable('queryStatus', result);
+    throw billerError(ErrorCode.BILLER_UNAVAILABLE, BILLER_CODE, 'queryStatus', result);
   }
 
   async isAvailable(): Promise<boolean> {
     const result = await sendRequest(this.http, { method: 'GET', url: '/health' });
-    return result.kind === 'reply' && isSuccess(result.reply.status);
+    return isSuccessReply(result);
   }
 
   // Never throws for a biller result: an unreadable answer after sending is UNKNOWN.
   private payOutcomeOf(result: HttpResult): BillerPayOutcome {
     if (result.kind === 'failure') {
-      return result.failure === 'NOT_ACCEPTED' ? { status: 'UNAVAILABLE' } : { status: 'UNKNOWN' };
+      return payOutcomeForFailure(result.failure);
     }
     const { status, data } = result.reply;
     if (isSuccess(status)) {
@@ -124,28 +124,6 @@ export class TopUpNetAdapter implements BillerAdapter {
     return { status: 'UNKNOWN' };
   }
 
-  private unavailable(operation: BillerOperation, result: HttpResult): BillerError {
-    const cause = result.kind === 'failure' ? result.cause : result.reply.status;
-    return new BillerError(ErrorCode.BILLER_UNAVAILABLE, {
-      billerCode: BILLER_CODE,
-      operation,
-      cause,
-    });
-  }
 
-  // A request for another biller, or without a field the biller needs, is a
-  // programming error: a plain Error, thrown before anything is sent.
-  private assertOwn(billerCode: BillerCode): void {
-    if (billerCode !== BILLER_CODE) {
-      throw new Error(`TopUpNetAdapter cannot handle biller ${billerCode}`);
-    }
-  }
 
-  private requiredField(fields: BillerFields, key: string): string {
-    const value = fields[key];
-    if (value === undefined || value.trim() === '') {
-      throw new Error(`TopUpNet requires fields.${key}`);
-    }
-    return value;
-  }
 }

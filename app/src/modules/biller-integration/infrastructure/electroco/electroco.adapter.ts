@@ -1,10 +1,7 @@
 import { HttpService } from '@nestjs/axios';
-import { Money } from '../../../../shared/money/money';
-import { BillerError, BillerOperation } from '../../domain/biller-error';
 import { ErrorCode } from '../../../../shared/errors/error-code';
 import {
   BillerCode,
-  BillerFields,
   BillerInquiryRequest,
   BillerInquiryResult,
   BillerPayOutcome,
@@ -14,15 +11,19 @@ import {
 } from '../../domain/biller.model';
 import { BillerAdapter } from '../../ports/biller-adapter.port';
 import { HttpResult, sendRequest } from '../http/biller-http';
+import {
+  assertOwnBiller,
+  billerError,
+  isClientError,
+  parseMoney,
+  payOutcomeForFailure,
+  requiredField,
+} from '../http/adapter-support';
 import { readBill, readErrorCode, readPayment, refusalReasonOf } from './electroco.dto';
 
 const BILLER_CODE: BillerCode = 'ELECTROCO';
 const OK = 200;
 const NOT_FOUND = 404;
-
-function isClientError(status: number): boolean {
-  return status >= 400 && status < 500;
-}
 
 // ElectroCo v1: synchronous REST / JSON (docs/design/billers/electroco-v1.md).
 export class ElectroCoAdapter implements BillerAdapter {
@@ -31,8 +32,8 @@ export class ElectroCoAdapter implements BillerAdapter {
   constructor(private readonly http: HttpService) {}
 
   async inquiry(request: BillerInquiryRequest): Promise<BillerInquiryResult> {
-    this.assertOwn(request.billerCode);
-    const meterNumber = this.requiredField(request.fields, 'meterNumber');
+    assertOwnBiller('ElectroCoAdapter', BILLER_CODE, request.billerCode);
+    const meterNumber = requiredField('ElectroCo', request.fields, 'meterNumber');
 
     const result = await sendRequest(this.http, {
       method: 'GET',
@@ -40,14 +41,14 @@ export class ElectroCoAdapter implements BillerAdapter {
     });
 
     if (result.kind === 'reply' && result.reply.status === NOT_FOUND) {
-      throw this.error(ErrorCode.BILL_NOT_FOUND, 'inquiry');
+      throw billerError(ErrorCode.BILL_NOT_FOUND, BILLER_CODE, 'inquiry');
     }
     const bill = result.kind === 'reply' && result.reply.status === OK
       ? readBill(result.reply.data)
       : null;
-    const amountDue = bill !== null ? this.moneyOf(bill.amount) : null;
+    const amountDue = bill !== null ? parseMoney(bill.amount) : null;
     if (bill === null || amountDue === null) {
-      throw this.error(ErrorCode.BILLER_UNAVAILABLE, 'inquiry', this.causeOf(result));
+      throw billerError(ErrorCode.BILLER_UNAVAILABLE, BILLER_CODE, 'inquiry', result);
     }
     return {
       billerCode: BILLER_CODE,
@@ -58,9 +59,9 @@ export class ElectroCoAdapter implements BillerAdapter {
   }
 
   async pay(request: BillerPayRequest): Promise<BillerPayOutcome> {
-    this.assertOwn(request.billerCode);
-    const meterNumber = this.requiredField(request.fields, 'meterNumber');
-    const billReference = this.requiredField(request.fields, 'billReference');
+    assertOwnBiller('ElectroCoAdapter', BILLER_CODE, request.billerCode);
+    const meterNumber = requiredField('ElectroCo', request.fields, 'meterNumber');
+    const billReference = requiredField('ElectroCo', request.fields, 'billReference');
 
     const result = await sendRequest(this.http, {
       method: 'POST',
@@ -79,7 +80,7 @@ export class ElectroCoAdapter implements BillerAdapter {
   }
 
   async queryStatus(request: BillerStatusRequest): Promise<BillerStatusResult> {
-    this.assertOwn(request.billerCode);
+    assertOwnBiller('ElectroCoAdapter', BILLER_CODE, request.billerCode);
 
     const result = await sendRequest(this.http, {
       method: 'GET',
@@ -98,7 +99,7 @@ export class ElectroCoAdapter implements BillerAdapter {
     if (payment?.status === 'REFUSED') {
       return { status: 'REFUSED', reason: refusalReasonOf(payment.errorCode) };
     }
-    throw this.error(ErrorCode.BILLER_UNAVAILABLE, 'queryStatus', this.causeOf(result));
+    throw billerError(ErrorCode.BILLER_UNAVAILABLE, BILLER_CODE, 'queryStatus', result);
   }
 
   async isAvailable(): Promise<boolean> {
@@ -109,7 +110,7 @@ export class ElectroCoAdapter implements BillerAdapter {
   // Never throws for a biller result: an unreadable answer after sending is UNKNOWN.
   private payOutcomeOf(result: HttpResult): BillerPayOutcome {
     if (result.kind === 'failure') {
-      return result.failure === 'NOT_ACCEPTED' ? { status: 'UNAVAILABLE' } : { status: 'UNKNOWN' };
+      return payOutcomeForFailure(result.failure);
     }
     const { status, data } = result.reply;
     if (status === OK) {
@@ -125,35 +126,8 @@ export class ElectroCoAdapter implements BillerAdapter {
     return { status: 'UNKNOWN' };
   }
 
-  private moneyOf(text: string): Money | null {
-    try {
-      return Money.fromString(text);
-    } catch {
-      return null;
-    }
-  }
 
-  private causeOf(result: HttpResult): unknown {
-    return result.kind === 'failure' ? result.cause : result.reply.status;
-  }
 
-  private error(code: ErrorCode.BILL_NOT_FOUND | ErrorCode.BILLER_UNAVAILABLE, operation: BillerOperation, cause?: unknown): BillerError {
-    return new BillerError(code, { billerCode: BILLER_CODE, operation, cause });
-  }
 
-  // A request for another biller, or without a field the biller needs, is a
-  // programming error: a plain Error, thrown before anything is sent.
-  private assertOwn(billerCode: BillerCode): void {
-    if (billerCode !== BILLER_CODE) {
-      throw new Error(`ElectroCoAdapter cannot handle biller ${billerCode}`);
-    }
-  }
 
-  private requiredField(fields: BillerFields, key: string): string {
-    const value = fields[key];
-    if (value === undefined || value.trim() === '') {
-      throw new Error(`ElectroCo requires fields.${key}`);
-    }
-    return value;
-  }
 }
