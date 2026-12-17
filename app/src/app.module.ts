@@ -1,11 +1,19 @@
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AccountsWalletModule } from './modules/accounts-wallet';
 import { BillerCatalogModule } from './modules/biller-catalog';
+import { NotificationsModule } from './modules/notifications';
 import { DatabaseModule } from './shared/db';
 import { HealthController } from './health.controller';
 
 @Module({
-  imports: [DatabaseModule, AccountsWalletModule, BillerCatalogModule],
+  imports: [
+    EventEmitterModule.forRoot(),
+    DatabaseModule,
+    AccountsWalletModule,
+    BillerCatalogModule,
+    NotificationsModule.register(),
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

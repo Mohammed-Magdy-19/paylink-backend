@@ -3,7 +3,6 @@ import { Test } from '@nestjs/testing';
 import {
   NotificationsModule,
   NotificationsService,
-  NOTIFICATION_SENDER,
   type NotificationSenderPort,
   type PaymentCompletedNotificationEvent,
   type PaymentFailedNotificationEvent,
@@ -22,8 +21,6 @@ describe('Notifications Module (D3 — US-22, US-23, HC 5)', () => {
         key: 'notification.retries',
         value: '3',
         valueType: 'integer',
-        updatedAt: new Date(),
-        updatedBy: 'seed',
       },
     ]);
     configService = new ConfigService(store);
@@ -124,7 +121,7 @@ describe('Notifications Module (D3 — US-22, US-23, HC 5)', () => {
   it('US-22 / Q16: test_notification_failure_never_changes_payment_state', async () => {
     sender.send.mockRejectedValue(new Error('SMS provider timeout'));
 
-    let paymentState = 'Completed';
+    const paymentState = 'Completed';
     await expect(
       emitter.emitAsync('payment.completed', {
         paymentId: 'pay-4',
