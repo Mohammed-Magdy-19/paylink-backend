@@ -32,7 +32,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | MERGED | feat/C2b-real-adapters (PR #74) |
 | D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | MERGED | feat/D3-notifications (PR #75) |
 | D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | MERGED | feat/D6-deploy-rollback (PR #76) |
-| AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | REVIEW | docs/AR4-message-broker |
+| AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | MERGED | docs/AR4-message-broker |
 | B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | TODO | |
 | C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | TODO | |
 | C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | TODO |  |
