@@ -24,19 +24,28 @@ import {
 import { RolesGuard } from '../../../shared';
 import { PayBillService } from '../application/pay-bill.service';
 import { PaymentStateService } from '../application/payment-state.service';
+import { SupportPaymentsService } from '../application/support-payments.service';
 import {
   PAYMENT_PROCESSING_REPOSITORY,
   type PaymentProcessingRepository,
 } from '../application/ports/payment-processing.repository.port';
 import { PAYMENT_STATE_REPOSITORY } from '../application/ports/payment-state.repository.port';
+import {
+  REFUND_REQUEST_REPOSITORY,
+  type RefundRequestRepository,
+} from '../application/ports/refund-request.repository.port';
 import { InMemoryPaymentProcessingRepository } from '../infrastructure/in-memory-payment-processing.repository';
 import { InMemoryPaymentStateRepository } from '../infrastructure/in-memory-payment-state.repository';
+import { InMemoryRefundRequestRepository } from '../infrastructure/in-memory-refund-request.repository';
 import { PaymentProcessingActivityReader } from '../infrastructure/payment-processing-activity.reader';
 import { PrismaPaymentProcessingRepository } from '../infrastructure/prisma-payment-processing.repository';
+import { PrismaRefundRequestRepository } from '../infrastructure/prisma-refund-request.repository';
 import { PaymentsController } from './payments.controller';
+import { SupportPaymentsController } from './support-payments.controller';
 
 export interface PaymentProcessingModuleOptions {
   readonly repository?: PaymentProcessingRepository;
+  readonly refundRequestRepository?: RefundRequestRepository;
   readonly useInMemory?: boolean;
   readonly billerAdapters?: readonly BillerAdapter[];
 }
@@ -85,6 +94,21 @@ export class PaymentProcessingModule {
             useClass: PrismaPaymentProcessingRepository,
           };
 
+    const refundRepositoryProvider: Provider = options.refundRequestRepository
+      ? {
+          provide: REFUND_REQUEST_REPOSITORY,
+          useValue: options.refundRequestRepository,
+        }
+      : options.useInMemory
+        ? {
+            provide: REFUND_REQUEST_REPOSITORY,
+            useClass: InMemoryRefundRequestRepository,
+          }
+        : {
+            provide: REFUND_REQUEST_REPOSITORY,
+            useClass: PrismaRefundRequestRepository,
+          };
+
     return {
       module: PaymentProcessingModule,
       imports: [
@@ -94,7 +118,7 @@ export class PaymentProcessingModule {
         FraudChecksModule,
         BillerIntegrationModule.register(adapters),
       ],
-      controllers: [PaymentsController],
+      controllers: [PaymentsController, SupportPaymentsController],
       providers: [
         RolesGuard,
         {
@@ -103,6 +127,7 @@ export class PaymentProcessingModule {
         },
         PaymentStateService,
         repositoryProvider,
+        refundRepositoryProvider,
         {
           provide: PAYMENT_ACTIVITY_READER,
           useClass: PaymentProcessingActivityReader,
@@ -132,12 +157,15 @@ export class PaymentProcessingModule {
           ],
         },
         PayBillService,
+        SupportPaymentsService,
       ],
       exports: [
         PaymentStateService,
         PAYMENT_STATE_REPOSITORY,
         PayBillService,
         PAYMENT_PROCESSING_REPOSITORY,
+        SupportPaymentsService,
+        REFUND_REQUEST_REPOSITORY,
       ],
     };
   }

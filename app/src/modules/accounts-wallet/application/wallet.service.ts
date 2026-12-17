@@ -11,6 +11,7 @@ import type {
   HoldInput,
   LedgerPosting,
   LedgerRecord,
+  RefundCompletedInput,
   ReleaseInput,
   WalletBalances,
 } from '../domain/ledger';
@@ -18,6 +19,7 @@ import {
   charge as createCharge,
   deriveBalances,
   hold as createHold,
+  refundCompleted as createRefundCompleted,
   release as createRelease,
   topUp as createTopUp,
 } from '../domain/ledger';
@@ -42,6 +44,9 @@ export type ChargeRequest = Omit<ChargeInput, 'heldBalance'> & {
   actorRole: AuditActorRole;
 };
 export type ReleaseRequest = Omit<ReleaseInput, 'heldBalance'> & {
+  actorRole: AuditActorRole;
+};
+export type RefundCompletedRequest = RefundCompletedInput & {
   actorRole: AuditActorRole;
 };
 
@@ -166,6 +171,23 @@ export class WalletService {
 
   refund(input: ReleaseRequest, transaction?: WalletTransaction): Promise<void> {
     return this.releaseHeldFunds(input, transaction, 'REFUND');
+  }
+
+  refundCompleted(
+    input: RefundCompletedRequest,
+    transaction?: WalletTransaction,
+  ): Promise<void> {
+    return this.withTransaction(transaction, async (manager) => {
+      await this.repository.lockWallet(input.customerWalletId, manager);
+      const postings = createRefundCompleted(input);
+      await this.repository.append(postings, manager);
+      await this.auditPostings(
+        postings,
+        input.actorRole,
+        'REFUND',
+        manager,
+      );
+    });
   }
 
   private releaseHeldFunds(
