@@ -32,7 +32,7 @@ function fieldsKey(fields: BillerFields): string {
 
 // An in-memory, scriptable BillerAdapter so that pay-bill orchestration (B4a)
 // can be built and tested before the real adapters (C2b) exist. It is part of
-// the public entry on purpose (Q36); no configuration selects it.
+// the public entry on purpose (Q40); no configuration selects it.
 export class FakeBillerAdapter implements BillerAdapter {
   readonly billerCode: BillerCode;
 

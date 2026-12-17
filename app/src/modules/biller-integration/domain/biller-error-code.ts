@@ -8,7 +8,7 @@ function isOneOf<Member>(
 }
 
 // The error codes an adapter may report. They are a subset of the shared
-// ErrorCode, so the taxonomy adds no new customer-facing code (Q30).
+// ErrorCode, so the taxonomy adds no new customer-facing code (Q34).
 export const BILLER_ERROR_CODES = [
   ErrorCode.BILL_NOT_FOUND,
   ErrorCode.NO_LIVE_INQUIRY,

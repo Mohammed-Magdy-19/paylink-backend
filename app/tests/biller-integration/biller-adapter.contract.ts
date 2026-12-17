@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ErrorCode, Money } from '../../src/shared';
 import { BillerError } from '../../src/modules/biller-integration/domain/biller-error';
 import {
@@ -6,6 +7,7 @@ import {
   BillerPayStatus,
 } from '../../src/modules/biller-integration/domain/biller.model';
 import { BillerAdapter } from '../../src/modules/biller-integration/ports/biller-adapter.port';
+import { TestOutcome } from '../shared/test-outcome';
 import { captureAsync } from './capture-async';
 
 // What a contract run needs from an adapter under test. A real adapter (C2b)
@@ -23,6 +25,38 @@ export interface BillerAdapterContractHarness {
   processedCount(paymentReference: string): number;
 }
 
+// Says why an outcome is not a value: the canonical code, the operation and what
+// the transport saw (HTTP status and body, or the low-level error). A bare
+// "expected value, received error" hides whether a slow machine timed out or
+// the biller really answered something unexpected.
+// Axios errors carry the whole request configuration; only the rest is useful.
+const NOISY_KEYS = new Set(['stack', 'config', 'request', 'headers']);
+
+function describeFailure(outcome: TestOutcome<unknown>): string {
+  if (outcome.kind !== 'error') {
+    return outcome.kind;
+  }
+  const { error } = outcome;
+  if (!(error instanceof BillerError)) {
+    return String(error);
+  }
+  let cause = '';
+  try {
+    cause = JSON.stringify(error.cause, (key, value: unknown) =>
+      NOISY_KEYS.has(key) ? undefined : value,
+    );
+  } catch {
+    cause = String(error.cause);
+  }
+  return `${error.code} on ${error.operation}; cause=${(cause ?? '').slice(0, 600)}`;
+}
+
+function expectValue(outcome: TestOutcome<unknown>): void {
+  if (outcome.kind !== 'value') {
+    throw new Error(`expected the adapter to return a value but it failed: ${describeFailure(outcome)}`);
+  }
+}
+
 const PAY_STATUSES: readonly BillerPayStatus[] = [
   'CONFIRMED',
   'ACCEPTED',
@@ -38,17 +72,32 @@ function payRequest(
   return {
     billerCode: harness.adapter.billerCode,
     paymentReference,
-    idempotencyKey: `key-${paymentReference}`,
+    // A real biller requires a UUID v4 here; a test that resubmits reuses the
+    // same request object, so the key stays the same for one payment.
+    idempotencyKey: randomUUID(),
     fields: harness.knownBillFields,
     amount: Money.fromString('100.00'),
   };
+}
+
+export interface BillerAdapterContractOptions {
+  // The pay outcomes this adapter can produce. A synchronous biller never
+  // answers ACCEPTED and an asynchronous one never answers CONFIRMED to pay.
+  // Defaults to all five.
+  readonly payOutcomes?: readonly BillerPayStatus[];
 }
 
 // Reusable contract: every BillerAdapter, fake or real, must pass it.
 export function describeBillerAdapterContract(
   name: string,
   createHarness: () => BillerAdapterContractHarness,
+  options: BillerAdapterContractOptions = {},
 ): void {
+  const payOutcomes = options.payOutcomes ?? PAY_STATUSES;
+  const successStatuses = (['CONFIRMED', 'ACCEPTED'] as const).filter(
+    (status) => payOutcomes.includes(status),
+  );
+
   describe(`BillerAdapter contract: ${name}`, () => {
     let harness: BillerAdapterContractHarness;
 
@@ -78,7 +127,7 @@ export function describeBillerAdapterContract(
         }),
       );
 
-      expect(outcome.kind).toBe('value');
+      expectValue(outcome);
       if (outcome.kind === 'value') {
         expect(outcome.value.billerCode).toBe(harness.adapter.billerCode);
         expect(outcome.value.billReference).not.toBe('');
@@ -127,7 +176,7 @@ export function describeBillerAdapterContract(
       }
     });
 
-    it.each(PAY_STATUSES)(
+    it.each(payOutcomes)(
       'test_contract_pay_returns_the_%s_outcome_and_never_throws',
       async (status) => {
         harness.arrangePayOutcome(status);
@@ -136,7 +185,7 @@ export function describeBillerAdapterContract(
           harness.adapter.pay(payRequest(harness, `PAY-${status}`)),
         );
 
-        expect(outcome.kind).toBe('value');
+        expectValue(outcome);
         if (outcome.kind === 'value') {
           expect(outcome.value.status).toBe(status);
         }
@@ -144,14 +193,14 @@ export function describeBillerAdapterContract(
     );
 
     it('test_contract_confirmed_and_accepted_carry_a_biller_transaction_id', async () => {
-      for (const status of ['CONFIRMED', 'ACCEPTED'] as const) {
+      for (const status of successStatuses) {
         harness.arrangePayOutcome(status);
 
         const outcome = await captureAsync(() =>
           harness.adapter.pay(payRequest(harness, `PAY-ID-${status}`)),
         );
 
-        expect(outcome.kind).toBe('value');
+        expectValue(outcome);
         if (
           outcome.kind === 'value' &&
           (outcome.value.status === 'CONFIRMED' ||
@@ -163,7 +212,7 @@ export function describeBillerAdapterContract(
     });
 
     it('test_contract_resubmitting_a_payment_reference_is_processed_once', async () => {
-      harness.arrangePayOutcome('CONFIRMED');
+      harness.arrangePayOutcome(successStatuses[0]);
       const request = payRequest(harness, 'PAY-ONCE');
 
       const first = await captureAsync(() => harness.adapter.pay(request));
@@ -214,6 +263,9 @@ export function describeBillerAdapterContract(
     });
 
     it('test_contract_query_status_after_a_confirmed_payment_is_confirmed', async () => {
+      if (!payOutcomes.includes('CONFIRMED')) {
+        return;
+      }
       harness.arrangePayOutcome('CONFIRMED');
       await harness.adapter.pay(payRequest(harness, 'PAY-QS'));
 
@@ -224,7 +276,7 @@ export function describeBillerAdapterContract(
         }),
       );
 
-      expect(outcome.kind).toBe('value');
+      expectValue(outcome);
       if (outcome.kind === 'value') {
         expect(outcome.value.status).toBe('CONFIRMED');
       }
