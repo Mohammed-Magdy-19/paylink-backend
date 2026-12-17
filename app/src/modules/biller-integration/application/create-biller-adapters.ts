@@ -26,6 +26,11 @@ function realAdapterFor(biller: BillerConnectionConfig): BillerAdapter {
     case 'AQUACO':
       return new AquaCoAdapter(http);
     case 'TOPUPNET':
-      return new TopUpNetAdapter(http, { callbackUrl: biller.callbackUrl ?? '' });
+      // The loader requires the callback URL for TopUpNet; a config built by
+      // hand without it is a programming error, not something to default.
+      if (biller.callbackUrl === null) {
+        throw new Error('TOPUPNET needs a callbackUrl');
+      }
+      return new TopUpNetAdapter(http, { callbackUrl: biller.callbackUrl });
   }
 }

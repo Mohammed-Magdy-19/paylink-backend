@@ -119,3 +119,13 @@ describe('config-driven biller selection (Q46)', () => {
     );
   });
 });
+
+describe('createBillerAdapters with a hand-built configuration', () => {
+  it('test_topupnet_without_a_callback_url_is_refused_not_defaulted', () => {
+    const [topupnet] = configFor('TOPUPNET').billers;
+
+    expect(() => createBillerAdapters({ billers: [{ ...topupnet, callbackUrl: null }] })).toThrow(
+      'callbackUrl',
+    );
+  });
+});
