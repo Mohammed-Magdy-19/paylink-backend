@@ -1,3 +1,4 @@
+import type { Money } from '../../../../shared';
 import type { TransactionContext } from '../../../../shared/db';
 import type { PaymentStateHistoryEntry } from '../../domain/payment-state-history-entry';
 import type { PaymentStatus } from '../../domain/payment-status';
@@ -78,4 +79,16 @@ export interface PaymentProcessingRepository {
     reference: string,
     tx?: TransactionContext,
   ): Promise<PaymentWithHistory | null>;
+  getDailyBillTotal(
+    accountId: string,
+    dayStartUtc: Date,
+    dayEndUtc: Date,
+    tx?: TransactionContext,
+  ): Promise<Money>;
+  countRecentAttempts(
+    accountId: string,
+    windowStartUtc: Date,
+    atUtc: Date,
+    tx?: TransactionContext,
+  ): Promise<number>;
 }

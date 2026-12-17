@@ -7,6 +7,20 @@ import {
   FakeBillerAdapter,
 } from '../../biller-integration';
 import { FeesCommissionsModule } from '../../fees-commissions';
+import {
+  FRAUD_ACCOUNT_READER,
+  FRAUD_CONFIG_PROVIDER,
+  FRAUD_HANDLERS,
+  FraudChecksModule,
+  FraudChecksService,
+  PAYMENT_ACTIVITY_READER,
+  VELOCITY_BLOCK_STORE,
+  type FraudAccountReader,
+  type FraudCheckHandler,
+  type FraudConfigProvider,
+  type PaymentActivityReader,
+  type VelocityBlockStore,
+} from '../../fraud-checks';
 import { RolesGuard } from '../../../shared';
 import { PayBillService } from '../application/pay-bill.service';
 import { PaymentStateService } from '../application/payment-state.service';
@@ -17,6 +31,7 @@ import {
 import { PAYMENT_STATE_REPOSITORY } from '../application/ports/payment-state.repository.port';
 import { InMemoryPaymentProcessingRepository } from '../infrastructure/in-memory-payment-processing.repository';
 import { InMemoryPaymentStateRepository } from '../infrastructure/in-memory-payment-state.repository';
+import { PaymentProcessingActivityReader } from '../infrastructure/payment-processing-activity.reader';
 import { PrismaPaymentProcessingRepository } from '../infrastructure/prisma-payment-processing.repository';
 import { PaymentsController } from './payments.controller';
 
@@ -76,6 +91,7 @@ export class PaymentProcessingModule {
         AccountsWalletModule,
         BillerCatalogModule,
         FeesCommissionsModule,
+        FraudChecksModule,
         BillerIntegrationModule.register(adapters),
       ],
       controllers: [PaymentsController],
@@ -87,6 +103,34 @@ export class PaymentProcessingModule {
         },
         PaymentStateService,
         repositoryProvider,
+        {
+          provide: PAYMENT_ACTIVITY_READER,
+          useClass: PaymentProcessingActivityReader,
+        },
+        {
+          provide: FraudChecksService,
+          useFactory: (
+            configProvider: FraudConfigProvider,
+            accountReader: FraudAccountReader,
+            activityReader: PaymentActivityReader,
+            velocityBlockStore: VelocityBlockStore,
+            handlers: readonly FraudCheckHandler[],
+          ) =>
+            new FraudChecksService(
+              configProvider,
+              accountReader,
+              activityReader,
+              velocityBlockStore,
+              handlers,
+            ),
+          inject: [
+            FRAUD_CONFIG_PROVIDER,
+            FRAUD_ACCOUNT_READER,
+            PAYMENT_ACTIVITY_READER,
+            VELOCITY_BLOCK_STORE,
+            FRAUD_HANDLERS,
+          ],
+        },
         PayBillService,
       ],
       exports: [
