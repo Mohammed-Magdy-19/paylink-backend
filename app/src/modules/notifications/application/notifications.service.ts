@@ -35,8 +35,8 @@ export class NotificationsService {
 
   async notifyPaymentCompleted(
     event: PaymentCompletedNotificationEvent,
-  ): Promise<void> {
-    await this.dispatchChannels(
+  ): Promise<{ undeliveredCount: number }> {
+    return this.dispatchChannels(
       event.paymentId,
       event.paymentReference,
       { reference: event.paymentReference, amount: event.amountEgp },
@@ -57,8 +57,8 @@ export class NotificationsService {
 
   async notifyPaymentFailed(
     event: PaymentFailedNotificationEvent | PaymentRefundedNotificationEvent,
-  ): Promise<void> {
-    await this.dispatchChannels(
+  ): Promise<{ undeliveredCount: number }> {
+    return this.dispatchChannels(
       event.paymentId,
       event.paymentReference,
       {
@@ -98,8 +98,9 @@ export class NotificationsService {
       templateCode: string;
       recipient?: string;
     }>,
-  ): Promise<void> {
+  ): Promise<{ undeliveredCount: number }> {
     const maxRetries = await this.readMaxRetries();
+    let undeliveredCount = 0;
 
     for (const target of targets) {
       if (!target.recipient) {
@@ -123,7 +124,7 @@ export class NotificationsService {
         body,
       });
 
-      await this.sendWithRetries(
+      const delivered = await this.sendWithRetries(
         record.id,
         target.channel,
         target.recipient,
@@ -132,7 +133,12 @@ export class NotificationsService {
         paymentReference,
         maxRetries,
       );
+      if (!delivered) {
+        undeliveredCount++;
+      }
     }
+
+    return { undeliveredCount };
   }
 
   private async sendWithRetries(
@@ -143,7 +149,7 @@ export class NotificationsService {
     paymentId: string,
     paymentReference: string,
     maxRetries: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
     let retriesUsed = 0;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -161,7 +167,7 @@ export class NotificationsService {
           retriesUsed,
           new Date(),
         );
-        return;
+        return true;
       } catch (error: unknown) {
         if (attempt < maxRetries) {
           retriesUsed++;
@@ -179,6 +185,7 @@ export class NotificationsService {
         );
       }
     }
+    return false;
   }
 
   private async readMaxRetries(): Promise<number> {

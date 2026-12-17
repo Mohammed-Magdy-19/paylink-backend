@@ -17,8 +17,10 @@ const EXPECTED_TABLES = [
   'ledger_entries',
   'notification_templates',
   'notifications',
+  'outbox_events',
   'payment_state_history',
   'payments',
+  'processed_events',
   'promotions',
   'reconciliation_items',
   'refund_requests',
@@ -109,6 +111,8 @@ describe('Database migrations (A2)', () => {
   async function truncateAllTables(): Promise<void> {
     await dataSource.query(`
       TRUNCATE TABLE
+        processed_events,
+        outbox_events,
         reconciliation_items,
         notifications,
         retry_attempts,
@@ -143,7 +147,7 @@ describe('Database migrations (A2)', () => {
     `)) as Array<{ table_name: string }>;
 
     const tableNames = rows.map((row) => row.table_name);
-    expect(tableNames).toHaveLength(20);
+    expect(tableNames).toHaveLength(22);
     expect(tableNames).toEqual(EXPECTED_TABLES);
   });
 
@@ -261,6 +265,7 @@ describe('Database migrations (A2)', () => {
       expect(migrationsBefore.rows.map((row) => row.migration_name)).toEqual([
         '0000000000000_init',
         '2026121700000_a6_audit_metadata',
+        '20261217130000_d5a_outbox_and_processed_events',
       ]);
       expect(migrationsBefore.rows.every((row) => row.finished_at !== null)).toBe(true);
 
@@ -274,6 +279,7 @@ describe('Database migrations (A2)', () => {
       expect(migrationsAfter.rows.map((row) => row.migration_name)).toEqual([
         '0000000000000_init',
         '2026121700000_a6_audit_metadata',
+        '20261217130000_d5a_outbox_and_processed_events',
       ]);
 
       const tables = await roundtripPool.query(`
@@ -283,7 +289,7 @@ describe('Database migrations (A2)', () => {
           AND table_type = 'BASE TABLE'
           AND table_name <> '_prisma_migrations'
       `);
-      expect(tables.rows).toHaveLength(20);
+      expect(tables.rows).toHaveLength(22);
 
       const functions = await roundtripPool.query(`
         SELECT p.proname

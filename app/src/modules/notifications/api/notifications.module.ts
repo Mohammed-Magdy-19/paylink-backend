@@ -5,8 +5,13 @@ import {
   PostgresConfigStore,
 } from '../../../shared/config';
 import { PrismaService } from '../../../shared/db';
+import { NotificationBrokerConsumer } from '../application/notification-broker.consumer';
 import { NotificationEventListener } from '../application/notification-event.listener';
 import { NotificationsService } from '../application/notifications.service';
+import {
+  PROCESSED_EVENT_STORE,
+  type ProcessedEventStorePort,
+} from '../application/ports/processed-event.port';
 import {
   NOTIFICATION_REPOSITORY,
   type NotificationRepositoryPort,
@@ -16,13 +21,16 @@ import {
   type NotificationSenderPort,
 } from '../application/ports/notification-sender.port';
 import { InMemoryNotificationRepository } from '../infrastructure/in-memory-notification.repository';
+import { InMemoryProcessedEventStore } from '../infrastructure/in-memory-processed-event.store';
 import { PrismaNotificationRepository } from '../infrastructure/prisma-notification.repository';
+import { PrismaProcessedEventStore } from '../infrastructure/prisma-processed-event.store';
 import { SimulatedNotificationSender } from '../infrastructure/simulated-notification.sender';
 
 export interface NotificationsModuleOptions {
   configService?: ConfigService;
   repository?: NotificationRepositoryPort;
   sender?: NotificationSenderPort;
+  processedEventStore?: ProcessedEventStorePort;
 }
 
 @Module({})
@@ -31,6 +39,7 @@ export class NotificationsModule {
     const providers: Provider[] = [
       NotificationsService,
       NotificationEventListener,
+      NotificationBrokerConsumer,
     ];
 
     if (options.configService) {
@@ -78,10 +87,27 @@ export class NotificationsModule {
       });
     }
 
+    if (options.processedEventStore) {
+      providers.push({
+        provide: PROCESSED_EVENT_STORE,
+        useValue: options.processedEventStore,
+      });
+    } else if (options.configService) {
+      providers.push({
+        provide: PROCESSED_EVENT_STORE,
+        useClass: InMemoryProcessedEventStore,
+      });
+    } else {
+      providers.push({
+        provide: PROCESSED_EVENT_STORE,
+        useClass: PrismaProcessedEventStore,
+      });
+    }
+
     return {
       module: NotificationsModule,
       providers,
-      exports: [NotificationsService],
+      exports: [NotificationsService, NotificationBrokerConsumer],
     };
   }
 }
