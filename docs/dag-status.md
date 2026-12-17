@@ -26,9 +26,9 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | D2 |  | Compose stack + health checks | Mohammed | C1, A2 | 1.0 | 2 | MERGED | feat/D2-compose-health-checks |
 | AR2 | ◆ | ADR-002 module communication | Adham | AR1 | 0.75 | 2 | MERGED | ci/AR2-Saga-Choreography (PR #63) |
 | A5 |  | Concurrency lock | Mahmoud | A4 | 1.0 | 3 | MERGED | feat/A5-concurrency-lock (PR #69) |
-| A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | REVIEW | feat/A6-audit-log |
+| A6 |  | Audit log | Mahmoud | A4 | 1.0 | 3 | MERGED | feat/A6-audit-log (PR #70) |
 | B3 |  | Fraud chain | Adham | A3 | 1.5 | 3 | TODO | |
-| B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | TODO | |
+| B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | MERGED | ci/B4a-pay-Bill-Orchestration (PR #77) |
 | C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | MERGED | feat/C2b-real-adapters (PR #74) |
 | D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | MERGED | feat/D3-notifications (PR #75) |
 | D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | MERGED | feat/D6-deploy-rollback (PR #76) |
@@ -39,7 +39,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | TODO |  |
 | C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | TODO | |
 | D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | TODO |  |
-| AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | TODO | |
+| AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison |
 | A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
 | B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
 | C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | TODO |  |
@@ -52,4 +52,4 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, A6 is in REVIEW on `feat/A6-audit-log`. A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. A7 remains blocked on C4; B5 remains blocked on B4b and A6.
+For Mahmoud, A6 merged in PR #70 and AR7 is in REVIEW on `docs/AR7-deployment-comparison`. A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. B4a merged in PR #77. A7 remains blocked on C4; B5 remains blocked on B4b.
