@@ -14,7 +14,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | A1 |  | Money type, errors, config loader, validation kit | Mahmoud | X0 | 1.5 | 1 | MERGED | feat/A1-shared-kernel (PR #56) |
 | A2 | ★ | Migrations (20 tables) + indexes | Mahmoud | X0 | 1.5 | 1 | MERGED | ci/A2-Data-Base (PR #51) |
 | C1 |  | Mock billers + health endpoints | Motaz | X0 | 2.0 | 1 | MERGED | feat/C1-mock-billers (PR #54) |
-| D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | TODO | |
+| D1 |  | CI coverage, lint rule, Mermaid render check | Mohammed | X0 | 1.0 | 1 | MERGED | ci/D1-quality-gates |
 | AR1 | ◆ | ADR-001 style + component diagram | Mohammed | X0 | 1.0 | 1 | MERGED | docs/AR1-architecture-style (PR #52) |
 | AR3 |  | ADR-003 data ownership | Mahmoud | X0 | 0.75 | 1 | MERGED | docs/AR3-data-ownership (PR #57) |
 | A3 |  | Accounts | Mahmoud | A1, A2, AR1, AR3 | 1.0 | 2 | MERGED | feat/A3-accounts (PR #67) |
@@ -30,8 +30,8 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | B3 |  | Fraud chain | Adham | A3 | 1.5 | 3 | TODO | |
 | B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | TODO | |
 | C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | TODO |  |
-| D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | REVIEW | feat/D3-notifications |
-| D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | TODO |  |
+| D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | MERGED | feat/D3-notifications (PR #75) |
+| D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | DOING | feat/D6-deploy-rollback |
 | AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | TODO | |
 | B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | TODO | |
 | C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | TODO | |
