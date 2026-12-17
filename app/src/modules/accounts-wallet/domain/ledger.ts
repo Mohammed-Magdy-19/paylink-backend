@@ -69,6 +69,17 @@ export interface ReleaseInput {
   paymentId: string;
 }
 
+export interface RefundCompletedInput {
+  customerWalletId: string;
+  billerPayableWalletId: string;
+  systemWalletId: string;
+  billAmount: string;
+  feeAmount: string;
+  actorId: string;
+  paymentId: string;
+  reason?: string;
+}
+
 export function topUp(input: TopUpInput): LedgerPosting[] {
   const amount = positiveAmount(input.amount);
   if (
@@ -174,6 +185,54 @@ export function release(input: ReleaseInput): LedgerPosting[] {
     posting(input.customerWalletId, 'CUSTOMER_HELD', 'DEBIT', amount, input.actorId, 'Release held funds', input.paymentId),
     posting(input.customerWalletId, 'CUSTOMER_AVAILABLE', 'CREDIT', amount, input.actorId, 'Release held funds', input.paymentId),
   ];
+  assertBalanced(postings);
+  return postings;
+}
+
+export function refundCompleted(input: RefundCompletedInput): LedgerPosting[] {
+  const bill = positiveAmount(input.billAmount);
+  const fee = nonNegativeAmount(input.feeAmount);
+  const total = bill.add(fee);
+  const reason = input.reason ?? 'Refund for completed payment';
+
+  const postings: LedgerPosting[] = [
+    posting(
+      input.billerPayableWalletId,
+      'BILLER_PAYABLE',
+      'DEBIT',
+      bill,
+      input.actorId,
+      reason,
+      input.paymentId,
+    ),
+  ];
+
+  if (!fee.isZero()) {
+    postings.push(
+      posting(
+        input.systemWalletId,
+        'PAYLINK_FEE_INCOME',
+        'DEBIT',
+        fee,
+        input.actorId,
+        reason,
+        input.paymentId,
+      ),
+    );
+  }
+
+  postings.push(
+    posting(
+      input.customerWalletId,
+      'CUSTOMER_AVAILABLE',
+      'CREDIT',
+      total,
+      input.actorId,
+      reason,
+      input.paymentId,
+    ),
+  );
+
   assertBalanced(postings);
   return postings;
 }

@@ -32,6 +32,7 @@ export { WALLET_REPOSITORY } from './application/wallet-repository';
 export type {
   ChargeRequest,
   HoldRequest,
+  RefundCompletedRequest,
   ReleaseRequest,
   TopUpRequest,
   WalletHistoryEntry,
