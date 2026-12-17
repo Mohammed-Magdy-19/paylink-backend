@@ -200,6 +200,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up Node.js from .nvmrc
         uses: actions/setup-node@v4
@@ -213,14 +215,29 @@ jobs:
           docker tag mirror.gcr.io/library/postgres:18-alpine postgres:18-alpine
           docker pull mirror.gcr.io/library/node:26-alpine
           docker tag mirror.gcr.io/library/node:26-alpine node:26-alpine
+          if docker compose config --services | grep -qx rabbitmq; then
+            docker pull mirror.gcr.io/library/rabbitmq:3-management-alpine
+            docker tag mirror.gcr.io/library/rabbitmq:3-management-alpine rabbitmq:3-management-alpine
+          fi
 
       - name: Prepare .env and build tagged app image
         env:
           NEW_TAG: ${{ github.sha }}
         run: |
           cp .env.example .env
-          docker build -t "paylink-app:${NEW_TAG}" -t "paylink-app:rollback" ./app
-          docker compose up -d --wait db mock-electroco mock-aquaco mock-topupnet
+          if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            git worktree add --detach /tmp/paylink-prev HEAD~1
+            docker build -t "paylink-app:rollback" /tmp/paylink-prev/app
+            git worktree remove --force /tmp/paylink-prev
+          else
+            docker build -t "paylink-app:rollback" ./app
+          fi
+          docker build -t "paylink-app:${NEW_TAG}" ./app
+          if docker compose config --services | grep -qx rabbitmq; then
+            docker compose up -d --wait db rabbitmq mock-electroco mock-aquaco mock-topupnet
+          else
+            docker compose up -d --wait db mock-electroco mock-aquaco mock-topupnet
+          fi
 
       - name: Rolling deploy with health gate and automatic rollback
         env:

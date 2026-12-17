@@ -31,15 +31,15 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | B4a | ★ | Pay bill + idempotency (fake adapter) | Adham | A4, B0, B1, B2, C2a, AR2 | 2.0 | 3 | MERGED | ci/B4a-pay-Bill-Orchestration (PR #77) |
 | C2b |  | Real adapters + circuit breaker, bulkhead, retry | Motaz | C2a, C1, B0 | 2.0 | 3 | MERGED | feat/C2b-real-adapters (PR #74) |
 | D3 |  | Notifications (Observer) | Mohammed | B2, AR2 | 1.5 | 3 | MERGED | feat/D3-notifications (PR #75) |
-| D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | MERGED | feat/D6-deploy-rollback (PR #76) |
-| AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | REVIEW | docs/AR4-message-broker |
-| B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | TODO | |
+| D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | MERGED | feat/D6-deploy-rollback (PR #76), fix/D6-rollback-tag (PR #82) |
+| AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | MERGED | docs/AR4-message-broker (PR #78) |
+| B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | MERGED | ci/B4b-plug-fraud-chain (PR #79) |
 | C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | TODO | |
 | C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | TODO |  |
 | C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | TODO |  |
 | C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | TODO | |
-| D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | TODO |  |
-| AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison |
+| D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | MERGED | feat/D5a-broker-notifications (PR #81) |
+| AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison (PR #80) |
 | A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
 | B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
 | C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | TODO |  |
@@ -52,4 +52,4 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, A6 merged in PR #70 and AR7 is in REVIEW on `docs/AR7-deployment-comparison`. A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. B4a merged in PR #77. A7 remains blocked on C4; B5 remains blocked on B4b.
+For Mahmoud, A6 merged in PR #70 and AR7 is in REVIEW on `docs/AR7-deployment-comparison` (PR #80). A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. B4a (PR #77), AR4 (PR #78), B4b (PR #79), D5a (PR #81), and the D6 rollback-tag fix (PR #82) are merged. A7 remains blocked on C4; B5 dependencies (B4b, A6) are now merged.
