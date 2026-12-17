@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Money } from '../../../shared';
 import type { TransactionContext } from '../../../shared/db';
 import {
   IdempotencyRecordData,
@@ -124,6 +125,51 @@ export class InMemoryPaymentProcessingRepository
       return null;
     }
     return this.findById(paymentId);
+  }
+
+  async getDailyBillTotal(
+    accountId: string,
+    dayStartUtc: Date,
+    dayEndUtc: Date,
+  ): Promise<Money> {
+    const countedStatuses = new Set<PaymentStatus>([
+      PaymentStatus.FundsHeld,
+      PaymentStatus.SentToBiller,
+      PaymentStatus.Unknown,
+      PaymentStatus.Completed,
+    ]);
+
+    let total = Money.zero();
+    for (const payment of this.payments.values()) {
+      if (
+        payment.customerAccountId === accountId &&
+        countedStatuses.has(payment.status) &&
+        payment.createdAt.getTime() >= dayStartUtc.getTime() &&
+        payment.createdAt.getTime() < dayEndUtc.getTime()
+      ) {
+        total = total.add(Money.fromString(payment.billAmount));
+      }
+    }
+    return total;
+  }
+
+  async countRecentAttempts(
+    accountId: string,
+    windowStartUtc: Date,
+    atUtc: Date,
+  ): Promise<number> {
+    let count = 0;
+    for (const payment of this.payments.values()) {
+      const createdAtMs = payment.createdAt.getTime();
+      if (
+        payment.customerAccountId === accountId &&
+        createdAtMs >= windowStartUtc.getTime() &&
+        createdAtMs <= atUtc.getTime()
+      ) {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   private async withKeyLock<T>(
