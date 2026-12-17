@@ -15,6 +15,10 @@ import { captureAsync } from './capture-async';
 import { RunningMockBiller, startMockBiller } from './support/mock-biller-server';
 
 const TIMEOUT_MS = 150;
+// The adapters that talk to a real mock over real HTTP get a roomy timeout: on a slow
+// or busy machine a 150 ms limit turns a healthy first call into UNKNOWN. The
+// in-process nock tests keep the short one, so they stay fast.
+const MOCK_TIMEOUT_MS = 1000;
 const SUBSCRIBER = 'WTR-440192';
 const INVOICE = 'AQ-INV-99210';
 const BASE = 'http://aquaco.test';
@@ -57,8 +61,8 @@ function requestFields(body: string): { operation: string; fields: Record<string
   return { operation: name.replace(/Request$/, ''), fields };
 }
 
-function adapterFor(baseUrl: string): AquaCoAdapter {
-  return new AquaCoAdapter(createBillerHttp({ baseUrl, timeoutMs: TIMEOUT_MS, maxSockets: 4 }));
+function adapterFor(baseUrl: string, timeoutMs = TIMEOUT_MS): AquaCoAdapter {
+  return new AquaCoAdapter(createBillerHttp({ baseUrl, timeoutMs, maxSockets: 4 }));
 }
 
 function payRequest(overrides: Partial<BillerPayRequest> = {}): BillerPayRequest {
@@ -95,7 +99,7 @@ describe('AquaCoAdapter against the AquaCo mock (real HTTP)', () => {
     () => {
       mock.switches.reset();
       return {
-        adapter: adapterFor(mock.baseUrl),
+        adapter: adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS),
         supportsInquiry: true,
         knownBillFields: { subscriberNo: SUBSCRIBER, billReference: INVOICE },
         unknownBillFields: { subscriberNo: '000000' },
@@ -105,7 +109,7 @@ describe('AquaCoAdapter against the AquaCo mock (real HTTP)', () => {
           } else if (status === 'UNAVAILABLE') {
             mock.switches.update({ mode: 'DOWN' });
           } else if (status === 'UNKNOWN') {
-            mock.switches.update({ delayMs: TIMEOUT_MS * 4 });
+            mock.switches.update({ delayMs: MOCK_TIMEOUT_MS * 3 });
           }
         },
         arrangeUnavailable() {
@@ -120,7 +124,7 @@ describe('AquaCoAdapter against the AquaCo mock (real HTTP)', () => {
   it('test_aquaco_overpayment_is_refused_with_amount_mismatch', async () => {
     mock.switches.reset();
 
-    const outcome = await adapterFor(mock.baseUrl).pay(
+    const outcome = await adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS).pay(
       payRequest({ paymentReference: 'PAY-OVER', amount: Money.fromString('120.50') }),
     );
 
@@ -130,7 +134,7 @@ describe('AquaCoAdapter against the AquaCo mock (real HTTP)', () => {
   it('test_aquaco_status_of_a_refused_payment_carries_the_canonical_reason', async () => {
     mock.switches.reset();
     mock.switches.update({ mode: 'ERROR', errorCode: 'AQ-ALREADY-PAID' });
-    const adapter = adapterFor(mock.baseUrl);
+    const adapter = adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS);
     await adapter.pay(payRequest({ paymentReference: 'PAY-REFUSED-STATUS' }));
 
     const status = await adapter.queryStatus({

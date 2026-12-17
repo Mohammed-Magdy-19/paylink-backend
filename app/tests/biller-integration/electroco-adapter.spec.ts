@@ -14,6 +14,10 @@ import { captureAsync } from './capture-async';
 import { RunningMockBiller, startMockBiller } from './support/mock-biller-server';
 
 const TIMEOUT_MS = 150;
+// The adapters that talk to a real mock over real HTTP get a roomy timeout: on a slow
+// or busy machine a 150 ms limit turns a healthy first call into UNKNOWN. The
+// in-process nock tests keep the short one, so they stay fast.
+const MOCK_TIMEOUT_MS = 1000;
 const METER = 'EG-EL-904210';
 const BILL_REFERENCE = 'EL-BILL-202611-8812';
 const BASE = 'http://electroco.test';
@@ -59,7 +63,7 @@ describe('ElectroCoAdapter against the ElectroCo mock (real HTTP)', () => {
     () => {
       mock.switches.reset();
       return {
-        adapter: adapterFor(mock.baseUrl),
+        adapter: adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS),
         supportsInquiry: true,
         knownBillFields: { meterNumber: METER, billReference: BILL_REFERENCE },
         unknownBillFields: { meterNumber: '000000' },
@@ -69,7 +73,7 @@ describe('ElectroCoAdapter against the ElectroCo mock (real HTTP)', () => {
           } else if (status === 'UNAVAILABLE') {
             mock.switches.update({ mode: 'DOWN' });
           } else if (status === 'UNKNOWN') {
-            mock.switches.update({ delayMs: TIMEOUT_MS * 4 });
+            mock.switches.update({ delayMs: MOCK_TIMEOUT_MS * 3 });
           }
         },
         arrangeUnavailable() {

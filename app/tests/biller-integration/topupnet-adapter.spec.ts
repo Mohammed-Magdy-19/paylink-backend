@@ -14,13 +14,17 @@ import { captureAsync } from './capture-async';
 import { RunningMockBiller, startMockBiller } from './support/mock-biller-server';
 
 const TIMEOUT_MS = 150;
+// The adapters that talk to a real mock over real HTTP get a roomy timeout: on a slow
+// or busy machine a 150 ms limit turns a healthy first call into UNKNOWN. The
+// in-process nock tests keep the short one, so they stay fast.
+const MOCK_TIMEOUT_MS = 1000;
 const PHONE = '01012345678';
 const CALLBACK_URL = 'https://paylink.internal/callbacks/billers/topupnet';
 const BASE = 'http://topupnet.test';
 
-function adapterFor(baseUrl: string): TopUpNetAdapter {
+function adapterFor(baseUrl: string, timeoutMs = TIMEOUT_MS): TopUpNetAdapter {
   return new TopUpNetAdapter(
-    createBillerHttp({ baseUrl, timeoutMs: TIMEOUT_MS, maxSockets: 4 }),
+    createBillerHttp({ baseUrl, timeoutMs, maxSockets: 4 }),
     { callbackUrl: CALLBACK_URL },
   );
 }
@@ -61,7 +65,7 @@ describe('TopUpNetAdapter against the TopUpNet mock (real HTTP)', () => {
       // The callback is C5's job; without a receiver the mock must not send one.
       mock.switches.update({ autoCallback: false });
       return {
-        adapter: adapterFor(mock.baseUrl),
+        adapter: adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS),
         supportsInquiry: false,
         knownBillFields: { phoneNumber: PHONE },
         unknownBillFields: { phoneNumber: PHONE },
@@ -71,7 +75,7 @@ describe('TopUpNetAdapter against the TopUpNet mock (real HTTP)', () => {
           } else if (status === 'UNAVAILABLE') {
             mock.switches.update({ mode: 'DOWN' });
           } else if (status === 'UNKNOWN') {
-            mock.switches.update({ delayMs: TIMEOUT_MS * 4 });
+            mock.switches.update({ delayMs: MOCK_TIMEOUT_MS * 3 });
           }
         },
         arrangeUnavailable() {
@@ -87,7 +91,7 @@ describe('TopUpNetAdapter against the TopUpNet mock (real HTTP)', () => {
   it('test_topupnet_query_status_after_accepted_is_pending_then_confirmed_when_it_succeeds', async () => {
     mock.switches.reset();
     mock.switches.update({ autoCallback: false });
-    const adapter = adapterFor(mock.baseUrl);
+    const adapter = adapterFor(mock.baseUrl, MOCK_TIMEOUT_MS);
     await adapter.pay(payRequest({ paymentReference: 'PAY-ASYNC-1' }));
 
     const pending = await adapter.queryStatus({

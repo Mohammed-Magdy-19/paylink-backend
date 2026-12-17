@@ -535,7 +535,15 @@ What the AI got wrong or the team should check (honest notes):
     orchestration call `isAvailable()` before creating a payment); the TopUpNet
     callback endpoint is C5; the Adapter + Factory pattern note (Motaz) is left
     for the merge.
-14. **No push.** The session repository access is read-only and the `gh` token
+14. **Timing flake found on the user's machine (corrected).** Three contract
+    tests (ElectroCo and TopUpNet `pay`, AquaCo `inquiry`) failed on Windows
+    with `UNKNOWN` or an error, in suites that took about 94 s. The adapter
+    specs gave every real-HTTP call a 150 ms timeout, so a slow first call to
+    a mock looks like a timeout. The mock-backed adapters now use 1000 ms and
+    the slow-biller delay scales to it; the in-process `nock` tests keep 150 ms.
+    The cause is the likely one but is not proven: it did not reproduce here,
+    even under heavy CPU load with the old values.
+15. **No push.** The session repository access is read-only and the `gh` token
     is invalid, so the branch is not pushed and no PR is open. A git bundle is
     the fallback.
 
