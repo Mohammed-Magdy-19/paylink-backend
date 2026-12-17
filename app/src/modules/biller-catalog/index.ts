@@ -5,6 +5,7 @@ export {
   BillerFieldDefinitionDto,
 } from './api/dto/create-biller.dto';
 export { UpdateBillerDto } from './api/dto/update-biller.dto';
+export { InquiryDto } from './api/dto/inquiry.dto';
 export type {
   BillerResponseDto,
   BillerServiceResponseDto,
@@ -32,5 +33,6 @@ export {
   BillerDisabledError,
   DuplicateBillerCodeError,
   InvalidFieldDefinitionError,
+  InvalidServiceAmountRangeError,
   CatalogValidationError,
 } from './domain/biller-catalog.errors';

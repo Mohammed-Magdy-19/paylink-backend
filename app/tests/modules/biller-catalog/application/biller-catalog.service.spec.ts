@@ -6,6 +6,7 @@ import {
   CatalogValidationError,
   CreateBillerCommand,
   DuplicateBillerCodeError,
+  InvalidServiceAmountRangeError,
 } from '@modules/biller-catalog';
 import { InMemoryBillerCatalogRepository } from '../../../../src/modules/biller-catalog/infrastructure/in-memory-biller-catalog.repository';
 
@@ -141,5 +142,23 @@ describe('BillerCatalogService (application)', () => {
       meterNumber: '123456789012',
     });
     expect(valid).toEqual({ meterNumber: '123456789012' });
+  });
+
+  it('rejects service definitions where minAmount exceeds maxAmount', async () => {
+    const service = createService();
+
+    await expect(
+      service.createBiller({
+        ...ELECTROCO_INPUT,
+        code: 'BAD_RANGE',
+        services: [
+          {
+            ...ELECTROCO_INPUT.services[0],
+            minAmount: '500.00',
+            maxAmount: '100.00',
+          },
+        ],
+      }),
+    ).rejects.toThrow(InvalidServiceAmountRangeError);
   });
 });

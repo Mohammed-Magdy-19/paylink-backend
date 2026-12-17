@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Money } from '../../../shared';
 import {
   Biller,
   BillerServiceDefinition,
@@ -7,6 +8,7 @@ import {
   BillerDisabledError,
   BillerNotFoundError,
   DuplicateBillerCodeError,
+  InvalidServiceAmountRangeError,
 } from '../domain/biller-catalog.errors';
 import { CatalogFieldValidator } from '../domain/catalog-field-validator';
 import {
@@ -163,14 +165,20 @@ export class BillerCatalogService {
     inputs: readonly CreateBillerServiceCommand[],
   ): readonly BillerServiceDefinition[] {
     return inputs.map((service) => {
+      const min = Money.fromString(service.minAmount);
+      const max = Money.fromString(service.maxAmount);
+      if (min.greaterThan(max)) {
+        throw new InvalidServiceAmountRangeError(service.code);
+      }
+
       this.fieldValidator.assertValidDefinitions(service.fields);
       return {
         id: globalThis.crypto.randomUUID(),
         code: service.code,
         name: service.name,
         serviceType: service.serviceType,
-        minAmount: service.minAmount,
-        maxAmount: service.maxAmount,
+        minAmount: min.toString(),
+        maxAmount: max.toString(),
         enabled: service.enabled ?? true,
         fields: service.fields.map((field) => ({ ...field })),
       };
