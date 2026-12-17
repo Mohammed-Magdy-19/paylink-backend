@@ -28,6 +28,7 @@ services:
       start_period: 5s
 
   app:
+    image: paylink-app:${APP_IMAGE_TAG:-latest}
     build:
       context: ./app
     command: ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

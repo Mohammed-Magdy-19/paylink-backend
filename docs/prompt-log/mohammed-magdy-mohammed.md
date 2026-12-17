@@ -19,6 +19,7 @@
 | P-31 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 / C2a implementation | Claude Code / Claude Sonnet 5.5 | [Implement C2a BillerAdapter port, fake adapter and factory](#p-31-implement-c2a-billeradapter-port-fake-adapter-and-factory) | Added the `BillerAdapter` port, canonical models, a five-code biller error taxonomy, `RegistryBillerAdapterFactory`, `FakeBillerAdapter`, a reusable adapter contract suite and an ACL boundary test; froze the contract in `module-interfaces.md` v1.2; updated FR-15 traceability, the ACL and Circuit Breaker rows and `arch-component-layers.mmd`. All 116 biller tests pass; the only failing suites need Docker. | DRAFT: verdict pending — Team must verify the frozen contract, the Q29–Q36 proposals, and the `ports/` folder versus ADR-001 §4.2 before accepting. |
 | P-44 | `2026-12-16` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D2`) | Antigravity / Gemini | [Implement D2 Compose stack and /health/ready](#p-44-implement-d2-compose-stack-and-healthready) | Added `GET /health/ready` (`test_ready_fails_when_database_down`), wired `docker-compose.yml` migrations and `service_healthy` dependencies for all 5 services (`db`, `app`, 3 mock billers), fixed `@modules/*` runtime imports in `app.module.ts`, and verified all 5 containers healthy with `450/450` tests. | DRAFT: verdict pending — Initial `app.module.ts` used `@modules/*` TypeScript path aliases which failed at runtime under `node dist/main.js`; switched to relative public-entry imports. |
 | P-45 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 Notifications (`D3`) | Antigravity / Gemini | [Implement D3 Notifications module with TDD](#p-45-implement-d3-notifications-module-with-tdd) | Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed. | DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`. |
+| P-46 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D6`) | Antigravity / Gemini | [Implement D6 rolling deploy and rollback](#p-46-implement-d6-rolling-deploy-and-rollback) | Added `APP_IMAGE_TAG` in `docker-compose.yml`, `scripts/deploy.cjs` + `scripts/deploy.sh`, `test_deploy_rolls_back_when_health_fails`, CI `deploy` job on `main`, and `docs/deploy.md`; verified `51/51` suites (`527/527` tests) and live Docker rollback (`v2-bad` → `v1-good`). | DRAFT: verdict pending — Initial `scripts/deploy.mjs` used ESM syntax which Jest (CommonJS) could not import without flags; switched to `scripts/deploy.cjs` + `deploy.d.cts`. |
 
 ---
 
@@ -594,3 +595,14 @@ D3 Notifications: templates, Observer (in-process events), 3 retries then undeli
 
 Answer summary: Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed.
 Verdict: DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`.
+
+### P-46: Implement D6 rolling deploy and rollback
+
+```text
+/lean-loop
+/p2-next
+D6 Deploy on main (self-hosted runner or compose on a team laptop): recreate with health gate, rollback to previous image tag; /health and /health/ready (brief section 4, Mohammed, D1, D2, Health Endpoint Monitoring, Rolling deployment)
+```
+
+Answer summary: Added `APP_IMAGE_TAG` in `docker-compose.yml`, `scripts/deploy.cjs` + `scripts/deploy.sh`, `test_deploy_rolls_back_when_health_fails`, CI `deploy` job on `main`, and `docs/deploy.md`; verified `51/51` suites (`527/527` tests) and live Docker rollback (`v2-bad` → `v1-good`).
+Verdict: DRAFT: verdict pending — Initial `scripts/deploy.mjs` used ESM syntax which Jest (CommonJS) could not import without flags; switched to `scripts/deploy.cjs` + `deploy.d.cts`.
