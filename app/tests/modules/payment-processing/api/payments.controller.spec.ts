@@ -3,6 +3,9 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import {
+  Account,
+  ACCOUNTS_REPOSITORY,
+  AccountsRepository,
   WALLET_REPOSITORY,
   WalletService,
   WalletTransaction,
@@ -14,6 +17,7 @@ import {
 } from '@modules/biller-catalog';
 import { FakeBillerAdapter } from '@modules/biller-integration';
 import { FEE_CONFIG_PROVIDER, FeeConfigProvider } from '@modules/fees-commissions';
+import { FRAUD_CONFIG_PROVIDER, FraudConfigProvider } from '@modules/fraud-checks';
 import {
   InMemoryPaymentProcessingRepository,
   PaymentProcessingModule,
@@ -125,6 +129,36 @@ describe('PaymentsController (HTTP / supertest)', () => {
       getAgentCommissionRate: async () => '0.40',
     };
 
+    const customerAccount = Account.registerCustomer({
+      id: CUSTOMER_ID,
+      phoneNumber: '01012345678',
+      name: 'Controller Customer',
+      createdAt: new Date('2026-12-17T00:00:00.000Z'),
+    });
+    const fakeAccountsRepo: AccountsRepository = {
+      transaction: async <T>(work: (tx: TransactionContext) => Promise<T>): Promise<T> =>
+        work({} as TransactionContext),
+      createCustomer: async () => {
+        throw new Error('not used');
+      },
+      findById: async (id: string) =>
+        id === CUSTOMER_ID ? { account: customerAccount, walletId: CUSTOMER_WALLET_ID } : null,
+      update: async () => {
+        throw new Error('not used');
+      },
+    };
+    const fakeFraudConfig: FraudConfigProvider = {
+      getLimitsConfig: async () => ({
+        singleMin: Money.fromString('5.00'),
+        singleMax: Money.fromString('10000.00'),
+        dailyLimitBasic: Money.fromString('5000.00'),
+        dailyLimitVerified: Money.fromString('30000.00'),
+        velocityMaxAttempts: 5,
+        velocityWindowSeconds: 60,
+        velocityBlockSeconds: 600,
+      }),
+    };
+
     const moduleRef = await Test.createTestingModule({
       imports: [
         EventEmitterModule.forRoot(),
@@ -138,12 +172,16 @@ describe('PaymentsController (HTTP / supertest)', () => {
       .useValue({ onModuleDestroy: async () => undefined })
       .overrideProvider(AuditService)
       .useValue({ append: async () => undefined })
+      .overrideProvider(ACCOUNTS_REPOSITORY)
+      .useValue(fakeAccountsRepo)
       .overrideProvider(WALLET_REPOSITORY)
       .useValue(fakeWalletRepo)
       .overrideProvider(BILLER_CATALOG_REPOSITORY)
       .useValue(fakeBillerRepo)
       .overrideProvider(FEE_CONFIG_PROVIDER)
       .useValue(fakeFeeConfig)
+      .overrideProvider(FRAUD_CONFIG_PROVIDER)
+      .useValue(fakeFraudConfig)
       .compile();
 
     app = moduleRef.createNestApplication();
