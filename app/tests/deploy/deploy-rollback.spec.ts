@@ -1,4 +1,4 @@
-import { runRollingDeploy } from '../../../scripts/deploy.mjs';
+import { runRollingDeploy } from '../../../scripts/deploy.cjs';
 
 describe('Rolling deployment with health gate (D6)', () => {
   it('completes rollout when /health and /health/ready return 200', async () => {

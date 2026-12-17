@@ -189,3 +189,46 @@ jobs:
             echo "Rendering $f..."
             ./app/node_modules/.bin/mmdc -i "$f" -o "/tmp/mermaid-out/$(basename "$f" .mmd).svg" -p .puppeteer.json
           done
+
+  # Job 5: Rolling deploy on main with /health & /health/ready gate and automatic rollback
+  deploy:
+    name: deploy
+    needs: [lint, test, images, diagrams]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Pre-pull base images from mirror
+        run: |
+          docker logout || true
+          docker pull mirror.gcr.io/library/postgres:18-alpine
+          docker tag mirror.gcr.io/library/postgres:18-alpine postgres:18-alpine
+          docker pull mirror.gcr.io/library/node:26-alpine
+          docker tag mirror.gcr.io/library/node:26-alpine node:26-alpine
+
+      - name: Prepare .env and build tagged app image
+        env:
+          NEW_TAG: ${{ github.sha }}
+        run: |
+          cp .env.example .env
+          docker build -t "paylink-app:${NEW_TAG}" -t "paylink-app:rollback" ./app
+          docker compose up -d --wait db mock-electroco mock-aquaco mock-topupnet
+
+      - name: Rolling deploy with health gate and automatic rollback
+        env:
+          NEW_TAG: ${{ github.sha }}
+          PREV_TAG: rollback
+          HEALTH_TIMEOUT_MS: "45000"
+        run: bash scripts/deploy.sh
+
+      - name: Tear down ephemeral runner stack
+        if: always()
+        run: docker compose down -v
