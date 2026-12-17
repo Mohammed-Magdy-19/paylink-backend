@@ -27,8 +27,10 @@
 | P-38 | `2026-12-16` | Mahmoud Khaled Anwar | A4 DAG documentation correction | GitHub Copilot (gpt-6-luna) | [Refresh READY task note](#p-38-refresh-ready-task-note) | The DAG footer still described the pre-AR3-merge blockers; it was updated to reflect that A3 is READY and A4 is in REVIEW. | DRAFT: verdict pending |
 | P-39 | `2026-12-16` | Mahmoud Khaled Anwar | Prisma 7 migration | GitHub Copilot (gpt-6-luna) | [Migrate PayLink Phase 2 to Prisma 7](#p-39-migrate-paylink-phase-2-to-prisma-7) | Removed TypeORM and migrated shared database/A4 persistence to Prisma 7 while preserving A2 PostgreSQL DDL; documented the wallet persistence Adapter and health failure-mode test, then reconciled Q25–Q28/Q41 plus architecture, plan, DAG and traceability docs. Prisma generate, fresh PostgreSQL 18 migration deploy, 38 suites / 448 tests (94.33% global lines; 92.53% wallet-domain lines), lint, boundary check, build and Docker image all passed. Recorded the audit count and corrected setup/test-label issues; no audit fix or push was done. | DRAFT: verdict pending |
 | P-40 | 2026-12-16 | Mahmoud Khaled Anwar | Phase 2 / Prisma 7 CI fix | Gemini | [Fallback database URL in Prisma config for CI generate](#p-40-fallback-database-url-in-prisma-config-for-ci-generate) | Replaced strict env('DATABASE_URL') in app/prisma.config.ts with a process.env.DATABASE_URL fallback so npx prisma generate succeeds in CI without an active database. | DRAFT: verdict pending |
+| P-41 | `2026-12-16` | Mahmoud Khaled Anwar | Phase 2 / A3 accounts and Gateway Offloading | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A3 accounts and Gateway Offloading](#p-41-implement-phase-2-a3-accounts-and-gateway-offloading) | Added account registration and state transitions, wallet provisioning, role authorization, account-scoped wallet operations, and shared identity/guard components. Testcontainers, 497 tests, lint, boundaries, and build passed; implementation corrections caught during TDD are recorded below. | DRAFT: verdict pending |
 | P-42 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / A5 wallet concurrency lock | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A5 wallet concurrency lock](#p-42-implement-phase-2-a5-wallet-concurrency-lock) | Added a PostgreSQL wallet row lock before ledger reads for hold/debit flows. RED: both 2-way holds and 10/100 burst holds succeeded; GREEN/refactor: targeted tests pass. Final suite: 43 suites / 501 tests; Accounts & Wallet domain lines 92.78%, global lines 94.25%. Lint, boundaries and build pass. | DRAFT: verdict pending |
 | P-43 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / A6 append-only audit log | GitHub Copilot (gpt-6-luna) | [Implement Phase 2 A6 audit log](#p-43-implement-phase-2-a6-audit-log) | Added structured audit metadata, an append/query service, transactional audit writes for each wallet ledger posting and account upgrade/block/unblock, an additive Prisma migration, and PostgreSQL trigger/rollback tests. Biller Catalog mutation auditing is OPEN for B0. RED: 2 intended failures; targeted GREEN/refactor: 5/5 tests. Final full suite: 505/506 passed; the sole failure was a stale one-migration assertion, then fixed and verified by the targeted migration suite (10/10). Global line coverage 94.25%; Accounts & Wallet domain 92.78%. Lint, boundaries and build passed. | DRAFT: verdict pending |
+| P-48 | `2026-12-17` | Mahmoud Khaled Anwar | Phase 2 / AR7 deployment comparison | GitHub Copilot (gpt-6-luna) | [Complete Phase 2 AR7 deployment comparison](#p-48-complete-phase-2-ar7-deployment-comparison) | Added a grounded Compose/VM/managed-container comparison, release-strategy trade-offs, scale-out patterns, recommendations, links, and DAG updates. Identified the D6 CI rollback-tag mismatch as an OPEN follow-up for Mohammed Magdy; no application or deployment code was changed. | DRAFT: verdict pending |
 |
 
 ---
@@ -314,6 +316,8 @@ Task: Migrate PayLink Phase 2 from TypeORM to Prisma 7 (`@prisma/adapter-pg`), m
    - `docs/adr/001-architecture-style.md`, `docs/adr/002-module-communication.md`, `docs/adr/003-data-ownership.md`
    - `docs/requirements.md` (§9 Q25–Q41 and OPEN items), `docs/phase-2-plan.md` (§7.2), `docs/dag-status.md`, and `docs/prompt-log.md` (check the latest `P-xx` number on `main`).
 
+```
+
 ### P-40: Fallback database URL in Prisma config for CI generate
 
 ```text
@@ -470,5 +474,62 @@ Execution Speed & Autonomy Rules (IMPORTANT):
 **Mistakes caught:** The first RED fixture omitted referenced payments and hit a foreign-key error before reaching the intended audit assertions; the fixture was corrected and RED rerun to assertion failures. The full gate then exposed the stale one-migration expectation, which was corrected and verified with the targeted migration suite.
 
 **Commits:** `f49941c` (RED tests), `587f193` (implementation), `8c36529` (refactor). Documentation and the migration-test expectation correction are in the final local docs commit.
+
+**Verdict:** `DRAFT: verdict pending`
+
+### P-48: Complete Phase 2 AR7 deployment comparison
+
+**Tool and model:** GitHub Copilot (gpt-6-luna)
+
+```text
+Task: Complete Phase 2 task AR7 (Deployment comparison page — brief section 4) on branch `docs/AR7-deployment-comparison`.
+
+Execution Speed & Autonomy Rules (IMPORTANT):
+- Do NOT pause for `Ask User` confirmation on the plan or missing optional tools (`.agents/skills`, `graphify`). Proceed directly unless you hit an actual specification contradiction.
+- This is a documentation-only task. Do NOT modify application code (`app/src/`, `app/tests/`, `scripts/`, `docker-compose.yml`, `.github/workflows/`), and do NOT run Jest/Testcontainers or Docker builds.
+- Keep it tight and scannable (roughly one focused comparison page / concise structured markdown, not bloated filler).
+
+1. Fast Grounding (Read first)
+- Read `AGENTS.md`, `docs/phase-2-plan.md` (every section mentioning `AR7`, `D6`, section 6.3/6.4 deployment patterns), `docs/dag-status.md`, `docs/deploy.md`, `docker-compose.yml`, `scripts/deploy.cjs`, `scripts/deploy.sh`, `.github/workflows/ci.yml`, `app/Dockerfile`, and `docs/patterns/distributed-patterns.md`.
+- Check `docs/` layout and `docs/adr/` / `docs/reports/` to verify if an exact file path is already specified for AR7; if not, create `docs/deployment-comparison.md`.
+- Check `git --no-pager log --oneline -20` so `docs/dag-status.md` reflects verified merges accurately.
+
+2. Required Content for AR7
+Deliver a grounded, concise comparison page covering:
+1. **Current Baseline (As-Built from D2/D6):** Reference PayLink's actual current setup (`docker-compose.yml`, `docs/deploy.md`, `scripts/deploy.cjs`, `scripts/deploy.sh`, `app/Dockerfile`, `.github/workflows/ci.yml`, rolling deploy + health gate + rollback) rather than generic boilerplate.
+2. **Environment Comparison Matrix — Local Compose vs Single VM vs Managed Container Service:**
+   - Compare **cost** (use clearly labeled illustrative/relative tiers and explicit workload assumptions — do NOT invent live vendor quotes as guaranteed prices), **scaling**, **availability / blast radius**, **operational burden**, **security / hardening**, and **risks**.
+   - Recommend which option fits PayLink's current course/demo stage vs early production vs higher-scale production, with clear upgrade triggers.
+3. **Release / Deployment Strategies:** Compare **Rolling** (note what D6 already implements), **Blue-Green**, and **Canary** (downtime, traffic splitting requirements, rollback speed, DB schema migration safety, complexity, PayLink suitability — built vs deferred).
+4. **Scale-Out, Data & Cloud Patterns (from plan section 4.1 & 6.4):**
+   - **Deployment Stamps** (per-region / per-tenant scale-out)
+   - **Geode** (geo-distributed stateless/edge handling; why deferred for single-region PayLink)
+   - **Replication** (read replicas / managed multi-zone PostgreSQL for reporting & HA)
+   - Briefly link related section 6.4 cloud-only items where helpful (**Gatekeeper** vs in-app `RolesGuard`, **Static Content Hosting** — none needed today).
+5. **Decision Summary & Operational Trade-offs:** Concise recommendation tied to PayLink's constraints (single region, money/ledger ACID integrity on PostgreSQL 18, small team, low current traffic vs 100 payments/s target).
+
+3. Documentation, DAG & Prompt Log (`P-48`)
+- Link the new AR7 page cleanly from `docs/deploy.md` and `docs/patterns/distributed-patterns.md` (and `README.md` only if there is an existing docs index table listing `docs/deploy.md` / ADRs).
+- Update `docs/dag-status.md`:
+  - Verify against `git log` and set `A6` to `MERGED` (`feat/A6-audit-log (PR #70)` if confirmed; note `B4a` PR #77 only if clearly verifiable from `git log`).
+  - Set `AR7` to `REVIEW` (`docs/AR7-deployment-comparison`).
+  - Refresh the bottom note to state Mahmoud's `AR7` is in `REVIEW` and `A7` remains blocked on `C4`.
+- Add entry **`P-48`** (do NOT use `P-44`..`P-47` — those are already used by Mohammed Magdy) to `docs/prompt-log/mahmoud-khaled-anwar.md` (summary table + full prompt section) and update `docs/prompt-log/README.md` (`24` -> `25`, appending `P-48`), recording tool as `GitHub Copilot (gpt-6-luna)` and verdict as `DRAFT: verdict pending`.
+- Check that no broken internal markdown links exist across the edited/added files, and run `git diff --check`.
+
+4. Git Rules (Local Commit Only — NO PUSH)
+- Create 1–2 clean local `docs:` commits on `docs/AR7-deployment-comparison`.
+- Every commit subject MUST end with `(AI: GitHub Copilot (gpt-6-luna))`.
+- Do NOT add any `Co-authored-by` trailer.
+- Do NOT run `git push` or merge anything; stop after reporting changed files, link/diff checks, and commit hash(es).
+
+Follow-up after source comparison: the current CI workflow builds both `${NEW_TAG}` and `rollback` from the newly built image and sets `PREV_TAG: rollback`. Do not change `.github/workflows/ci.yml`, `scripts/deploy.cjs`, or app/infra code. Record this as an OPEN D6 follow-up owned by `@Mohammed-Magdy-19` in the comparison page, and mention it in P-48 findings and the final summary.
+```
+
+**Answer summary:** Added the AR7 comparison page and linked it from the D6 runbook and distributed-pattern catalogue; updated DAG statuses from verified merge history and corrected the prompt indexes. The comparison explicitly records the CI rollback-tag mismatch as an OPEN D6 follow-up for Mohammed Magdy.
+
+**Verification:** Documentation link targets and `git diff --check` are checked before the local commit. Application tests and Docker builds are intentionally not run for this documentation-only task.
+
+**Finding:** The D6 deploy script can restore a configured previous tag, and the runbook describes that intent, but CI currently points `rollback` at the newly built image. Preserve the prior image tag in CI before relying on pipeline rollback; flag this in D6 review and before D8.
 
 **Verdict:** `DRAFT: verdict pending`

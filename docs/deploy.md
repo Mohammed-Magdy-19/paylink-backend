@@ -1,5 +1,7 @@
 # PayLink Deployment & Rollback Runbook (D6)
 
+For environment choices and deployment-strategy trade-offs beyond this D6 runbook, see the [AR7 deployment comparison](deployment-comparison.md) (the CI rollback-tag limitation found during AR7 was fixed in PR #82).
+
 ## How `deploy` Runs on `main`
 On every push to `main`, after `lint`, `test`, `images`, and `diagrams` pass, the `deploy` job in [.github/workflows/ci.yml](../.github/workflows/ci.yml):
 1. Builds `paylink-app:<commit-sha>` (and tags the previous working image as `rollback`).

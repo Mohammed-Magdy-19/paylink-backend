@@ -5,6 +5,8 @@ Cloud and distributed system patterns applied in PayLink (see `docs/phase-2-plan
 **Classes:** Core = implemented with a failure-mode test. Stretch = only with slack. Considered = documented, not built (reason in the ADR or analysis).
 **Status:** TODO, DOING, DONE. Planned folders are suggestions; correct them to the real layout when the code exists.
 
+See the [AR7 deployment comparison](../deployment-comparison.md) for the local Compose, VM, managed-container, release-strategy, and cloud-pattern trade-offs.
+
 ## Core patterns
 
 | Pattern | Task | Planned folder | Failure-mode test | Status |
