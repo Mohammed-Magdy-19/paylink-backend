@@ -42,9 +42,9 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison (PR #80) |
 | A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
 | B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
-| C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | REVIEW | feat/C7-electroco-v2 |
-| D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | REVIEW | feat/D4-openapi-logging |
-| D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | REVIEW | feat/D7-load-test |
+| C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | MERGED | feat/C7-electroco-v2 (PR #88) |
+| D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | MERGED | feat/D4-openapi-logging (PR #93) |
+| D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | MERGED | feat/D7-load-test (PR #90); CI follow-up `fix/d7-load-test-ci-jitter` |
 | AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | TODO | |
 | D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | TODO |  |
 | AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | TODO |  |
@@ -52,4 +52,4 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, A6 merged in PR #70 and AR7 is in REVIEW on `docs/AR7-deployment-comparison` (PR #80). A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. B4a (PR #77), AR4 (PR #78), B4b (PR #79), D5a (PR #81), and the D6 rollback-tag fix (PR #82) are merged. A7 remains blocked on C4; B5 dependencies (B4b, A6) are now merged.
+For Mahmoud, A6 merged in PR #70 and AR7 is in REVIEW on `docs/AR7-deployment-comparison` (PR #80). A3 merged in PR #67, A4 in PR #62, and A5 in PR #69. B4a (PR #77), AR4 (PR #78), B4b (PR #79), D5a (PR #81), and the D6 rollback-tag fix (PR #82) are merged. C4 is merged (PR #87), so A7 is READY. B5 dependencies (B4b, A6) are merged. D4 (PR #93), D7 (PR #90), and C7 (PR #88) are merged; the D7 CI follow-up is `fix/d7-load-test-ci-jitter`.
