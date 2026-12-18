@@ -37,7 +37,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | DOING | feat/C3-aquaco-refusal |
 | C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | TODO |  |
 | C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | TODO |  |
-| C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | TODO | |
+| C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | DOING | feat/C6-new-biller-proof |
 | D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | MERGED | feat/D5a-broker-notifications (PR #81) |
 | AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison (PR #80) |
 | A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
