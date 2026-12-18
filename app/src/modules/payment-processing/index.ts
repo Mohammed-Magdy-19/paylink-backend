@@ -62,6 +62,13 @@ export {
   type TransitionPaymentResult,
 } from './application/payment-state.service';
 export {
+  PaymentReconciliationService,
+  PaymentReconciliationNotReadyError,
+  PaymentServiceNotFoundForReconciliationError,
+  type PaymentReconciliationInput,
+  type ReconciliationOutcome,
+} from './application/payment-reconciliation.service';
+export {
   PAYMENT_PROCESSING_REPOSITORY,
   type IdempotencyRecordData,
   type PaymentProcessingRepository,

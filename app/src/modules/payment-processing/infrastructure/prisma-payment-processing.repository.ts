@@ -28,6 +28,20 @@ export class PrismaPaymentProcessingRepository
     return runInTransaction(this.prisma, work);
   }
 
+  async lockPayment(
+    paymentId: string,
+    tx: TransactionContext,
+  ): Promise<void> {
+    const rows = await getPrismaTransaction(tx).$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE
+    `;
+    if (rows.length !== 1) {
+      throw new Error(
+        `Payment ${paymentId} must resolve to exactly one row; found ${rows.length}`,
+      );
+    }
+  }
+
   async reserveIdempotencyKey(
     input: ReserveIdempotencyInput,
     tx: TransactionContext,
@@ -273,6 +287,36 @@ export class PrismaPaymentProcessingRepository
             event: PaymentTransitionEvent.AWAITING_RECONCILIATION,
           },
         },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      reference: row.reference,
+      idempotencyKey: row.idempotencyKey,
+      customerAccountId: row.customerAccountId,
+      agentAccountId: row.agentAccountId,
+      billerServiceId: row.billerServiceId,
+      billAmount: row.billAmount.toFixed(2),
+      feeAmount: row.feeAmount.toFixed(2),
+      totalAmount: row.totalAmount.toFixed(2),
+      status: row.status as PaymentStatus,
+      createdAt: row.createdAt,
+    }));
+  }
+
+  async findSentToBillerByServiceIds(
+    billerServiceIds: readonly string[],
+    tx?: TransactionContext,
+  ): Promise<readonly PaymentRecord[]> {
+    if (billerServiceIds.length === 0) {
+      return [];
+    }
+    const client = tx ? getPrismaTransaction(tx) : this.prisma;
+    const rows = await client.payment.findMany({
+      where: {
+        status: PaymentStatus.SentToBiller,
+        billerServiceId: { in: [...billerServiceIds] },
       },
       orderBy: { createdAt: 'asc' },
     });

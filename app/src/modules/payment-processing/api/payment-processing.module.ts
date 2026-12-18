@@ -33,6 +33,7 @@ import { PayBillService } from '../application/pay-bill.service';
 import { RetrySchedulerService } from '../application/retry-scheduler.service';
 import { TopUpNetCallbackService } from '../application/topupnet-callback.service';
 import { PaymentStateService } from '../application/payment-state.service';
+import { PaymentReconciliationService } from '../application/payment-reconciliation.service';
 import { SupportPaymentsService } from '../application/support-payments.service';
 import {
   PAYMENT_CALLBACK_REPOSITORY,
@@ -257,6 +258,7 @@ export class PaymentProcessingModule {
           ],
         },
         PayBillService,
+        PaymentReconciliationService,
         RetrySchedulerService,
         TopUpNetCallbackService,
         SupportPaymentsService,
@@ -265,6 +267,7 @@ export class PaymentProcessingModule {
         PaymentStateService,
         PAYMENT_STATE_REPOSITORY,
         PayBillService,
+        PaymentReconciliationService,
         RetrySchedulerService,
         PAYMENT_PROCESSING_REPOSITORY,
         RETRY_ATTEMPT_REPOSITORY,

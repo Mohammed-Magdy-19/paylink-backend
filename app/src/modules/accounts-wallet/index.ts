@@ -37,5 +37,8 @@ export type {
   TopUpRequest,
   WalletHistoryEntry,
 } from './application/wallet.service';
-export type { WalletTransaction } from './application/wallet-repository';
+export type {
+  WalletRepository,
+  WalletTransaction,
+} from './application/wallet-repository';
 export type { WalletBalances } from './domain/ledger';

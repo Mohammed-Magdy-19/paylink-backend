@@ -51,6 +51,7 @@ export interface PaymentWithHistory {
 
 export interface PaymentProcessingRepository {
   transaction<T>(work: (tx: TransactionContext) => Promise<T>): Promise<T>;
+  lockPayment(paymentId: string, tx: TransactionContext): Promise<void>;
   reserveIdempotencyKey(
     input: ReserveIdempotencyInput,
     tx: TransactionContext,
@@ -92,6 +93,10 @@ export interface PaymentProcessingRepository {
     tx?: TransactionContext,
   ): Promise<number>;
   findAwaitingReconciliation(
+    tx?: TransactionContext,
+  ): Promise<readonly PaymentRecord[]>;
+  findSentToBillerByServiceIds(
+    billerServiceIds: readonly string[],
     tx?: TransactionContext,
   ): Promise<readonly PaymentRecord[]>;
 }
