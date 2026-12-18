@@ -18,6 +18,8 @@ export interface BillerConnectionConfig extends BillerResilienceConfig {
   readonly timeoutMs: number;
   // Where TopUpNet reports its result later; null for the other billers.
   readonly callbackUrl: string | null;
+  readonly apiVersion?: 'v1' | 'v2';
+  readonly signingKey?: string;
 }
 
 export interface BillerIntegrationConfig {
@@ -84,7 +86,7 @@ function readBiller(env: NodeJS.ProcessEnv, code: KnownBillerCode): BillerConnec
     return Number(value);
   };
 
-  return {
+  const base: BillerConnectionConfig = {
     code,
     baseUrl: url('BASE_URL'),
     timeoutMs: integer('TIMEOUT_MS', 1),
@@ -96,6 +98,23 @@ function readBiller(env: NodeJS.ProcessEnv, code: KnownBillerCode): BillerConnec
     retryAttempts: integer('RETRY_ATTEMPTS', 0),
     retryBaseDelayMs: integer('RETRY_BASE_DELAY_MS', 0),
   };
+
+  if (code !== 'ELECTROCO') {
+    return base;
+  }
+
+  const rawVersion = env.BILLER_ELECTROCO_API_VERSION?.trim();
+  if (!rawVersion) {
+    return base;
+  }
+  if (rawVersion !== 'v1' && rawVersion !== 'v2') {
+    throw new Error('BILLER_ELECTROCO_API_VERSION must be v1 or v2');
+  }
+  if (rawVersion === 'v2') {
+    const signingKey = setting('SIGNING_KEY');
+    return { ...base, apiVersion: 'v2', signingKey };
+  }
+  return { ...base, apiVersion: 'v1' };
 }
 
 function isHttpUrl(value: string): boolean {

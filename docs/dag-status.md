@@ -35,14 +35,14 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | MERGED | docs/AR4-message-broker (PR #78) |
 | B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | MERGED | ci/B4b-plug-fraud-chain (PR #79) |
 | C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | DOING | feat/C3-aquaco-refusal |
-| C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | REVIEW | feat/C4-timeout-retry |
+| C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | MERGED | feat/C4-timeout-retry (PR #87) |
 | C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | REVIEW | feat/C5-topupnet-callback |
 | C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | REVIEW | feat/C6-new-biller-proof |
 | D5a |  | Broker: Notifications (DLQ, idempotent consumer) | Mohammed | D3, D2, AR4 | 1.75 | 4 | MERGED | feat/D5a-broker-notifications (PR #81) |
 | AR7 |  | Deployment comparison | Mahmoud | D6 | 0.75 | 4 | REVIEW | docs/AR7-deployment-comparison (PR #80) |
 | A7 | ★ | Reconciliation pipeline (pipes and filters) | Mahmoud | C4 | 1.5 | 5 | TODO |  |
 | B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
-| C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | TODO |  |
+| C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | REVIEW | feat/C7-electroco-v2 |
 | D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | TODO |  |
 | D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | TODO | |
 | AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | TODO | |

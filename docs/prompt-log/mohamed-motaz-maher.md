@@ -213,3 +213,16 @@ What the AI got wrong or the team should check (honest notes):
 
 Verdict: DRAFT: verdict pending
 
+
+### P-51: Implement C7 ElectroCo v2 (NFR-4, Strangler Fig + ACL)
+
+```text
+Implement Task C7 (NFR-4) on feat/C7-electroco-v2 (deps C3,C4,C5,C6,B4b):
+ElectroCo v2 (new fields, piasters, HMAC via node:crypto), keep v1 alongside
+switched by config (Strangler Fig), output changed-files report, tests,
+docs/prompt-log.
+```
+
+Answer summary: Branch `feat/C7-electroco-v2` (tagged `pre-electroco-v2`); red tests committed first (`ca0f973`), then added `ElectroCoV2Adapter`, `electroco-v2.dto.ts` (exact piaster/Money conversion with no floats), `electroco-signing.ts` (HMAC-SHA256 via `node:crypto`), `BILLER_ELECTROCO_API_VERSION` + `BILLER_ELECTROCO_SIGNING_KEY` config switch in `biller-integration-config.ts` and `create-biller-adapters.ts`, and `ElectroCoV2Controller` alongside v1 in `mock-billers/electroco/`. Added `docs/change-request-electroco-v2.md` and updated `distributed-patterns.md` and `dag-status.md`.
+
+Verdict: DRAFT: verdict pending
