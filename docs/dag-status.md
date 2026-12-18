@@ -46,7 +46,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | MERGED | feat/D4-openapi-logging (PR #93) |
 | D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | MERGED | feat/D7-load-test (PR #90); CI follow-up `fix/d7-load-test-ci-jitter` (PR #96) |
 | AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | MERGED | docs/AR5-deployment-conformance (PR #94) |
-| D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | REVIEW | feat/D5b-broker-reconciliation |
+| D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | REVIEW | feat/D5b-broker-reconciliation (PR #99) |
 | AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | MERGED | AR6-Task-Quality-Analysis (PR #95) |
 | D8 | ★ | Final assembly | All (Motaz leads) | D4, D5b, AR5, AR6, AR7 | 2.0 | 7 | TODO | |
 
