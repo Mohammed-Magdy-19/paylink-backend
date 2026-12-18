@@ -11,6 +11,7 @@ export class ReconciliationJobService {
   constructor(
     @Inject(RECONCILIATION_LOCK_REPOSITORY)
     private readonly lock: ReconciliationLockRepository,
+    @Inject(ReconciliationPipelineService)
     private readonly pipeline: Pick<
       ReconciliationPipelineService,
       'runScheduled'

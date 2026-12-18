@@ -3,7 +3,7 @@ import {
   AccountNotFoundError,
   ACCOUNTS_REPOSITORY,
   type AccountsRepository,
-} from '@modules/accounts-wallet';
+} from '../../accounts-wallet';
 import {
   FraudAccountReader,
   FraudAccountSnapshot,
