@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../../shared/db';
-import type { ProcessedEventStorePort } from '../application/ports/processed-event.port';
+import { PrismaService } from '../db';
+import type { ProcessedEventStorePort } from './processed-event.port';
 
 @Injectable()
 export class PrismaProcessedEventStore implements ProcessedEventStorePort {

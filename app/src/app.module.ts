@@ -5,6 +5,7 @@ import { BillerCatalogModule } from './modules/biller-catalog';
 import { NotificationsModule } from './modules/notifications';
 import { ReconciliationModule } from './modules/reconciliation';
 import { DatabaseModule } from './shared/db';
+import { EventsModule } from './shared/events';
 import { createLoggingModule } from './shared';
 import { HealthController } from './health.controller';
 
@@ -13,6 +14,7 @@ import { HealthController } from './health.controller';
     createLoggingModule(),
     EventEmitterModule.forRoot(),
     DatabaseModule,
+    EventsModule,
     AccountsWalletModule,
     BillerCatalogModule,
     NotificationsModule.register(),

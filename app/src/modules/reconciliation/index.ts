@@ -3,11 +3,22 @@ export { ReconciliationController } from './api/reconciliation.controller';
 export {
   ReconciliationPipelineService,
   ReconciliationFileNotFoundError,
+  previousCalendarDate,
   type ReconciliationPipelineDependencies,
 } from './application/reconciliation-pipeline.service';
 export {
   ReconciliationJobService,
 } from './application/reconciliation-job.service';
+export {
+  ReconciliationDispatchService,
+} from './application/reconciliation-dispatch.service';
+export {
+  ReconciliationDispatchJobService,
+} from './application/reconciliation-dispatch-job.service';
+export {
+  ReconciliationBrokerConsumer,
+  type ReconciliationConsumeOutcome,
+} from './application/reconciliation-broker.consumer';
 export {
   ReconciliationSchedulerService,
   RECONCILIATION_DEFAULT_SCHEDULE,

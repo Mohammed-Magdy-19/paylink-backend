@@ -29,6 +29,9 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 
+# Prepare the Claim Check directory with node ownership for the shared volume
+RUN mkdir -p /var/lib/paylink/settlements && chown node:node /var/lib/paylink/settlements
+
 # Run as the built-in non-root 'node' user
 USER node
 

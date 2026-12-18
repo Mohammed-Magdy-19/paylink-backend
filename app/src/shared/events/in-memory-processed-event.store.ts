@@ -1,4 +1,4 @@
-import type { ProcessedEventStorePort } from '../application/ports/processed-event.port';
+import type { ProcessedEventStorePort } from './processed-event.port';
 
 export class InMemoryProcessedEventStore implements ProcessedEventStorePort {
   private readonly seenEventIds = new Set<string>();

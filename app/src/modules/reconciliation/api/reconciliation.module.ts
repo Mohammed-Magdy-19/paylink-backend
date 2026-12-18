@@ -3,6 +3,14 @@ import { BillerCatalogModule } from '../../biller-catalog';
 import { PaymentProcessingModule } from '../../payment-processing';
 import type { PaymentProcessingModuleOptions } from '../../payment-processing';
 import { DatabaseModule } from '../../../shared/db';
+import {
+  EventsModule,
+  PROCESSED_EVENT_STORE,
+  PrismaProcessedEventStore,
+} from '../../../shared/events';
+import { ReconciliationBrokerConsumer } from '../application/reconciliation-broker.consumer';
+import { ReconciliationDispatchJobService } from '../application/reconciliation-dispatch-job.service';
+import { ReconciliationDispatchService } from '../application/reconciliation-dispatch.service';
 import { ReconciliationJobService } from '../application/reconciliation-job.service';
 import { ReconciliationPipelineService } from '../application/reconciliation-pipeline.service';
 import {
@@ -88,20 +96,21 @@ export class ReconciliationModule {
     };
     const schedulerProvider: Provider = {
       provide: ReconciliationSchedulerService,
-      useFactory: (job: ReconciliationJobService) => {
+      useFactory: (job: ReconciliationDispatchJobService) => {
         const config = resolveReconciliationSchedulerConfig();
         return new ReconciliationSchedulerService(
           () => job.runScheduled(new Date(), config.timezone),
           config,
         );
       },
-      inject: [ReconciliationJobService],
+      inject: [ReconciliationDispatchJobService],
     };
 
     return {
       module: ReconciliationModule,
       imports: [
         DatabaseModule,
+        EventsModule,
         BillerCatalogModule,
         PaymentProcessingModule.register(paymentProcessingOptions),
       ],
@@ -112,7 +121,14 @@ export class ReconciliationModule {
         SettlementValidator,
         SettlementClassifier,
         ReconciliationReportService,
+        ReconciliationBrokerConsumer,
+        ReconciliationDispatchService,
+        ReconciliationDispatchJobService,
         ReconciliationJobService,
+        {
+          provide: PROCESSED_EVENT_STORE,
+          useClass: PrismaProcessedEventStore,
+        },
         matcherProvider,
         reporterProvider,
         pipelineProvider,
@@ -141,6 +157,9 @@ export class ReconciliationModule {
       exports: [
         SettlementFileService,
         ReconciliationPipelineService,
+        ReconciliationBrokerConsumer,
+        ReconciliationDispatchService,
+        ReconciliationDispatchJobService,
         ReconciliationJobService,
         RECONCILIATION_LOCK_REPOSITORY,
         RECONCILIATION_REPORT_SERVICE,
