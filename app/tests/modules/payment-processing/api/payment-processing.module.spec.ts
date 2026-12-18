@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../../../src/shared/db';
 import {
   IllegalTransitionError,
   PaymentProcessingModule,
@@ -39,5 +40,37 @@ describe('PaymentProcessingModule (Nest DI)', () => {
     expect(history).toHaveLength(2);
 
     await moduleRef.close();
+  });
+
+  it('wires real biller adapters when useRealBillersFromEnv is true', async () => {
+    const savedEnv = { ...process.env };
+    try {
+      process.env.BILLERS_ENABLED = 'ELECTROCO';
+      process.env.BILLER_ELECTROCO_BASE_URL = 'http://localhost:4001';
+      process.env.BILLER_ELECTROCO_TIMEOUT_MS = '3000';
+      process.env.BILLER_ELECTROCO_MAX_CONCURRENT = '10';
+      process.env.BILLER_ELECTROCO_QUEUE_SIZE = '0';
+      process.env.BILLER_ELECTROCO_BREAKER_FAILURE_THRESHOLD = '5';
+      process.env.BILLER_ELECTROCO_BREAKER_HALF_OPEN_AFTER_MS = '30000';
+      process.env.BILLER_ELECTROCO_RETRY_ATTEMPTS = '2';
+      process.env.BILLER_ELECTROCO_RETRY_BASE_DELAY_MS = '200';
+
+      const moduleRef = await Test.createTestingModule({
+        imports: [
+          PaymentProcessingModule.register({
+            useInMemory: true,
+            useRealBillersFromEnv: true,
+          }),
+        ],
+      })
+        .overrideProvider(PrismaService)
+        .useValue({})
+        .compile();
+
+      expect(moduleRef.get(PaymentStateService)).toBeDefined();
+      await moduleRef.close();
+    } finally {
+      process.env = savedEnv;
+    }
   });
 });
