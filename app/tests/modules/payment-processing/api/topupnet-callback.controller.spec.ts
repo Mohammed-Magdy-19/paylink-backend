@@ -292,7 +292,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     };
   }
 
-  async function postCallback(body: Record<string, unknown>) {
+  function postCallback(body: Record<string, unknown>) {
     return request(app.getHttpServer())
       .post('/callbacks/billers/topupnet')
       .send(body);
@@ -313,6 +313,8 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
         walletId: string;
         ledgerAccount: string;
         direction: string;
+        reason: string;
+        amount: string;
       }>;
       callbacks: Array<{
         billerReference: string;
@@ -342,7 +344,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     expect(afterFirst.ledgerEntries.length).toBeGreaterThan(2);
     expect(
       afterFirst.ledgerEntries.filter(
-        (entry) => entry.ledgerAccount === 'BILLER_PAYABLE',
+        (entry) => entry.reason === 'Complete payment',
       ),
     ).toHaveLength(1);
     expect(afterFirst.callbacks).toHaveLength(1);
@@ -416,7 +418,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     expect(first.callbacks).toEqual([]);
     expect(
       first.ledgerEntries.filter(
-        (entry) => entry.ledgerAccount === 'BILLER_PAYABLE',
+        (entry) => entry.reason === 'Complete payment',
       ),
     ).toEqual([]);
 
@@ -431,7 +433,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     expect(firstAfter.payment.status).toBe(PaymentStatus.Completed);
     expect(
       firstAfter.ledgerEntries.filter(
-        (entry) => entry.ledgerAccount === 'BILLER_PAYABLE',
+        (entry) => entry.reason === 'Complete payment',
       ),
     ).toHaveLength(1);
   });
@@ -464,9 +466,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
 
     // Only the hold and its release touched the ledger; nothing was charged.
     expect(
-      view.ledgerEntries.some((entry) =>
-        ['BILLER_PAYABLE', 'PAYLINK_FEE_INCOME'].includes(entry.ledgerAccount),
-      ),
+      view.ledgerEntries.some((entry) => entry.reason === 'Complete payment'),
     ).toBe(false);
     expect(
       view.ledgerEntries.filter(
@@ -513,7 +513,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     ]);
     expect(
       view.ledgerEntries.filter(
-        (entry) => entry.ledgerAccount === 'BILLER_PAYABLE',
+        (entry) => entry.reason === 'Complete payment',
       ),
     ).toHaveLength(1);
   });
@@ -535,7 +535,7 @@ describe('TopUpNet callbacks (C5 / US-14 / Hard Case 6)', () => {
     expect(view.history).toHaveLength(4);
     expect(
       view.ledgerEntries.filter(
-        (entry) => entry.ledgerAccount === 'BILLER_PAYABLE',
+        (entry) => entry.reason === 'Complete payment',
       ),
     ).toHaveLength(1);
     expect(view.callbacks).toHaveLength(2);
