@@ -260,6 +260,36 @@ export class PrismaPaymentProcessingRepository
       },
     });
   }
+
+  async findAwaitingReconciliation(
+    tx?: TransactionContext,
+  ): Promise<readonly PaymentRecord[]> {
+    const client = tx ? getPrismaTransaction(tx) : this.prisma;
+    const rows = await client.payment.findMany({
+      where: {
+        status: PaymentStatus.Unknown,
+        stateHistory: {
+          some: {
+            event: PaymentTransitionEvent.AWAITING_RECONCILIATION,
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      reference: row.reference,
+      idempotencyKey: row.idempotencyKey,
+      customerAccountId: row.customerAccountId,
+      agentAccountId: row.agentAccountId,
+      billerServiceId: row.billerServiceId,
+      billAmount: row.billAmount.toFixed(2),
+      feeAmount: row.feeAmount.toFixed(2),
+      totalAmount: row.totalAmount.toFixed(2),
+      status: row.status as PaymentStatus,
+      createdAt: row.createdAt,
+    }));
+  }
 }
 
 function toPaymentWithHistory(row: {

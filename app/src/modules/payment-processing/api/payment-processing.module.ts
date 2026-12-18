@@ -1,4 +1,4 @@
-﻿import { DynamicModule, Module, type Provider } from '@nestjs/common';
+import { DynamicModule, Module, type Provider } from '@nestjs/common';
 import { AccountsWalletModule } from '../../accounts-wallet';
 import { BillerCatalogModule } from '../../biller-catalog';
 import {
@@ -21,8 +21,16 @@ import {
   type PaymentActivityReader,
   type VelocityBlockStore,
 } from '../../fraud-checks';
-import { RolesGuard } from '../../../shared';
+import {
+  CONFIG_STORE,
+  ConfigService,
+  InMemoryConfigStore,
+  PostgresConfigStore,
+  RolesGuard,
+} from '../../../shared';
+import { PrismaService } from '../../../shared/db';
 import { PayBillService } from '../application/pay-bill.service';
+import { RetrySchedulerService } from '../application/retry-scheduler.service';
 import { TopUpNetCallbackService } from '../application/topupnet-callback.service';
 import { PaymentStateService } from '../application/payment-state.service';
 import { SupportPaymentsService } from '../application/support-payments.service';
@@ -39,6 +47,10 @@ import {
   REFUND_REQUEST_REPOSITORY,
   type RefundRequestRepository,
 } from '../application/ports/refund-request.repository.port';
+import {
+  RETRY_ATTEMPT_REPOSITORY,
+  type RetryAttemptRepository,
+} from '../application/ports/retry-attempt.repository.port';
 import { InMemoryPaymentCallbackRepository } from '../infrastructure/in-memory-payment-callback.repository';
 import { InMemoryPaymentProcessingRepository } from '../infrastructure/in-memory-payment-processing.repository';
 import { PrismaPaymentCallbackRepository } from '../infrastructure/prisma-payment-callback.repository';
@@ -47,6 +59,8 @@ import { InMemoryRefundRequestRepository } from '../infrastructure/in-memory-ref
 import { PaymentProcessingActivityReader } from '../infrastructure/payment-processing-activity.reader';
 import { PrismaPaymentProcessingRepository } from '../infrastructure/prisma-payment-processing.repository';
 import { PrismaRefundRequestRepository } from '../infrastructure/prisma-refund-request.repository';
+import { InMemoryRetryAttemptRepository } from '../infrastructure/in-memory-retry-attempt.repository';
+import { PrismaRetryAttemptRepository } from '../infrastructure/prisma-retry-attempt.repository';
 import { CallbacksController } from './callbacks.controller';
 import { PaymentsController } from './payments.controller';
 import { SupportPaymentsController } from './support-payments.controller';
@@ -55,6 +69,8 @@ export interface PaymentProcessingModuleOptions {
   readonly repository?: PaymentProcessingRepository;
   readonly refundRequestRepository?: RefundRequestRepository;
   readonly callbackRepository?: PaymentCallbackRepository;
+  readonly retryAttemptRepository?: RetryAttemptRepository;
+  readonly configService?: ConfigService;
   readonly useInMemory?: boolean;
   readonly billerAdapters?: readonly BillerAdapter[];
 }
@@ -136,6 +152,50 @@ export class PaymentProcessingModule {
             useClass: PrismaPaymentCallbackRepository,
           };
 
+    const retryRepositoryProvider: Provider = options.retryAttemptRepository
+      ? {
+          provide: RETRY_ATTEMPT_REPOSITORY,
+          useValue: options.retryAttemptRepository,
+        }
+      : useInMemory
+        ? {
+            provide: RETRY_ATTEMPT_REPOSITORY,
+            useClass: InMemoryRetryAttemptRepository,
+          }
+        : {
+            provide: RETRY_ATTEMPT_REPOSITORY,
+            useClass: PrismaRetryAttemptRepository,
+          };
+
+    const configProviders: Provider[] = options.configService
+      ? [
+          {
+            provide: ConfigService,
+            useValue: options.configService,
+          },
+        ]
+      : useInMemory
+        ? [
+            {
+              provide: CONFIG_STORE,
+              useValue: new InMemoryConfigStore([
+                { key: 'biller.retry.first', value: '1', valueType: 'duration' },
+                { key: 'biller.retry.second', value: '5', valueType: 'duration' },
+                { key: 'biller.retry.third', value: '15', valueType: 'duration' },
+              ]),
+            },
+            ConfigService,
+          ]
+        : [
+            {
+              provide: CONFIG_STORE,
+              useFactory: (prisma: PrismaService) =>
+                new PostgresConfigStore(prisma),
+              inject: [PrismaService],
+            },
+            ConfigService,
+          ];
+
     return {
       module: PaymentProcessingModule,
       imports: [
@@ -160,6 +220,8 @@ export class PaymentProcessingModule {
         repositoryProvider,
         refundRepositoryProvider,
         callbackRepositoryProvider,
+        retryRepositoryProvider,
+        ...configProviders,
         {
           provide: PAYMENT_ACTIVITY_READER,
           useClass: PaymentProcessingActivityReader,
@@ -189,6 +251,7 @@ export class PaymentProcessingModule {
           ],
         },
         PayBillService,
+        RetrySchedulerService,
         TopUpNetCallbackService,
         SupportPaymentsService,
       ],
@@ -196,7 +259,9 @@ export class PaymentProcessingModule {
         PaymentStateService,
         PAYMENT_STATE_REPOSITORY,
         PayBillService,
+        RetrySchedulerService,
         PAYMENT_PROCESSING_REPOSITORY,
+        RETRY_ATTEMPT_REPOSITORY,
         SupportPaymentsService,
         REFUND_REQUEST_REPOSITORY,
         PAYMENT_CALLBACK_REPOSITORY,

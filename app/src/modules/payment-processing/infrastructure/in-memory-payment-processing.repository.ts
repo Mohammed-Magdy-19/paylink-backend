@@ -11,6 +11,7 @@ import {
 } from '../application/ports/payment-processing.repository.port';
 import { PaymentStateHistoryEntry } from '../domain/payment-state-history-entry';
 import { PaymentStatus } from '../domain/payment-status';
+import { PaymentTransitionEvent } from '../domain/payment-transition-event';
 
 @Injectable()
 export class InMemoryPaymentProcessingRepository
@@ -170,6 +171,25 @@ export class InMemoryPaymentProcessingRepository
       }
     }
     return count;
+  }
+
+  async findAwaitingReconciliation(): Promise<readonly PaymentRecord[]> {
+    const result: PaymentRecord[] = [];
+    for (const payment of this.payments.values()) {
+      if (payment.status !== PaymentStatus.Unknown) {
+        continue;
+      }
+      const history = this.historyByPaymentId.get(payment.id) ?? [];
+      if (
+        history.some(
+          (entry) =>
+            entry.event === PaymentTransitionEvent.AWAITING_RECONCILIATION,
+        )
+      ) {
+        result.push(payment);
+      }
+    }
+    return result;
   }
 
   private async withKeyLock<T>(
