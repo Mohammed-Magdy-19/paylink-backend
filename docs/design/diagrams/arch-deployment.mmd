@@ -1,6 +1,6 @@
 %% Purpose: As-built Docker Compose deployment topology and rolling deploy/rollback flow (AR5)
 %% Last updated: 2026-12-18
-%% Related stories & NFRs: NFR-4, NFR-9, US-15, US-22, US-23, ADR-004, ADR-005
+%% Related stories & NFRs: NFR-4, NFR-9, US-15, US-22, US-23, US-26 (FR-26), ADR-004, ADR-005
 
 flowchart LR
     classDef svc fill:#e8f4fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
@@ -21,8 +21,10 @@ flowchart LR
 
         APP["app (paylink-app)<br/>port 3000 | migrate + seed + dist/main.js<br/>health: GET /health/ready"]:::svc
         WORKER["notifications-worker (paylink-app)<br/>dist/worker.main.js | --scale = 2<br/>health: GET :3001/health"]:::worker
+        REC["reconciliation-worker (paylink-app)<br/>dist/reconciliation-worker.main.js<br/>health: GET :3002/health"]:::worker
         DB[("db<br/>postgres:18-alpine<br/>port 5432 | pg_isready")]:::store
         VOL[/"volume pgdata"/]:::store
+        SVOL[/"volume settlements<br/>/var/lib/paylink/settlements"/]:::store
         RMQ["rabbitmq<br/>rabbitmq:3-management-alpine<br/>ports 5672 / 15672<br/>health: rabbitmq-diagnostics ping"]:::store
 
         subgraph MOCKS["Mock Billers (one image, MOCK_BILLER, ADR-005)"]
@@ -36,9 +38,13 @@ flowchart LR
     GATE -. "docker compose up -d --no-deps app" .-> APP
     APP -->|"SQL (Prisma 7 + pg)"| DB
     WORKER -->|"SQL (notifications + processed_events)"| DB
+    REC -->|"SQL (settlement_files + reconciliation_items + processed_events)"| DB
     DB --- VOL
+    APP -->|"Claim Check persist"| SVOL
+    REC -->|"Claim Check read {fileId, checksum, path}"| SVOL
     APP -->|"OutboxRelay -> paylink.events"| RMQ
     RMQ -->|"notifications.queue / paylink.dlq"| WORKER
+    RMQ -->|"reconciliation.queue / paylink.dlq"| REC
     APP -->|"HTTP REST / JSON"| EL
     APP -->|"HTTP SOAP / XML"| AQ
     APP -->|"HTTP async REST"| TN
