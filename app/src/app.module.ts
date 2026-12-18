@@ -3,7 +3,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AccountsWalletModule } from './modules/accounts-wallet';
 import { BillerCatalogModule } from './modules/biller-catalog';
 import { NotificationsModule } from './modules/notifications';
-import { PaymentProcessingModule } from './modules/payment-processing';
+import { ReconciliationModule } from './modules/reconciliation';
 import { DatabaseModule } from './shared/db';
 import { HealthController } from './health.controller';
 
@@ -14,7 +14,7 @@ import { HealthController } from './health.controller';
     AccountsWalletModule,
     BillerCatalogModule,
     NotificationsModule.register(),
-    PaymentProcessingModule.register({ useRealBillersFromEnv: true }),
+    ReconciliationModule.register({ useRealBillersFromEnv: true }),
   ],
   controllers: [HealthController],
 })

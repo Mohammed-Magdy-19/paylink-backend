@@ -44,6 +44,8 @@ export class InMemoryPaymentProcessingRepository
     }
   }
 
+  async lockPayment(): Promise<void> {}
+
   async reserveIdempotencyKey(
     input: ReserveIdempotencyInput,
   ): Promise<ReserveIdempotencyResult> {
@@ -190,6 +192,17 @@ export class InMemoryPaymentProcessingRepository
       }
     }
     return result;
+  }
+
+  async findSentToBillerByServiceIds(
+    billerServiceIds: readonly string[],
+  ): Promise<readonly PaymentRecord[]> {
+    const serviceIds = new Set(billerServiceIds);
+    return [...this.payments.values()].filter(
+      (payment) =>
+        payment.status === PaymentStatus.SentToBiller &&
+        serviceIds.has(payment.billerServiceId),
+    );
   }
 
   private async withKeyLock<T>(
