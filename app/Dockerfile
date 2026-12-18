@@ -4,7 +4,7 @@ FROM node:26-alpine AS builder
 WORKDIR /app
 
 # Copy manifests and Prisma schema first to leverage Docker layer caching
-COPY package.json package-lock.json tsconfig.json prisma.config.ts ./
+COPY package.json package-lock.json tsconfig.json tsconfig.build.json prisma.config.ts ./
 COPY prisma ./prisma
 RUN npm ci
 RUN DATABASE_URL=postgresql://paylink:paylink@127.0.0.1:5432/paylink npm run prisma:generate
