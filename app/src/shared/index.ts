@@ -41,3 +41,13 @@ export {
   signGatewayToken,
   verifyGatewayToken,
 } from './auth/gateway-identity.middleware';
+export {
+  CORRELATION_ID_HEADER,
+  createCorrelationIdMiddleware,
+  createLoggingModule,
+  type LoggingModuleOptions,
+} from './logging/logging.module';
+export {
+  createOpenApiDocument,
+  mountOpenApiEndpoints,
+} from './openapi/openapi.setup';

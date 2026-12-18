@@ -5,10 +5,12 @@ import { BillerCatalogModule } from './modules/biller-catalog';
 import { NotificationsModule } from './modules/notifications';
 import { PaymentProcessingModule } from './modules/payment-processing';
 import { DatabaseModule } from './shared/db';
+import { createLoggingModule } from './shared';
 import { HealthController } from './health.controller';
 
 @Module({
   imports: [
+    createLoggingModule(),
     EventEmitterModule.forRoot(),
     DatabaseModule,
     AccountsWalletModule,
