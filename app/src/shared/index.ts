@@ -36,3 +36,8 @@ export type {
 } from './auth/gateway-identity';
 export { Roles } from './auth/roles.decorator';
 export { RolesGuard } from './auth/roles.guard';
+export {
+  createGatewayIdentityMiddleware,
+  signGatewayToken,
+  verifyGatewayToken,
+} from './auth/gateway-identity.middleware';

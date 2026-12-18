@@ -4,7 +4,9 @@ import {
   CONFIG_STORE,
   ConfigService,
   InMemoryConfigStore,
+  PostgresConfigStore,
 } from '../../../shared';
+import { PrismaService } from '../../../shared/db';
 import { FraudChecksService } from '../application/fraud-checks.service';
 import {
   FRAUD_ACCOUNT_READER,
@@ -58,7 +60,11 @@ import {
     },
     {
       provide: CONFIG_STORE,
-      useFactory: () => new InMemoryConfigStore(),
+      useFactory: (prisma?: PrismaService) =>
+        process.env.DATABASE_URL && prisma
+          ? new PostgresConfigStore(prisma)
+          : new InMemoryConfigStore(),
+      inject: [{ token: PrismaService, optional: true }],
     },
     ConfigService,
     {

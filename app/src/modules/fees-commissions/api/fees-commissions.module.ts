@@ -3,7 +3,9 @@ import {
   CONFIG_STORE,
   ConfigService,
   InMemoryConfigStore,
+  PostgresConfigStore,
 } from '../../../shared';
+import { PrismaService } from '../../../shared/db';
 import { FeeCalculatorService } from '../application/fee-calculator.service';
 import {
   FEE_STRATEGIES,
@@ -40,7 +42,11 @@ import { ConfigFeeConfigProvider } from '../infrastructure/config-fee-config.pro
     },
     {
       provide: CONFIG_STORE,
-      useFactory: () => new InMemoryConfigStore(),
+      useFactory: (prisma?: PrismaService) =>
+        process.env.DATABASE_URL && prisma
+          ? new PostgresConfigStore(prisma)
+          : new InMemoryConfigStore(),
+      inject: [{ token: PrismaService, optional: true }],
     },
     ConfigService,
     {

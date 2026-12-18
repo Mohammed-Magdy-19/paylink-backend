@@ -72,6 +72,7 @@ export interface PaymentProcessingModuleOptions {
   readonly retryAttemptRepository?: RetryAttemptRepository;
   readonly configService?: ConfigService;
   readonly useInMemory?: boolean;
+  readonly useRealBillersFromEnv?: boolean;
   readonly billerAdapters?: readonly BillerAdapter[];
 }
 
@@ -99,10 +100,6 @@ export class PaymentProcessingModule {
   static register(
     options: PaymentProcessingModuleOptions = {},
   ): DynamicModule {
-    const adapters =
-      options.billerAdapters && options.billerAdapters.length > 0
-        ? options.billerAdapters
-        : createDefaultFakeBillerAdapters();
     const useInMemory =
       options.useInMemory ??
       options.repository instanceof InMemoryPaymentProcessingRepository;
@@ -196,6 +193,15 @@ export class PaymentProcessingModule {
             ConfigService,
           ];
 
+    const billerIntegrationImport =
+      options.billerAdapters && options.billerAdapters.length > 0
+        ? BillerIntegrationModule.register(options.billerAdapters)
+        : options.useRealBillersFromEnv
+          ? BillerIntegrationModule.registerFromEnv()
+          : BillerIntegrationModule.register(
+              createDefaultFakeBillerAdapters(),
+            );
+
     return {
       module: PaymentProcessingModule,
       imports: [
@@ -203,7 +209,7 @@ export class PaymentProcessingModule {
         BillerCatalogModule,
         FeesCommissionsModule,
         FraudChecksModule,
-        BillerIntegrationModule.register(adapters),
+        billerIntegrationImport,
       ],
       controllers: [
         PaymentsController,
