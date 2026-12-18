@@ -21,6 +21,9 @@
 | P-45 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 Notifications (`D3`) | Antigravity / Gemini | [Implement D3 Notifications module with TDD](#p-45-implement-d3-notifications-module-with-tdd) | Implemented `app/src/modules/notifications/` (`renderNotificationTemplate`, `EventEmitter2` listener, `notification.retries` = 3 → `UNDELIVERED`, `Q16` error isolation, Prisma + in-memory repos) with TDD; `50/50` suites (`525/525` tests) and 100% domain line coverage passed. | DRAFT: verdict pending — Initial `notifications.spec.ts` draft passed an object map and `updatedAt`/`updatedBy` to `InMemoryConfigStore` before checking its constructor signature; fixed to match `ConfigEntry[]`. |
 | P-46 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 DevOps (`D6`) | Antigravity / Gemini | [Implement D6 rolling deploy and rollback](#p-46-implement-d6-rolling-deploy-and-rollback) | Added `APP_IMAGE_TAG` in `docker-compose.yml`, `scripts/deploy.cjs` + `scripts/deploy.sh`, `test_deploy_rolls_back_when_health_fails`, CI `deploy` job on `main`, and `docs/deploy.md`; verified `51/51` suites (`527/527` tests) and live Docker rollback (`v2-bad` → `v1-good`). | DRAFT: verdict pending — Initial `scripts/deploy.mjs` used ESM syntax which Jest (CommonJS) could not import without flags; switched to `scripts/deploy.cjs` + `deploy.d.cts`. |
 | P-47 | `2026-12-17` | Mohammed Magdy Mohammed | Architecture (`AR4`) | Antigravity / Gemini | [Create ADR-004 message broker and arch-event-driven.mmd](#p-47-create-adr-004-message-broker-and-arch-event-drivenmmd) | Drafted `docs/adr/004-message-broker.md` (Status: `Proposed`, Option B: RabbitMQ + Transactional Outbox + 3-retry DLQ + `processed_events` + Claim Check) and rendered `docs/design/diagrams/arch-event-driven.mmd` via `mmdc`. | DRAFT: verdict pending |
+| P-51 | `2026-12-17` | Mohammed Magdy Mohammed | Phase 2 Notifications (`D5a`) | Antigravity / Gemini | [Implement D5a RabbitMQ broker notifications](#p-51-implement-d5a-rabbitmq-broker-notifications) | Added `outbox_events` and `processed_events` migration, `app/src/shared/events/` outbox relay + RabbitMQ topology (`paylink.events`, `notifications.queue`, `paylink.dlx`, `paylink.dlq`), `NotificationBrokerConsumer`, `worker.main.ts`, `rabbitmq` + scalable `notifications-worker` in `docker-compose.yml`, and `broker-notifications.spec.ts` (`63/63` suites, `796/796` tests). | DRAFT: verdict pending — Initial `PayBillService` constructor placed `outbox` before `fraudChecks` after merging `main`, breaking positional `pay-bill-fraud.spec.ts` until reordered. |
+| P-52 | `2026-12-18` | Mohammed Magdy Mohammed | Phase 2 Observability (`D4`) | Antigravity / Gemini | [Implement D4 OpenAPI and structured logging](#p-52-implement-d4-openapi-and-structured-logging) | Added `app/nest-cli.json` (`@nestjs/swagger` plugin), `openapi.setup.ts` (`/docs-json`, `/docs`, `>= 20` endpoints), `logging.module.ts` (`nestjs-pino` + `x-correlation-id` propagation), and `openapi-and-logging.spec.ts` (`3/3` tests). | DRAFT: verdict pending |
+| P-53 | `2026-12-18` | Mohammed Magdy Mohammed | Architecture (`AR5`) | Antigravity / Gemini | [Create AR5 as-built deployment diagram and conformance rule](#p-53-create-ar5-as-built-deployment-diagram-and-conformance-rule) | Created and rendered `docs/design/diagrams/arch-deployment.mmd` matching `docker-compose.yml` + `scripts/deploy.cjs`, added `no-domain-imports-infrastructure` in `app/.dependency-cruiser.cjs`, and verified `0` boundary violations across `236` modules / `897` dependencies (`graphify` unavailable; `dependency-cruiser` fallback used). | DRAFT: verdict pending |
 
 ---
 
@@ -618,4 +621,37 @@ AR4: ADR-004 message broker + event-driven diagram (NFR-2, 3, Mohammed, AR2, Que
 ```
 
 Answer summary: Drafted `docs/adr/004-message-broker.md` (Status: `Proposed`, Option B: RabbitMQ + Transactional Outbox + 3-retry DLQ + `processed_events` + Claim Check) and rendered `docs/design/diagrams/arch-event-driven.mmd` via `mmdc`.
+Verdict: DRAFT: verdict pending
+
+### P-51: Implement D5a RabbitMQ broker notifications
+
+```text
+/lean-loop
+/p2-next
+| D5a | Broker: move Notifications onto the broker (worker container); dead-letter queue; idempotent consumer; worker can be scaled to 2 | ADR-004 | Mohammed | D3, D2, AR4 | 1.75 | 4 | Pub/Sub, Queue Leveling, Competing Consumers, Idempotent Consumer, Quarantine, Bulkhead |
+```
+
+Answer summary: Implemented `outbox_events` + `processed_events` migration, `app/src/shared/events/`, `NotificationBrokerConsumer`, `app/src/worker.main.ts`, `rabbitmq` + `notifications-worker` in `docker-compose.yml`, and `broker-notifications.spec.ts` (`63/63` suites, `796/796` tests).
+Verdict: DRAFT: verdict pending — Reordered `PayBillService` constructor (`fraudChecks` before `outbox`) after `main` merge broke `pay-bill-fraud.spec.ts`.
+
+### P-52: Implement D4 OpenAPI and structured logging
+
+```text
+/lean-loop
+/p2-next
+| D4 | OpenAPI via `@nestjs/swagger` with the CLI plugin (schemas come from the DTO decorators); verify at least 20 endpoints; correlation id and request logging (`nestjs-pino`) | brief 3.4 | Mohammed | B4b | 0.5 | 5 | Gateway Offloading, (Stretch: API throttling) |
+```
+
+Answer summary: Added `app/nest-cli.json`, `openapi.setup.ts` (`/docs-json`, `/docs`), `logging.module.ts` (`nestjs-pino` + `x-correlation-id`), and `openapi-and-logging.spec.ts` (`3/3` tests, `>= 20` endpoints).
+Verdict: DRAFT: verdict pending
+
+### P-53: Create AR5 as-built deployment diagram and conformance rule
+
+```text
+/lean-loop
+/p2-next
+| AR5 | Deployment diagram as built and architecture conformance check (Graphify + lint rule) | NFR-4, 9 | Mohammed | D5a, D6 | 0.5 | 5 | |
+```
+
+Answer summary: Created and rendered `docs/design/diagrams/arch-deployment.mmd`, added `no-domain-imports-infrastructure` in `app/.dependency-cruiser.cjs`, and verified `0` violations across `236` modules / `897` dependencies (`dependency-cruiser` fallback; `graphify` not installed).
 Verdict: DRAFT: verdict pending
