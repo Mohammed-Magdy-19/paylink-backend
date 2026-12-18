@@ -95,6 +95,24 @@ describe('Notifications Module (D3 — US-22, US-23, HC 5)', () => {
     );
   });
 
+  // C3: a refused payment emits payment.failed and payment.refunded together.
+  // The customer still gets ONE failure SMS for that payment.
+  it('C3: test_one_failure_sms_when_failed_and_refunded_events_both_arrive', async () => {
+    const event: PaymentFailedNotificationEvent = {
+      paymentId: 'pay-c3',
+      paymentReference: 'PAY-2026-00C3',
+      amountEgp: '122.00',
+      reason: 'the bill was already paid',
+      recipientPhone: '+201001234567',
+    };
+
+    emitter.emit('payment.failed', event);
+    emitter.emit('payment.refunded', event);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(sender.send).toHaveBeenCalledTimes(1);
+  });
+
   it('US-23 / HC 5: test_notification_retried_3_times_then_undelivered', async () => {
     sender.send.mockRejectedValue(new Error('SMS gateway down'));
 
