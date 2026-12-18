@@ -45,7 +45,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | MERGED | feat/C7-electroco-v2 (PR #88) |
 | D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | MERGED | feat/D4-openapi-logging (PR #93) |
 | D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | MERGED | feat/D7-load-test (PR #90); CI follow-up `fix/d7-load-test-ci-jitter` (PR #96) |
-| AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | TODO | |
+| AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | REVIEW | |
 | D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | TODO |  |
 | AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | MERGED | AR6-Task-Quality-Analysis (PR #95) |
 | D8 | ★ | Final assembly | All (Motaz leads) | D4, D5b, AR5, AR6, AR7 | 2.0 | 7 | TODO | |

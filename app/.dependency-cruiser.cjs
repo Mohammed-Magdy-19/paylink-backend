@@ -52,7 +52,18 @@ module.exports = {
         path: '^@prisma/adapter-pg$',
       },
     },
-    // TODO(AR1): Add "domain must not import infrastructure" rule once ADR-001 defines layer folders.
+    {
+      name: 'no-domain-imports-infrastructure',
+      severity: 'error',
+      comment:
+        'Domain layer must stay framework-free and never import infrastructure adapters (ADR-001).',
+      from: {
+        path: '^src/modules/[^/]+/domain/',
+      },
+      to: {
+        path: '^src/modules/[^/]+/infrastructure/',
+      },
+    },
   ],
   options: {
     // Analyse the TypeScript source, not the compiled output: TypeScript drops

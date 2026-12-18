@@ -1,0 +1,45 @@
+%% Purpose: As-built Docker Compose deployment topology and rolling deploy/rollback flow (AR5)
+%% Last updated: 2026-12-18
+%% Related stories & NFRs: NFR-4, NFR-9, US-15, US-22, US-23, ADR-004, ADR-005
+
+flowchart LR
+    classDef svc fill:#e8f4fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
+    classDef worker fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
+    classDef mock fill:#fff8e1,stroke:#ef6c00,stroke-width:2px,color:#e65100
+    classDef store fill:#f5f5f5,stroke:#616161,stroke-width:2px,color:#212121
+    classDef ci fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px,color:#4a148c
+
+    subgraph CI["CI / Deploy (ubuntu-latest, scripts/deploy.cjs)"]
+        direction TB
+        BUILD["Build paylink-app:NEW_TAG (HEAD)<br/>+ paylink-app:rollback (HEAD~1)"]:::ci
+        GATE["Health Gate<br/>GET /health + /health/ready<br/>rollback on failure"]:::ci
+        BUILD --> GATE
+    end
+
+    subgraph COMPOSE["docker-compose.yml (As Built)"]
+        direction LR
+
+        APP["app (paylink-app)<br/>port 3000 | migrate + seed + dist/main.js<br/>health: GET /health/ready"]:::svc
+        WORKER["notifications-worker (paylink-app)<br/>dist/worker.main.js | --scale = 2<br/>health: GET :3001/health"]:::worker
+        DB[("db<br/>postgres:18-alpine<br/>port 5432 | pg_isready")]:::store
+        VOL[/"volume pgdata"/]:::store
+        RMQ["rabbitmq<br/>rabbitmq:3-management-alpine<br/>ports 5672 / 15672<br/>health: rabbitmq-diagnostics ping"]:::store
+
+        subgraph MOCKS["Mock Billers (one image, MOCK_BILLER, ADR-005)"]
+            direction TB
+            EL["mock-electroco<br/>port 4001 | /health"]:::mock
+            AQ["mock-aquaco<br/>port 4002 | /health"]:::mock
+            TN["mock-topupnet<br/>port 4003 | /health"]:::mock
+        end
+    end
+
+    GATE -. "docker compose up -d --no-deps app" .-> APP
+    APP -->|"SQL (Prisma 7 + pg)"| DB
+    WORKER -->|"SQL (notifications + processed_events)"| DB
+    DB --- VOL
+    APP -->|"OutboxRelay -> paylink.events"| RMQ
+    RMQ -->|"notifications.queue / paylink.dlq"| WORKER
+    APP -->|"HTTP REST / JSON"| EL
+    APP -->|"HTTP SOAP / XML"| AQ
+    APP -->|"HTTP async REST"| TN
+    TN -->|"POST /callbacks/billers/topupnet"| APP
