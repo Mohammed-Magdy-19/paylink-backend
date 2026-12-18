@@ -2,6 +2,7 @@ import { BillerAdapter } from '../ports/biller-adapter.port';
 import { AquaCoAdapter } from '../infrastructure/aquaco/aquaco.adapter';
 import { ElectroCoAdapter } from '../infrastructure/electroco/electroco.adapter';
 import { createBillerHttp } from '../infrastructure/http/biller-http';
+import { TestBillerAdapter } from '../infrastructure/testbiller/test-biller.adapter';
 import { TopUpNetAdapter } from '../infrastructure/topupnet/topupnet.adapter';
 import { ResilientBillerAdapter } from '../resilience/resilient-biller-adapter';
 import { BillerConnectionConfig, BillerIntegrationConfig } from './biller-integration-config';
@@ -32,5 +33,7 @@ function realAdapterFor(biller: BillerConnectionConfig): BillerAdapter {
         throw new Error('TOPUPNET needs a callbackUrl');
       }
       return new TopUpNetAdapter(http, { callbackUrl: biller.callbackUrl });
+    case 'TESTBILLER':
+      return new TestBillerAdapter(http);
   }
 }

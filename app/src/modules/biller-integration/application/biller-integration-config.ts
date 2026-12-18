@@ -1,7 +1,14 @@
 import { BillerResilienceConfig } from '../resilience/resilient-biller-adapter';
 
-// The billers PayLink has a real adapter for.
-export const KNOWN_BILLER_CODES = ['ELECTROCO', 'AQUACO', 'TOPUPNET'] as const;
+// The billers PayLink has a real adapter for. TESTBILLER is the C6 proof
+// adapter: its only application footprint is inside Biller Integration plus
+// its BILLER_TESTBILLER_* configuration (US-29, NFR-4).
+export const KNOWN_BILLER_CODES = [
+  'ELECTROCO',
+  'AQUACO',
+  'TOPUPNET',
+  'TESTBILLER',
+] as const;
 export type KnownBillerCode = (typeof KNOWN_BILLER_CODES)[number];
 
 export interface BillerConnectionConfig extends BillerResilienceConfig {
