@@ -193,6 +193,7 @@ Decisions Q42 to Q48 in `requirements.md` section 9.
 | ELECTROCO (JSON) | `meterNumber`; `pay` also needs `billReference` | `Idempotency-Key` header on `POST /v1/payments`. |
 | AQUACO (SOAP/XML) | `subscriberNo`; `pay` also needs `billReference` (sent as `InvoiceCode`) | Input is XML-escaped; a reply with a DOCTYPE or ENTITY is rejected. |
 | TOPUPNET (async) | `phoneNumber` | `inquiry` throws `NO_LIVE_INQUIRY` and sends nothing; `pay` returns `ACCEPTED` and the result arrives later (callback is C5). |
+| TESTBILLER (JSON, C6 proof) | `accountNumber`; `pay` also needs `billReference` | Proves US-29 / Hard Case 8: one adapter plus `BILLER_TESTBILLER_*` configuration, with no change outside Biller Integration. |
 
 `billReference` is a reserved key: the C2a `BillerPayRequest` has no field for the bill reference, so the caller copies it from the inquiry result into `fields` (Q42).
 
@@ -225,6 +226,7 @@ TopUpNet callback handling is C5, the retry scheduler C4, SMS text C3, and settl
 | US-15 (C2b) | `test_electroco_pay_%s_is_unavailable_because_nothing_was_accepted` and the matching AquaCo and TopUpNet adapter tests, `test_open_circuit_refuses_a_payment_before_anything_is_sent`, `test_semaphore_limits_concurrent_payments_to_the_configured_number`, `test_config_has_no_default_for_%s_and_names_it_when_missing`, `test_register_from_env_fails_at_declaration_when_a_setting_is_missing` |
 | NFR-3 (C2b) | `test_electroco_down_50_aquaco_payments_still_succeed`, `test_circuit_state_is_per_biller_one_open_circuit_does_not_affect_another` |
 | US-29 (C2a part) | `test_factory_resolves_the_adapter_registered_for_a_biller_code`, `test_factory_unknown_biller_code_is_biller_unavailable` |
+| US-29 (C6, HC 8) | `test_new_biller_added_without_changing_modules`, `test_config_reads_a_new_biller_from_its_environment_only`, `test_create_adapters_builds_the_new_biller_from_configuration`, `test_test_biller_inquiry_returns_canonical_money`, `test_test_biller_pay_%s_is_unknown` |
 
 ---
 
@@ -245,5 +247,6 @@ TopUpNet callback handling is C5, the retry scheduler C4, SMS text C3, and settl
 | 1.1 | _2026-12-08_ | _Team (X0)_ | Recorded Phase 2 X0 decisions (TypeORM, `decimal.js`, RabbitMQ candidate) |
 | 1.2 | _2026-12-16_ | _Team (C2a)_ | Froze the `BillerAdapter` port, canonical models, biller error-code taxonomy and factory and fake adapter contract |
 | 1.3 | _2026-12-17_ | _Team (C2b)_ | Added the real adapters, the `billReference` reserved key, transport-failure mapping, per-biller resilience, and environment configuration. The public entry surface is unchanged |
+| 1.4 | _2026-12-18_ | _Team (C6)_ | Added the TESTBILLER proof adapter and its configuration-driven wiring for US-29 / Hard Case 8. The public entry surface is unchanged |
 
 Related files: [business-rules.md](business-rules.md) (limit and fee values), [state-transitions.md](state-transitions.md) (`Unknown` timeout and retry history), [hard-cases.md](hard-cases.md) (`IDEMPOTENCY_CONFLICT` / `US-10` and `INSUFFICIENT_FUNDS` / `US-30`).

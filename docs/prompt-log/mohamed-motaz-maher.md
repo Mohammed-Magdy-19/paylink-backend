@@ -10,6 +10,7 @@
 | P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
 | P-17 | `2026-12-14` | Mohamed Motaz Maher | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | pending |
 | P-49 | `2026-12-18` | Mohamed Motaz Maher | Implementation (C5) | OpenCode / DeepSeek V4.1 Flash | [Implement C5: TopUpNet callback idempotency](#p-49-implement-c5-topupnet-callback-idempotency) | Added `POST /callbacks/billers/topupnet` with `TopUpNetCallbackDto`, `TopUpNetCallbackService`, `PaymentCallbackRepository` (Prisma and in-memory), `processed_events` claim in `topupnet-callbacks` consumer group inside the payment transaction, `biller_callbacks` logging, support history callbacks, and FR-14 / pattern / DAG updates. | DRAFT: verdict pending |
+| P-50 | `2026-12-18` | Mohamed Motaz Maher | Implementation (C6) | OpenCode / DeepSeek V4.1 Flash | [Implement C6: new-biller proof](#p-50-implement-c6-new-biller-proof-us-29-hard-case-8) | Added the `TESTBILLER` proof adapter, `BILLER_TESTBILLER_*` configuration, and `test_new_biller_added_without_changing_modules`; the full non-container suite passed 64 suites / 815 tests (95.53% global line coverage). | DRAFT: verdict pending |
 
 ---
 
@@ -184,6 +185,31 @@ What the AI got wrong or the team should check (honest notes):
 4. **Success notification phone added.** `payment.completed` emitted by the callback service includes `recipientPhone` (looked up after commit, isolated from payment state) so the existing completed notification listener can send the SMS; `PayBillService`'s completed event still omits it.
 5. **Not verified.** The Docker-backed `pay-bill.concurrency.spec.ts` testcontainer could not start in this environment (no working container runtime); all other local suites, lint, build and dependency-boundary checks passed.
 6. **No push.** Commits are local on `feat/C5-topupnet-callback`; no PR opened yet.
+
+
+### P-50: Implement C6 new-biller proof (US-29, Hard Case 8)
+
+```text
+Implement Task C6 (US-29, Hard Case 8) on branch feat/C6-new-biller-proof.
+Add a test biller through an adapter and configuration only. Follow TDD:
+write test_new_biller_added_without_changing_modules first so it proves that
+no source outside Biller Integration references the new biller, then add the
+adapter and BILLER_TESTBILLER_* configuration, keep the public entry frozen,
+and update the Anti-Corruption Layer pattern row, traceability, DAG status
+and prompt log.
+```
+
+Answer summary: Branch `feat/C6-new-biller-proof`; red commit `9426cbf` adds `test-biller-proof.spec.ts` (config loading, config-driven adapter creation, end-to-end inquiry/pay/queryStatus through the global factory, and the zero-references-outside-Biller-Integration check) and `test-biller-adapter.spec.ts` (wire mapping, canonical money, refusals, transport failures, timeout/500/unreadable `UNKNOWN`, query status and health). Green commit `236541a` adds `TestBillerAdapter` and its private DTO under `infrastructure/testbiller/`, `TESTBILLER` to the Biller Integration code list and adapter switch, and `BILLER_TESTBILLER_*` settings in `.env.example`; refactor commit `5506471` shares the confirmed-payment mapping between `pay` and `queryStatus`. The public entry `index.ts` is unchanged. Full non-container suite: 64 suites / 815 tests passed; global line coverage 95.53%; lint, build and dependency boundaries passed.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Pre-existing `main` breakage repaired on the branch.** `notifications.service.ts` returned `void` for failed notifications while the broker consumer expected `{ undeliveredCount }`, and the C3 AquaCo refusal spec passed a repository into the fraud-check constructor slot. Commits `939ada6` and `d9d2d0e` repair these same failures as the C5 branch; the two branches may conflict or duplicate them on merge and should be reconciled once.
+2. **Adding TESTBILLER still edits two existing files inside Biller Integration.** `KNOWN_BILLER_CODES` and the `realAdapterFor` switch each gained a case, because C2b's existing configuration test requires unknown codes to be rejected and Q46 keeps environment configuration explicit. NFR-4 allows changes inside Biller Integration plus configuration, but a fully plugin-style registration with zero edits inside module code was not introduced; the team should decide whether that is wanted before C7.
+3. **The proof scans source references, not a Git diff.** `test_new_biller_added_without_changing_modules` reads every `.ts` file under `app/src` outside `modules/biller-integration` and fails on `TESTBILLER`, `TestBiller` or `test-biller`; this is deterministic in CI but would not catch an unrelated file change that never mentions the biller. The task-level proof is the branch diff.
+4. **Prompt-log numbering and branch conflicts.** P-50 is used here because the local C5 branch already reserves P-49; the index gap closes when C5 merges. Both branches update the shared prompt-log index, README change history and DAG rows, so the second merge will need conflict resolution.
+5. **Not verified.** The seven PostgreSQL/Testcontainers specs (`postgres-config-store`, `audit-log.integration`, `migrations`, `wallet.integration`, `wallet.concurrency`, `accounts.integration`, `pay-bill.concurrency`) could not run because there is no working container runtime in this environment.
+6. **No push.** Commits are local on `feat/C6-new-biller-proof`; no PR opened yet.
+
 
 Verdict: DRAFT: verdict pending
 
