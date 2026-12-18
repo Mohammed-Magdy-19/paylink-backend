@@ -5,13 +5,15 @@ import {
   PostgresConfigStore,
 } from '../../../shared/config';
 import { PrismaService } from '../../../shared/db';
+import {
+  InMemoryProcessedEventStore,
+  PROCESSED_EVENT_STORE,
+  PrismaProcessedEventStore,
+  type ProcessedEventStorePort,
+} from '../../../shared/events';
 import { NotificationBrokerConsumer } from '../application/notification-broker.consumer';
 import { NotificationEventListener } from '../application/notification-event.listener';
 import { NotificationsService } from '../application/notifications.service';
-import {
-  PROCESSED_EVENT_STORE,
-  type ProcessedEventStorePort,
-} from '../application/ports/processed-event.port';
 import {
   NOTIFICATION_REPOSITORY,
   type NotificationRepositoryPort,
@@ -21,9 +23,7 @@ import {
   type NotificationSenderPort,
 } from '../application/ports/notification-sender.port';
 import { InMemoryNotificationRepository } from '../infrastructure/in-memory-notification.repository';
-import { InMemoryProcessedEventStore } from '../infrastructure/in-memory-processed-event.store';
 import { PrismaNotificationRepository } from '../infrastructure/prisma-notification.repository';
-import { PrismaProcessedEventStore } from '../infrastructure/prisma-processed-event.store';
 import { SimulatedNotificationSender } from '../infrastructure/simulated-notification.sender';
 
 export interface NotificationsModuleOptions {

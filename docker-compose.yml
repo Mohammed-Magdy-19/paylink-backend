@@ -65,6 +65,9 @@ services:
       BILLER_TOPUPNET_BREAKER_HALF_OPEN_AFTER_MS: "${BILLER_TOPUPNET_BREAKER_HALF_OPEN_AFTER_MS:-30000}"
       BILLER_TOPUPNET_RETRY_ATTEMPTS: "${BILLER_TOPUPNET_RETRY_ATTEMPTS:-2}"
       BILLER_TOPUPNET_RETRY_BASE_DELAY_MS: "${BILLER_TOPUPNET_RETRY_BASE_DELAY_MS:-200}"
+      SETTLEMENT_STORAGE_DIR: "/var/lib/paylink/settlements"
+    volumes:
+      - settlements:/var/lib/paylink/settlements
     ports:
       - "${APP_PORT}:3000"
     depends_on:
@@ -205,5 +208,41 @@ services:
       retries: 5
       start_period: 15s
 
+  # Reconciliation worker (D5b): consumes settlement.ready claim-check events
+  # and runs the Reconciliation pipeline against the shared settlements volume.
+  reconciliation-worker:
+    image: paylink-app:${APP_IMAGE_TAG:-latest}
+    build:
+      context: ./app
+    command: ["node", "dist/reconciliation-worker.main.js"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER:-paylink}:${RABBITMQ_PASSWORD:-paylink}@rabbitmq:5672"
+      WORKER_HEALTH_PORT: "3002"
+      SETTLEMENT_STORAGE_DIR: "/var/lib/paylink/settlements"
+      RECONCILIATION_SCHEDULER_ENABLED: "false"
+      OUTBOX_RELAY_DISABLED: "true"
+    volumes:
+      - settlements:/var/lib/paylink/settlements
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3002/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   pgdata:
+  settlements:

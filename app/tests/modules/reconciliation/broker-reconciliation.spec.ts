@@ -264,6 +264,7 @@ describe('D5b Broker Reconciliation (Claim Check, Idempotent Consumer, Pub/Sub)'
     });
     const alteredClaim = settlementReadyEnvelope({
       eventId: 'evt-settlement-altered',
+      version: 2,
       payload: { ...CLAIM, checksum: 'b'.repeat(64) },
     });
     const poison = {

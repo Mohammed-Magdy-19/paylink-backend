@@ -1,15 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { DomainEventEnvelope } from '../../../shared/events';
+import {
+  PROCESSED_EVENT_STORE,
+  type DomainEventEnvelope,
+  type ProcessedEventStorePort,
+} from '../../../shared/events';
 import type {
   PaymentCompletedNotificationEvent,
   PaymentFailedNotificationEvent,
   PaymentRefundedNotificationEvent,
 } from '../domain/notification-types';
 import { NotificationsService } from './notifications.service';
-import {
-  PROCESSED_EVENT_STORE,
-  type ProcessedEventStorePort,
-} from './ports/processed-event.port';
 
 export type BrokerConsumeOutcome =
   | 'PROCESSED'

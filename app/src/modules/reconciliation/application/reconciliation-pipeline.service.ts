@@ -116,7 +116,7 @@ export class ReconciliationPipelineService {
   }
 }
 
-function previousCalendarDate(now: Date, timezone: string): Date {
+export function previousCalendarDate(now: Date, timezone: string): Date {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone,
     year: 'numeric',

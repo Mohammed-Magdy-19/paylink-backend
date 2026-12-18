@@ -11,10 +11,10 @@ export { NotificationEventListener } from './application/notification-event.list
 export {
   PROCESSED_EVENT_STORE,
   type ProcessedEventStorePort,
-} from './application/ports/processed-event.port';
+  InMemoryProcessedEventStore,
+  PrismaProcessedEventStore,
+} from '../../shared/events';
 export { InMemoryNotificationRepository } from './infrastructure/in-memory-notification.repository';
-export { InMemoryProcessedEventStore } from './infrastructure/in-memory-processed-event.store';
-export { PrismaProcessedEventStore } from './infrastructure/prisma-processed-event.store';
 export {
   NOTIFICATION_REPOSITORY,
   type NotificationRepositoryPort,
