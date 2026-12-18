@@ -9,6 +9,7 @@
 | P-15 | `2026-11-25` | Mohamed Motaz Maher | Design (biller contracts) | Antigravity (Gemini) | [Create Phase 1 biller contract specs](#p-15-create-phase-1-biller-contract-specs) | Generated `electroco-v1.md`, `aquaco.md`, `topupnet.md`, and `netco.md` under `docs/design/billers/` aligned with `requirements.md` and `docs/design/specs/`. | Accepted: all four biller contracts follow Phase 1 scope, exact decimal EGP strings, and mock assumption rules (`Q18`/`Q19`). |
 | P-15a | `2026-11-25` | Mohamed Motaz Maher | Documentation / reporting | Antigravity (Gemini) | [Create Phase 1 submission report source](#p-15a-create-phase-1-submission-report-source) | Generated `docs/reports/phase-1/phase-1-report.md` compiling requirements, specs, billers, prompt log, and explicit `[TO BE FILLED]` placeholders for missing artifacts. | DRAFT: verdict pending (verify `[TO BE FILLED]` team/stack/diagram/CI sections before PDF export). |
 | P-17 | `2026-12-14` | Mohamed Motaz Maher | Implementation (C1) | Claude Code / Claude Sonnet 5.5 | [Implement C1: mock billers and health endpoints](#p-17-implement-c1-mock-billers-and-health-endpoints) | Added ADR-005 and `app/src/mock-billers/`: ElectroCo (JSON), AquaCo (SOAP XML) and TopUpNet (async callback) mocks with runtime failure switches (delay, error, down, duplicate callback), `/health` and `/_control/*`, three compose services, import-boundary tests (171 tests in total, 96% statement coverage), and the traceability, pattern, DAG and README updates. Pushing was not possible from the session, so all commits are local. | pending |
+| P-49 | `2026-12-18` | Mohamed Motaz Maher | Implementation (C5) | OpenCode / DeepSeek V4.1 Flash | [Implement C5: TopUpNet callback idempotency](#p-49-implement-c5-topupnet-callback-idempotency) | Added `POST /callbacks/billers/topupnet` with `TopUpNetCallbackDto`, `TopUpNetCallbackService`, `PaymentCallbackRepository` (Prisma and in-memory), `processed_events` claim in `topupnet-callbacks` consumer group inside the payment transaction, `biller_callbacks` logging, support history callbacks, and FR-14 / pattern / DAG updates. | DRAFT: verdict pending |
 | P-50 | `2026-12-18` | Mohamed Motaz Maher | Implementation (C6) | OpenCode / DeepSeek V4.1 Flash | [Implement C6: new-biller proof](#p-50-implement-c6-new-biller-proof-us-29-hard-case-8) | Added the `TESTBILLER` proof adapter, `BILLER_TESTBILLER_*` configuration, and `test_new_biller_added_without_changing_modules`; the full non-container suite passed 64 suites / 815 tests (95.53% global line coverage). | DRAFT: verdict pending |
 
 ---
@@ -157,6 +158,35 @@ What the AI got wrong or the team should check (honest notes):
 
 Verdict: DRAFT: verdict pending
 
+### P-49: Implement C5 TopUpNet callback idempotency
+
+```text
+Implement Task C5 (US-14, Hard Case 6) on branch feat/C5-topupnet-callback.
+TopUpNet callbacks arrive asynchronously at POST /callbacks/billers/topupnet.
+Duplicate callbacks must be ignored and logged with no second state change or
+ledger entry, and callbacks must be correlated by payment reference. Follow
+TDD with the failure-mode duplicate callback test first, DTO shape rules from
+section 8, the processed_events table for deduplication, and update the
+traceability, pattern catalogue, DAG status and prompt log.
+```
+
+Follow-up prompts in the same session (shortened):
+
+- "nothing changed on github or on my local machine" (start branch/issue/DAG work locally).
+- "can you stop for a second" (paused while the background payment-processing test run finished).
+
+Answer summary: Branch `feat/C5-topupnet-callback`; red tests committed first (`bfeec4c`) for the duplicate callback, correlation by reference, failed callback compensation, Unknown success, concurrent duplicates, unknown reference and `TopUpNetCallbackDto`; implementation adds the callback controller/DTO/service, Prisma and in-memory callback repositories, `processed_events` claim in consumer group `topupnet-callbacks` inside the same payment transaction as state and ledger writes, and `biller_callbacks` logging surfaced through support history. Updated FR-14 traceability, the Asynchronous Request-Reply and Idempotent Consumer pattern rows, and DAG status.
+
+What the AI got wrong or the team should check (honest notes):
+
+1. **Red test helper and ledger assertions corrected.** The first failing-test commit typed the supertest helper as `async` and asserted `BILLER_PAYABLE` rows from the support view, which only returns the customer wallet history; both were fixed in follow-up test commits before green.
+2. **Pre-existing `main` breakage repaired on the branch.** `notifications.service.ts` returned `void` while `NotificationBrokerConsumer` expected `{ undeliveredCount }`; the C3 AquaCo spec passed `accountsRepo` into the fraud-check constructor slot; and `pay-bill.service.ts` had an unused variable failing lint. These were blocking the C5 tests/build and are flagged for review.
+3. **Callback ownership differs from proposed ADR-003 line 109.** The callback handler lives in Payment Processing because it owns the payment state/ledger transaction; `processed_events` is used per `consumer_group` (`topupnet-callbacks`) alongside Notifications' D5a consumer group. ADR-003 still lists this as OPEN and should be reviewed by the architecture lead.
+4. **Success notification phone added.** `payment.completed` emitted by the callback service includes `recipientPhone` (looked up after commit, isolated from payment state) so the existing completed notification listener can send the SMS; `PayBillService`'s completed event still omits it.
+5. **Not verified.** The Docker-backed `pay-bill.concurrency.spec.ts` testcontainer could not start in this environment (no working container runtime); all other local suites, lint, build and dependency-boundary checks passed.
+6. **No push.** Commits are local on `feat/C5-topupnet-callback`; no PR opened yet.
+
+
 ### P-50: Implement C6 new-biller proof (US-29, Hard Case 8)
 
 ```text
@@ -179,6 +209,7 @@ What the AI got wrong or the team should check (honest notes):
 4. **Prompt-log numbering and branch conflicts.** P-50 is used here because the local C5 branch already reserves P-49; the index gap closes when C5 merges. Both branches update the shared prompt-log index, README change history and DAG rows, so the second merge will need conflict resolution.
 5. **Not verified.** The seven PostgreSQL/Testcontainers specs (`postgres-config-store`, `audit-log.integration`, `migrations`, `wallet.integration`, `wallet.concurrency`, `accounts.integration`, `pay-bill.concurrency`) could not run because there is no working container runtime in this environment.
 6. **No push.** Commits are local on `feat/C6-new-biller-proof`; no PR opened yet.
+
 
 Verdict: DRAFT: verdict pending
 

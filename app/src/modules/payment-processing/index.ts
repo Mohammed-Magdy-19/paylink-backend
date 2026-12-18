@@ -1,10 +1,12 @@
-export {
+﻿export {
   PaymentProcessingModule,
   type PaymentProcessingModuleOptions,
 } from './api/payment-processing.module';
 export { PaymentsController } from './api/payments.controller';
+export { CallbacksController } from './api/callbacks.controller';
 export { SupportPaymentsController } from './api/support-payments.controller';
 export { PayBillDto } from './api/dto/pay-bill.dto';
+export { TopUpNetCallbackDto } from './api/dto/topupnet-callback.dto';
 export {
   CreateRefundRequestDto,
   ReviewRefundRequestDto,
@@ -20,6 +22,19 @@ export {
   type PayBillResult,
   type WalletLookupPort,
 } from './application/pay-bill.service';
+export {
+  TopUpNetCallbackService,
+  TOPUPNET_CALLBACK_CONSUMER_GROUP,
+  type TopUpNetCallbackCommand,
+  type TopUpNetCallbackOutcome,
+  type TopUpNetCallbackResult,
+} from './application/topupnet-callback.service';
+export {
+  PAYMENT_CALLBACK_REPOSITORY,
+  type BillerCallbackRecord,
+  type PaymentCallbackRepository,
+  type ProcessedEventInput,
+} from './application/ports/payment-callback.repository.port';
 export {
   SupportPaymentsService,
   RefundRequestNotFoundError,
@@ -77,6 +92,8 @@ export {
   type CreateHistoryEntryInput,
 } from './domain/payment-state-history-entry';
 export { InMemoryPaymentProcessingRepository } from './infrastructure/in-memory-payment-processing.repository';
+export { InMemoryPaymentCallbackRepository } from './infrastructure/in-memory-payment-callback.repository';
+export { PrismaPaymentCallbackRepository } from './infrastructure/prisma-payment-callback.repository';
 export { PrismaPaymentProcessingRepository } from './infrastructure/prisma-payment-processing.repository';
 export { InMemoryRefundRequestRepository } from './infrastructure/in-memory-refund-request.repository';
 export { PrismaRefundRequestRepository } from './infrastructure/prisma-refund-request.repository';
