@@ -411,10 +411,10 @@ As the business, I want the balance never to go negative.
 | (HC 4) | US-30 | Accounts & Wallet | `test_concurrent_payments_one_rejected`, `test_concurrent_payment_burst_keeps_wallet_balance_non_negative` (100 parallel requests; ledger-derived balances match the wallet service) |
 | NFR-1 | Correctness: zero double charges and zero negative balances in duplicate/concurrency tests | Accounts and Wallet / Payment Processing | `test_duplicate_request_one_charge`, `test_concurrent_payments_one_rejected`, `test_concurrent_payment_burst_keeps_wallet_balance_non_negative`, `test_wallet_operation_joins_caller_transaction_and_rolls_back` |
 | NFR-3 | Resilience: a biller outage does not stop payments to other billers | Biller Integration | `test_electroco_down_50_aquaco_payments_still_succeed` (C2b; ElectroCo refused, 50 of 50 AquaCo payments confirmed), `test_circuit_state_is_per_biller_one_open_circuit_does_not_affect_another`, `test_a_down_biller_opens_only_its_own_breaker`, `test_a_full_bulkhead_is_load_not_a_biller_failure_so_it_does_not_open_the_circuit` |
-| NFR-4 | Modifiability: adding a biller touches only Biller Integration and configuration | Biller Integration / Shared Configuration | `test_new_biller_added_without_changing_modules` |
+| NFR-4 | Modifiability: adding a biller touches only Biller Integration and configuration | Biller Integration / Shared Configuration | `test_new_biller_added_without_changing_modules`; C6 test biller: `test_config_reads_a_new_biller_from_its_environment_only`, `test_create_adapters_builds_the_new_biller_from_configuration`, `test_test_biller_inquiry_returns_canonical_money`, `test_test_biller_pay_%s_is_unknown` |
 | NFR-10 | Configurability: limits, fees, timeouts and retries are changed without code changes | Fees & Commissions / Shared Configuration | `test_fee_values_come_from_configuration` |
 | AR3 | Accepted ownership: all 20 A2 tables assigned exactly once; see Q25–Q28 | All eight modules / Shared Kernel | Manual migration-to-ER-to-ownership-map review; `test_migration_creates_20_tables`; `test_a2_schema_keeps_ledger_account_and_seeds_global_system_wallet` |
-| (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` |
+| (HC 8) | US-29 | Biller Integration | `test_new_biller_added_without_changing_modules` (C6: TESTBILLER runs inquiry, pay and queryStatus through the public factory from environment configuration; no source outside Biller Integration references it) |
 
 ---
 
