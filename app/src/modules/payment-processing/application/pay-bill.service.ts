@@ -515,9 +515,6 @@ export class PayBillService {
         },
       });
     } else if (payment.status === PaymentStatus.Refunded) {
-const refusalReason =
-        result.history[result.history.length - 1]?.reason ??
-        ErrorCode.BILLER_REFUSED;
       // The raw biller reason stays in the payment history; the customer gets
       // plain words and the phone to send them to.
       const refusalPayload = {
