@@ -18,7 +18,7 @@ describe('ElectroCo Mock v2 (alongside v1)', () => {
 
   beforeAll(async () => {
     process.env.MOCK_ELECTROCO_SIGNING_KEY = SIGNING_KEY;
-    app = await createMockApp(ElectroCoMockModule, 'electroco');
+    app = await createMockApp(ElectroCoMockModule);
   });
 
   afterAll(async () => {

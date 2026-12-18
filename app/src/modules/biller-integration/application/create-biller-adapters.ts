@@ -1,6 +1,7 @@
 import { BillerAdapter } from '../ports/biller-adapter.port';
 import { AquaCoAdapter } from '../infrastructure/aquaco/aquaco.adapter';
 import { ElectroCoAdapter } from '../infrastructure/electroco/electroco.adapter';
+import { ElectroCoV2Adapter } from '../infrastructure/electroco/electroco-v2.adapter';
 import { createBillerHttp } from '../infrastructure/http/biller-http';
 import { TestBillerAdapter } from '../infrastructure/testbiller/test-biller.adapter';
 import { TopUpNetAdapter } from '../infrastructure/topupnet/topupnet.adapter';
@@ -23,6 +24,12 @@ function realAdapterFor(biller: BillerConnectionConfig): BillerAdapter {
   });
   switch (biller.code) {
     case 'ELECTROCO':
+      if (biller.apiVersion === 'v2') {
+        if (!biller.signingKey) {
+          throw new Error('ELECTROCO v2 needs a signingKey');
+        }
+        return new ElectroCoV2Adapter(http, { signingKey: biller.signingKey });
+      }
       return new ElectroCoAdapter(http);
     case 'AQUACO':
       return new AquaCoAdapter(http);
