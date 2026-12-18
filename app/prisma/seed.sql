@@ -58,10 +58,10 @@ JOIN biller_services s ON s.code = v.service_code
 ON CONFLICT (biller_service_id, field_name) DO NOTHING;
 
 INSERT INTO wallets (biller_id, wallet_type, currency)
-SELECT b.id, 'BILLER_PAYABLE', 'EGP'
+SELECT b.id, 'SYSTEM', 'EGP'
 FROM billers b
 WHERE NOT EXISTS (
-  SELECT 1 FROM wallets w WHERE w.biller_id = b.id AND w.wallet_type = 'BILLER_PAYABLE'
+  SELECT 1 FROM wallets w WHERE w.biller_id = b.id AND w.wallet_type = 'SYSTEM'
 );
 
 INSERT INTO wallets (wallet_type, currency)

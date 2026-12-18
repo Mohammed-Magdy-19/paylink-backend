@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PaymentActivityReader } from '@modules/fraud-checks';
+import type { PaymentActivityReader } from '../../fraud-checks';
 import { Money } from '../../../shared';
 import {
   PAYMENT_PROCESSING_REPOSITORY,

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AccountsWalletModule } from '@modules/accounts-wallet';
+import { AccountsWalletModule } from '../../accounts-wallet';
 import {
   CONFIG_STORE,
   ConfigService,
