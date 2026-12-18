@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import {
   runInTransaction as executeInTransaction,
   withTransaction as joinTransaction,
@@ -42,6 +42,25 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       await this.$disconnect();
     } finally {
       await this.pool.end();
+    }
+  }
+
+  async withPinnedConnection<T>(
+    work: (
+      client: PoolClient,
+      discard: (error?: Error) => void,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pool.connect();
+    let discardError: Error | boolean = false;
+    const discard = (error?: Error): void => {
+      discardError = error ?? true;
+    };
+
+    try {
+      return await work(client, discard);
+    } finally {
+      client.release(discardError);
     }
   }
 
