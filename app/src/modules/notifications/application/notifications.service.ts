@@ -62,17 +62,17 @@ export class NotificationsService {
   // finds the stored failure notification instead.
   async notifyPaymentFailed(
     event: PaymentFailedNotificationEvent | PaymentRefundedNotificationEvent,
-  ): Promise<void> {
+  ): Promise<{ undeliveredCount: number }> {
     if (this.failureNoticesInFlight.has(event.paymentId)) {
-      return;
+      return { undeliveredCount: 0 };
     }
     this.failureNoticesInFlight.add(event.paymentId);
     try {
       const earlier = await this.repository.findByPaymentId(event.paymentId);
       if (earlier.some((record) => record.templateCode.startsWith('PAYMENT_FAILED_'))) {
-        return;
+        return { undeliveredCount: 0 };
       }
-      await this.dispatchChannels(
+      return await this.dispatchChannels(
         event.paymentId,
         event.paymentReference,
         {

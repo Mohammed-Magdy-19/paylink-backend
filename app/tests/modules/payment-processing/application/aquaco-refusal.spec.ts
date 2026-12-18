@@ -232,6 +232,8 @@ async function createHarness(
     walletRepo,
     adapterFactory,
     eventEmitter,
+    undefined,
+    undefined,
     accountsRepo,
   );
 
