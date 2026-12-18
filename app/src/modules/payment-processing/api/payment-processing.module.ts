@@ -1,4 +1,4 @@
-import { DynamicModule, Module, type Provider } from '@nestjs/common';
+﻿import { DynamicModule, Module, type Provider } from '@nestjs/common';
 import { AccountsWalletModule } from '../../accounts-wallet';
 import { BillerCatalogModule } from '../../biller-catalog';
 import {
@@ -23,8 +23,13 @@ import {
 } from '../../fraud-checks';
 import { RolesGuard } from '../../../shared';
 import { PayBillService } from '../application/pay-bill.service';
+import { TopUpNetCallbackService } from '../application/topupnet-callback.service';
 import { PaymentStateService } from '../application/payment-state.service';
 import { SupportPaymentsService } from '../application/support-payments.service';
+import {
+  PAYMENT_CALLBACK_REPOSITORY,
+  type PaymentCallbackRepository,
+} from '../application/ports/payment-callback.repository.port';
 import {
   PAYMENT_PROCESSING_REPOSITORY,
   type PaymentProcessingRepository,
@@ -34,18 +39,22 @@ import {
   REFUND_REQUEST_REPOSITORY,
   type RefundRequestRepository,
 } from '../application/ports/refund-request.repository.port';
+import { InMemoryPaymentCallbackRepository } from '../infrastructure/in-memory-payment-callback.repository';
 import { InMemoryPaymentProcessingRepository } from '../infrastructure/in-memory-payment-processing.repository';
+import { PrismaPaymentCallbackRepository } from '../infrastructure/prisma-payment-callback.repository';
 import { InMemoryPaymentStateRepository } from '../infrastructure/in-memory-payment-state.repository';
 import { InMemoryRefundRequestRepository } from '../infrastructure/in-memory-refund-request.repository';
 import { PaymentProcessingActivityReader } from '../infrastructure/payment-processing-activity.reader';
 import { PrismaPaymentProcessingRepository } from '../infrastructure/prisma-payment-processing.repository';
 import { PrismaRefundRequestRepository } from '../infrastructure/prisma-refund-request.repository';
+import { CallbacksController } from './callbacks.controller';
 import { PaymentsController } from './payments.controller';
 import { SupportPaymentsController } from './support-payments.controller';
 
 export interface PaymentProcessingModuleOptions {
   readonly repository?: PaymentProcessingRepository;
   readonly refundRequestRepository?: RefundRequestRepository;
+  readonly callbackRepository?: PaymentCallbackRepository;
   readonly useInMemory?: boolean;
   readonly billerAdapters?: readonly BillerAdapter[];
 }
@@ -78,13 +87,16 @@ export class PaymentProcessingModule {
       options.billerAdapters && options.billerAdapters.length > 0
         ? options.billerAdapters
         : createDefaultFakeBillerAdapters();
+    const useInMemory =
+      options.useInMemory ??
+      options.repository instanceof InMemoryPaymentProcessingRepository;
 
     const repositoryProvider: Provider = options.repository
       ? {
           provide: PAYMENT_PROCESSING_REPOSITORY,
           useValue: options.repository,
         }
-      : options.useInMemory
+      : useInMemory
         ? {
             provide: PAYMENT_PROCESSING_REPOSITORY,
             useClass: InMemoryPaymentProcessingRepository,
@@ -99,7 +111,7 @@ export class PaymentProcessingModule {
           provide: REFUND_REQUEST_REPOSITORY,
           useValue: options.refundRequestRepository,
         }
-      : options.useInMemory
+      : useInMemory
         ? {
             provide: REFUND_REQUEST_REPOSITORY,
             useClass: InMemoryRefundRequestRepository,
@@ -107,6 +119,21 @@ export class PaymentProcessingModule {
         : {
             provide: REFUND_REQUEST_REPOSITORY,
             useClass: PrismaRefundRequestRepository,
+          };
+
+    const callbackRepositoryProvider: Provider = options.callbackRepository
+      ? {
+          provide: PAYMENT_CALLBACK_REPOSITORY,
+          useValue: options.callbackRepository,
+        }
+      : useInMemory
+        ? {
+            provide: PAYMENT_CALLBACK_REPOSITORY,
+            useClass: InMemoryPaymentCallbackRepository,
+          }
+        : {
+            provide: PAYMENT_CALLBACK_REPOSITORY,
+            useClass: PrismaPaymentCallbackRepository,
           };
 
     return {
@@ -118,7 +145,11 @@ export class PaymentProcessingModule {
         FraudChecksModule,
         BillerIntegrationModule.register(adapters),
       ],
-      controllers: [PaymentsController, SupportPaymentsController],
+      controllers: [
+        PaymentsController,
+        SupportPaymentsController,
+        CallbacksController,
+      ],
       providers: [
         RolesGuard,
         {
@@ -128,6 +159,7 @@ export class PaymentProcessingModule {
         PaymentStateService,
         repositoryProvider,
         refundRepositoryProvider,
+        callbackRepositoryProvider,
         {
           provide: PAYMENT_ACTIVITY_READER,
           useClass: PaymentProcessingActivityReader,
@@ -157,6 +189,7 @@ export class PaymentProcessingModule {
           ],
         },
         PayBillService,
+        TopUpNetCallbackService,
         SupportPaymentsService,
       ],
       exports: [
@@ -166,6 +199,8 @@ export class PaymentProcessingModule {
         PAYMENT_PROCESSING_REPOSITORY,
         SupportPaymentsService,
         REFUND_REQUEST_REPOSITORY,
+        PAYMENT_CALLBACK_REPOSITORY,
+        TopUpNetCallbackService,
       ],
     };
   }

@@ -28,6 +28,11 @@ import type { PaymentStateHistoryEntry } from '../domain/payment-state-history-e
 import type { WalletLookupPort } from './pay-bill.service';
 import { PaymentNotFoundError } from './payment-state.service';
 import {
+  PAYMENT_CALLBACK_REPOSITORY,
+  type BillerCallbackRecord,
+  type PaymentCallbackRepository,
+} from './ports/payment-callback.repository.port';
+import {
   PAYMENT_PROCESSING_REPOSITORY,
   type PaymentProcessingRepository,
   type PaymentRecord,
@@ -66,7 +71,7 @@ export interface SupportPaymentHistoryResult {
   readonly ledgerEntries: readonly SupportPaymentLedgerItem[];
   readonly auditRecords: readonly AuditLogRecord[];
   readonly notifications: readonly NotificationRecord[];
-  readonly callbacks: readonly unknown[];
+  readonly callbacks: readonly BillerCallbackRecord[];
   readonly retryAttempts: readonly unknown[];
 }
 
@@ -85,6 +90,9 @@ export class SupportPaymentsService {
     private readonly auditService: AuditService,
     @Optional()
     private readonly notificationsService?: NotificationsService,
+    @Optional()
+    @Inject(PAYMENT_CALLBACK_REPOSITORY)
+    private readonly callbackRepository?: PaymentCallbackRepository,
   ) {}
 
   async searchByReference(
@@ -95,15 +103,19 @@ export class SupportPaymentsService {
       throw new PaymentNotFoundError(reference);
     }
 
-    const [walletHistory, auditRecords, notifications] = await Promise.all([
-      this.walletService
-        .getHistory(found.payment.customerAccountId)
-        .catch(() => []),
-      this.auditService.findByRelatedReference(found.payment.id),
-      this.notificationsService
-        ? this.notificationsService.listByPayment(found.payment.id)
-        : Promise.resolve([]),
-    ]);
+    const [walletHistory, auditRecords, notifications, callbacks] =
+      await Promise.all([
+        this.walletService
+          .getHistory(found.payment.customerAccountId)
+          .catch(() => []),
+        this.auditService.findByRelatedReference(found.payment.id),
+        this.notificationsService
+          ? this.notificationsService.listByPayment(found.payment.id)
+          : Promise.resolve([]),
+        this.callbackRepository
+          ? this.callbackRepository.listByPaymentId(found.payment.id)
+          : Promise.resolve([]),
+      ]);
 
     const ledgerEntries: SupportPaymentLedgerItem[] = walletHistory
       .filter((entry) => entry.paymentId === found.payment.id)
@@ -123,7 +135,7 @@ export class SupportPaymentsService {
       ledgerEntries,
       auditRecords,
       notifications,
-      callbacks: [],
+      callbacks,
       retryAttempts: [],
     };
   }
