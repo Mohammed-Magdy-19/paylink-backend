@@ -1,4 +1,4 @@
-﻿export {
+export {
   PaymentProcessingModule,
   type PaymentProcessingModuleOptions,
 } from './api/payment-processing.module';
@@ -22,6 +22,18 @@ export {
   type PayBillResult,
   type WalletLookupPort,
 } from './application/pay-bill.service';
+export {
+  RetrySchedulerService,
+  RETRY_SCHEDULER_LOCK_KEY,
+  type RetryAttemptExecutionResult,
+  type RetrySchedulerRunResult,
+} from './application/retry-scheduler.service';
+export {
+  RETRY_ATTEMPT_REPOSITORY,
+  type AdvisoryLockResult,
+  type RetryAttemptRecord,
+  type RetryAttemptRepository,
+} from './application/ports/retry-attempt.repository.port';
 export {
   TopUpNetCallbackService,
   TOPUPNET_CALLBACK_CONSUMER_GROUP,
@@ -97,3 +109,5 @@ export { PrismaPaymentCallbackRepository } from './infrastructure/prisma-payment
 export { PrismaPaymentProcessingRepository } from './infrastructure/prisma-payment-processing.repository';
 export { InMemoryRefundRequestRepository } from './infrastructure/in-memory-refund-request.repository';
 export { PrismaRefundRequestRepository } from './infrastructure/prisma-refund-request.repository';
+export { InMemoryRetryAttemptRepository } from './infrastructure/in-memory-retry-attempt.repository';
+export { PrismaRetryAttemptRepository } from './infrastructure/prisma-retry-attempt.repository';

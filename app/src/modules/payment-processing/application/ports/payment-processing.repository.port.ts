@@ -91,4 +91,7 @@ export interface PaymentProcessingRepository {
     atUtc: Date,
     tx?: TransactionContext,
   ): Promise<number>;
+  findAwaitingReconciliation(
+    tx?: TransactionContext,
+  ): Promise<readonly PaymentRecord[]>;
 }

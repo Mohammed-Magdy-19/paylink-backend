@@ -33,7 +33,7 @@ import {
 } from '../../biller-integration';
 import { FeeCalculatorService } from '../../fees-commissions';
 import { FraudChecksService } from '../../fraud-checks';
-import { DomainError, ErrorCode, Money } from '../../../shared';
+import { ConfigService, DomainError, ErrorCode, Money } from '../../../shared';
 import type { TransactionContext } from '../../../shared/db';
 import {
   computePayloadHash,
@@ -52,6 +52,10 @@ import {
   PaymentRecord,
   PaymentWithHistory,
 } from './ports/payment-processing.repository.port';
+import {
+  RETRY_ATTEMPT_REPOSITORY,
+  type RetryAttemptRepository,
+} from './ports/retry-attempt.repository.port';
 
 export interface WalletLookupPort {
   findWalletByAccount(
@@ -113,8 +117,14 @@ export class PayBillService {
     @Optional()
     @Inject(OUTBOX_REPOSITORY)
     private readonly outbox?: OutboxRepositoryPort,
+    @Optional()
     @Inject(ACCOUNTS_REPOSITORY)
     private readonly accountsRepository?: AccountsRepository,
+    @Optional()
+    @Inject(RETRY_ATTEMPT_REPOSITORY)
+    private readonly retryAttemptRepository?: RetryAttemptRepository,
+    @Optional()
+    private readonly configService?: ConfigService,
   ) {}
 
   async payBill(
@@ -420,6 +430,32 @@ export class PayBillService {
           now,
           tx,
         );
+        if (this.retryAttemptRepository) {
+          if (!this.configService) {
+            throw new Error(
+              'ConfigService is required to schedule retry attempts',
+            );
+          }
+          const retryKeys = [
+            'biller.retry.first',
+            'biller.retry.second',
+            'biller.retry.third',
+          ] as const;
+          const delaysSeconds = await Promise.all(
+            retryKeys.map((key) => this.configService!.getDurationSeconds(key)),
+          );
+          await this.retryAttemptRepository.scheduleAttempts(
+            delaysSeconds.map((delaySeconds, index) => ({
+              id: globalThis.crypto.randomUUID(),
+              paymentId: tx1Outcome.paymentId,
+              attemptNumber: index + 1,
+              scheduledAt: new Date(now.getTime() + delaySeconds * 1000),
+              executedAt: null,
+              outcome: null,
+            })),
+            tx,
+          );
+        }
       }
       // ACCEPTED: stays in SentToBiller with funds held.
 
