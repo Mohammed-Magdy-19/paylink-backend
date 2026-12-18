@@ -44,12 +44,12 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | B5 |  | Support search + refund request (Could) | Adham | B4b, A6 | 1.0 | 5 | TODO | |
 | C7 |  | ElectroCo v2 (v1 kept, config switch) | Motaz | C3, C4, C5, C6, B4b | 1.5 | 5 | MERGED | feat/C7-electroco-v2 (PR #88) |
 | D4 |  | OpenAPI check (swagger plugin) | Mohammed | B4b | 0.5 | 5 | MERGED | feat/D4-openapi-logging (PR #93) |
-| D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | MERGED | feat/D7-load-test (PR #90) |
+| D7 |  | Load test | Motaz | B4b, D2, C2b | 1.5 | 5 | MERGED | feat/D7-load-test (PR #90); CI follow-up `fix/d7-load-test-ci-jitter` (PR #96) |
 | AR5 |  | Deployment diagram as built | Mohammed | D5a, D6 | 0.5 | 5 | TODO | |
 | D5b | ★ | Broker: Reconciliation (claim check) | Mohammed | A7, D5a | 1.0 | 6 | TODO |  |
-| AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | TODO |  |
+| AR6 |  | Quality analysis + resilience evidence | Adham | D7, C7 | 0.75 | 6 | MERGED | AR6-Task-Quality-Analysis (PR #95) |
 | D8 | ★ | Final assembly | All (Motaz leads) | D4, D5b, AR5, AR6, AR7 | 2.0 | 7 | TODO | |
 
 Total tasks: 39. Total estimated effort: 46.75 person-days (about 3.5 over team capacity; see plan section 4.5).
 
-For Mahmoud, A3 (PR #67), A4 (PR #62), A5 (PR #69), A6 (PR #70), and AR7 (PR #80) are merged, and A7 is in REVIEW on `feat/A7-reconciliation-pipeline` (unblocking D5b once merged). B4a (PR #77), AR4 (PR #78), B4b (PR #79), D5a (PR #81), D6 rollback-tag fix (PR #82), B5 (PR #83), C3 (PR #84), C5 (PR #85), C6 (PR #86), C4 (PR #87), C7 (PR #88), runtime wiring (PR #89), D7 (PR #90), C4 lock-test fix (PR #92), and D4 (PR #93) are merged.
+For Mahmoud, A3 (PR #67), A4 (PR #62), A5 (PR #69), A6 (PR #70), and AR7 (PR #80) are merged, and A7 is in REVIEW on `feat/A7-reconciliation-pipeline` (unblocking D5b once merged). B4a (PR #77), AR4 (PR #78), B4b (PR #79), D5a (PR #81), D6 rollback-tag fix (PR #82), B5 (PR #83), C3 (PR #84), C5 (PR #85), C6 (PR #86), C4 (PR #87), C7 (PR #88), runtime wiring (PR #89), D7 (PR #90), C4 lock-test fix (PR #92), D4 (PR #93), AR6 (PR #95), and D7 CI follow-up (PR #96) are merged.
