@@ -37,6 +37,16 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
     expect(claim).not.toHaveProperty('rawPayload');
   });
 
+  it('rejects a traversal claim before touching the configured storage directory', async () => {
+    await expect(
+      storage.persist({
+        settlementFileId: '../../outside',
+        fileName: 'outside.csv',
+        rawPayload: 'must not be written',
+      }),
+    ).rejects.toThrow('Settlement file ID must be a UUID v4');
+  });
+
   it('test_pipeline_runs_parse_validate_match_classify_report_in_order_and_passes_the_claim_reference', async () => {
     const stageOrder: string[] = [];
     const claim = {
@@ -115,6 +125,11 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
 
   it('test_pipeline_applies_only_classified_payment_resolutions', async () => {
     const resolve = jest.fn(async () => undefined);
+    const claim = {
+      fileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+      checksum: 'a'.repeat(64),
+      path: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da.csv',
+    };
     const pipeline = new ReconciliationPipelineService({
       settlementFiles: {
         findById: jest.fn(async () => ({
@@ -142,7 +157,9 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
           items: [
             {
               externalReference: 'PAY-FAILED',
+              paymentId: null,
               classification: 'SETTLEMENT_DIFFERENCE',
+              reviewRequired: true,
               paymentMutation: null,
             },
           ],
@@ -165,6 +182,7 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
       reporter: {
         report: jest.fn(async () => ({
           settlementFileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+          claim,
           items: [],
           quarantined: [],
         })),
@@ -184,8 +202,14 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
 
   it('test_pipeline_does_not_mutate_failed_payments_or_quarantined_lines', async () => {
     const resolve = jest.fn(async () => undefined);
+    const claim = {
+      fileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+      checksum: 'a'.repeat(64),
+      path: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da.csv',
+    };
     const report = jest.fn(async () => ({
       settlementFileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+      claim,
       items: [],
       quarantined: [],
     }));
@@ -216,7 +240,9 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
           items: [
             {
               externalReference: 'PAY-FAILED',
+              paymentId: null,
               classification: 'SETTLEMENT_DIFFERENCE',
+              reviewRequired: true,
               paymentMutation: null,
             },
           ],
@@ -244,6 +270,11 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
 
   it('test_pipeline_resolves_confirmed_unknown_payments_but_does_not_resolve_failed_payment_differences', async () => {
     const resolve = jest.fn(async () => undefined);
+    const claim = {
+      fileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+      checksum: 'a'.repeat(64),
+      path: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da.csv',
+    };
     const pipeline = new ReconciliationPipelineService({
       settlementFiles: {
         findById: jest.fn(async () => ({
@@ -271,7 +302,9 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
           items: [
             {
               externalReference: 'PAY-FAILED',
+              paymentId: null,
               classification: 'SETTLEMENT_DIFFERENCE',
+              reviewRequired: true,
               paymentMutation: null,
             },
           ],
@@ -288,6 +321,7 @@ describe('A7 reconciliation pipeline and Claim Check', () => {
       reporter: {
         report: jest.fn(async () => ({
           settlementFileId: 'b3cf74ac-ef0e-4e51-95bd-35414cf045da',
+          claim,
           items: [],
           quarantined: [],
         })),

@@ -138,7 +138,7 @@ describe('A7 reconciliation pipeline stages', () => {
       },
     ]);
 
-    expect(matched).toMatchObject([
+    expect(matched.matched).toMatchObject([
       { payment: { id: 'payment-1' }, line: { paymentReference: 'PAY-EL-1' } },
       { payment: null, line: { paymentReference: 'PAY-NOT-IN-PAYLINK' } },
     ]);
@@ -182,12 +182,14 @@ describe('A7 reconciliation pipeline stages', () => {
           id: 'payment-unknown',
           reference: 'PAY-UNKNOWN',
           status: 'Unknown',
+          billAmount: '120.00',
           retryAttemptsExhausted: true,
         },
         {
           id: 'payment-not-ready',
           reference: 'PAY-NOT-READY',
           status: 'Unknown',
+          billAmount: '120.00',
           retryAttemptsExhausted: false,
         },
       ],
@@ -207,6 +209,29 @@ describe('A7 reconciliation pipeline stages', () => {
         paymentMutation: null,
       }),
     );
+  });
+
+  it('classify: a SentToBiller payment missing from its biller file is reported for support without mutation', () => {
+    const result = new SettlementClassifier().classify({
+      matched: [],
+      missingAwaitingReconciliation: [
+        {
+          id: 'payment-sent',
+          reference: 'PAY-SENT',
+          status: 'SentToBiller',
+          billAmount: '200.00',
+          retryAttemptsExhausted: false,
+        },
+      ],
+    });
+
+    expect(result.items[0]).toMatchObject({
+      externalReference: 'PAY-SENT',
+      classification: 'SETTLEMENT_DIFFERENCE',
+      reviewRequired: true,
+      paymentMutation: null,
+    });
+    expect(result.paymentResolutions).toEqual([]);
   });
 
   it('classify: confirmed Unknown payments request completion, while malformed lines never reach classification', () => {
@@ -257,7 +282,9 @@ describe('A7 reconciliation pipeline stages', () => {
       items: [
         {
           externalReference: 'PAY-FAILED',
+          paymentId: 'payment-failed',
           classification: 'SETTLEMENT_DIFFERENCE',
+          reviewRequired: true,
           paymentMutation: null,
         },
       ],
