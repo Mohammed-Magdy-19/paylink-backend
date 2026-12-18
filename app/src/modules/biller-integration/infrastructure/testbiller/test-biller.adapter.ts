@@ -25,10 +25,21 @@ import {
   readErrorCode,
   readPayment,
   refusalReasonOf,
+  TestBillerPaymentDto,
 } from './test-biller.dto';
 
 const BILLER_CODE: BillerCode = 'TESTBILLER';
 const NOT_FOUND = 404;
+
+// A confirmed TestBiller payment always carries its transaction id; both
+// pay and queryStatus read that rule from here.
+function confirmedOutcomeOf(
+  payment: TestBillerPaymentDto | null,
+): { status: 'CONFIRMED'; billerTransactionId: string } | null {
+  return payment?.status === 'CONFIRMED' && payment.billerTransactionId !== null
+    ? { status: 'CONFIRMED', billerTransactionId: payment.billerTransactionId }
+    : null;
+}
 
 // Test biller used to prove US-29 / Hard Case 8: a new biller is one adapter
 // under Biller Integration plus its configuration. It speaks a small
@@ -108,14 +119,9 @@ export class TestBillerAdapter implements BillerAdapter {
       result.kind === 'reply' && isSuccess(result.reply.status)
         ? readPayment(result.reply.data)
         : null;
-    if (
-      payment?.status === 'CONFIRMED' &&
-      payment.billerTransactionId !== null
-    ) {
-      return {
-        status: 'CONFIRMED',
-        billerTransactionId: payment.billerTransactionId,
-      };
+    const confirmed = confirmedOutcomeOf(payment);
+    if (confirmed !== null) {
+      return confirmed;
     }
     if (payment?.status === 'REFUSED') {
       return { status: 'REFUSED', reason: refusalReasonOf(payment.errorCode) };
@@ -149,17 +155,7 @@ export class TestBillerAdapter implements BillerAdapter {
     }
     const { status, data } = result.reply;
     if (isSuccess(status)) {
-      const payment = readPayment(data);
-      if (
-        payment?.status === 'CONFIRMED' &&
-        payment.billerTransactionId !== null
-      ) {
-        return {
-          status: 'CONFIRMED',
-          billerTransactionId: payment.billerTransactionId,
-        };
-      }
-      return { status: 'UNKNOWN' };
+      return confirmedOutcomeOf(readPayment(data)) ?? { status: 'UNKNOWN' };
     }
     if (isClientError(status)) {
       return { status: 'REFUSED', reason: refusalReasonOf(readErrorCode(data)) };
