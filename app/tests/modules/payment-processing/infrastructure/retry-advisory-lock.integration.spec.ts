@@ -40,17 +40,35 @@ describe('PrismaRetryAttemptRepository advisory lock (C4 / PostgreSQL)', () => {
   });
 
   it('test_two_instances_retry_scheduler_runs_once: only one caller holds the PostgreSQL advisory lock', async () => {
-    const results = await Promise.all([
-      repository.runWithAdvisoryLock('c4-retry-advisory-test', async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return 'first';
-      }),
-      repository.runWithAdvisoryLock('c4-retry-advisory-test', async () => {
-        return 'second';
-      }),
-    ]);
+    let signalAcquired!: () => void;
+    const firstAcquired = new Promise<void>((resolve) => {
+      signalAcquired = resolve;
+    });
+    let releaseFirst!: () => void;
+    const holdFirst = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
 
+    const firstPromise = repository.runWithAdvisoryLock(
+      'c4-retry-advisory-test',
+      async () => {
+        signalAcquired();
+        await holdFirst;
+        return 'first';
+      },
+    );
+
+    await firstAcquired;
+    const secondResult = await repository.runWithAdvisoryLock(
+      'c4-retry-advisory-test',
+      async () => 'second',
+    );
+    releaseFirst();
+    const firstResult = await firstPromise;
+
+    const results = [firstResult, secondResult];
     expect(results.filter((result) => result.ran)).toHaveLength(1);
-    expect(results.find((result) => result.ran)?.value).toBeDefined();
+    expect(firstResult).toEqual({ ran: true, value: 'first' });
+    expect(secondResult).toEqual({ ran: false });
   });
 });
