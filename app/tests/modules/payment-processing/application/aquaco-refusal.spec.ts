@@ -52,7 +52,11 @@ const CUSTOMER_PHONE = '+201001234567';
 
 type TestWalletRepo = ConstructorParameters<typeof WalletService>[0];
 
-async function createHarness(aquaBaseUrl: string, initialBalance = '500.00') {
+async function createHarness(
+  aquaBaseUrl: string,
+  options: { initialBalance?: string; accountsLookupFails?: boolean } = {},
+) {
+  const initialBalance = options.initialBalance ?? '500.00';
   const ledgerEntries: Array<Parameters<TestWalletRepo['append']>[0][number] & {
     id: string;
     createdAt: string;
@@ -187,10 +191,14 @@ async function createHarness(aquaBaseUrl: string, initialBalance = '500.00') {
   const accountsRepo = {
     transaction: async <T>(work: (tx: TransactionContext) => Promise<T>): Promise<T> =>
       work({} as TransactionContext),
-    findById: async (accountId: string) =>
-      accountId === CUSTOMER_ID
+    findById: async (accountId: string) => {
+      if (options.accountsLookupFails) {
+        throw new Error('accounts database unavailable');
+      }
+      return accountId === CUSTOMER_ID
         ? { account: { id: CUSTOMER_ID, phoneNumber: CUSTOMER_PHONE }, walletId: CUSTOMER_WALLET_ID }
-        : null,
+        : null;
+    },
   } as unknown as AccountsRepository;
 
   // Real notifications module on the same event bus; only the SMS gateway is a spy.
@@ -241,10 +249,10 @@ describe('C3 AquaCo refusal compensates the hold (Hard Case 3)', () => {
   });
   afterAll(() => aquaMock.stop());
 
-  async function payAndRefuse(errorCode: string) {
+  async function payAndRefuse(errorCode: string, accountsLookupFails = false) {
     aquaMock.switches.reset();
     aquaMock.switches.update({ mode: 'ERROR', errorCode });
-    const h = await createHarness(aquaMock.baseUrl);
+    const h = await createHarness(aquaMock.baseUrl, { accountsLookupFails });
     const result = await h.service.payBill(
       { accountId: CUSTOMER_ID, role: 'customer' },
       {
@@ -296,6 +304,17 @@ describe('C3 AquaCo refusal compensates the hold (Hard Case 3)', () => {
     expect(sms.body).toContain('122.00');
     expect(sms.body).toContain('the bill was already paid');
     expect(sms.body).not.toMatch(/ALREADY_PAID|AQ-/);
+    await h.close();
+  });
+
+  // Domain rule 6: a notification problem never changes a payment's state.
+  it('test_notification_failure_never_changes_payment_state_when_phone_lookup_fails', async () => {
+    const { h, result } = await payAndRefuse('AQ-ALREADY-PAID', true);
+
+    expect(result.httpStatus).toBe(201);
+    expect(result.payment.status).toBe(PaymentStatus.Refunded);
+    expect((await h.walletService.getBalance(CUSTOMER_ID)).available.toString()).toBe('500.00');
+    expect(h.sender.send).not.toHaveBeenCalled();
     await h.close();
   });
 
