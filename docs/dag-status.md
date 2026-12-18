@@ -34,7 +34,7 @@ Live status of every task in `docs/phase-2-plan.md` section 4. The agent keeps t
 | D6 |  | Deploy on main + health gate + rollback | Mohammed | D1, D2 | 1.5 | 3 | MERGED | feat/D6-deploy-rollback (PR #76), fix/D6-rollback-tag (PR #82) |
 | AR4 |  | ADR-004 broker + event diagram | Mohammed | AR2 | 0.75 | 3 | MERGED | docs/AR4-message-broker (PR #78) |
 | B4b |  | Fraud + lock in payment | Adham | B4a, B3, A5 | 1.0 | 4 | MERGED | ci/B4b-plug-fraud-chain (PR #79) |
-| C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | TODO | |
+| C3 |  | AquaCo refusal + refund | Motaz | B4a, C2b, D3 | 0.5 | 4 | DOING | feat/C3-aquaco-refusal |
 | C4 | ★ | Timeout Unknown + retry jobs, supervisor, advisory lock | Motaz | B4a, C2b | 1.75 | 4 | TODO |  |
 | C5 |  | TopUpNet callbacks (idempotent consumer) | Motaz | B4a, C2b | 1.0 | 4 | TODO |  |
 | C6 |  | New biller proof (HC 8) | Motaz | C2b | 0.5 | 4 | TODO | |

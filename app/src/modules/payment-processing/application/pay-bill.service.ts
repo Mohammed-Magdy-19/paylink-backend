@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -10,6 +11,8 @@ import {
   type OutboxRepositoryPort,
 } from '../../../shared/events';
 import {
+  ACCOUNTS_REPOSITORY,
+  type AccountsRepository,
   WALLET_REPOSITORY,
   WalletService,
   WalletTransaction,
@@ -41,6 +44,7 @@ import { PaymentStateHistoryEntry } from '../domain/payment-state-history-entry'
 import { PaymentStateMachine } from '../domain/payment-state-machine';
 import { FINAL_PAYMENT_STATUSES, PaymentStatus } from '../domain/payment-status';
 import { PaymentTransitionEvent } from '../domain/payment-transition-event';
+import { refusalReasonText } from '../domain/refusal-reason-text';
 import { PaymentNotFoundError } from './payment-state.service';
 import {
   PAYMENT_PROCESSING_REPOSITORY,
@@ -88,6 +92,8 @@ export interface PayBillResult {
 
 @Injectable()
 export class PayBillService {
+  private readonly logger = new Logger(PayBillService.name);
+
   constructor(
     @Inject(PAYMENT_PROCESSING_REPOSITORY)
     private readonly repository: PaymentProcessingRepository,
@@ -107,6 +113,8 @@ export class PayBillService {
     @Optional()
     @Inject(OUTBOX_REPOSITORY)
     private readonly outbox?: OutboxRepositoryPort,
+    @Inject(ACCOUNTS_REPOSITORY)
+    private readonly accountsRepository?: AccountsRepository,
   ) {}
 
   async payBill(
@@ -418,7 +426,7 @@ export class PayBillService {
       return (await this.repository.findById(tx1Outcome.paymentId, tx))!;
     });
 
-    this.emitPostCommitEvent(afterStep3);
+    await this.emitPostCommitEvent(afterStep3);
     return toPayBillResult(afterStep3);
   }
 
@@ -485,7 +493,11 @@ export class PayBillService {
     return service;
   }
 
-  private emitPostCommitEvent(result: PaymentWithHistory): void {
+  private async emitPostCommitEvent(result: PaymentWithHistory): Promise<void> {
+    if (!this.eventEmitter) {
+      return;
+    }
+
     const { payment } = result;
     const version = result.history.length || 1;
     const eventsToPublish: Array<{
@@ -503,27 +515,29 @@ export class PayBillService {
         },
       });
     } else if (payment.status === PaymentStatus.Refunded) {
-      const reason =
+const refusalReason =
         result.history[result.history.length - 1]?.reason ??
         ErrorCode.BILLER_REFUSED;
+      // The raw biller reason stays in the payment history; the customer gets
+      // plain words and the phone to send them to.
+      const refusalPayload = {
+        paymentId: payment.id,
+        paymentReference: payment.reference,
+        amountEgp: payment.totalAmount,
+        reason: refusalReasonText(
+          result.history[result.history.length - 1]?.reason ?? null,
+        ),
+        recipientPhone: await this.findCustomerPhone(payment.customerAccountId),
+      };
+
       eventsToPublish.push(
         {
           eventType: 'payment.failed',
-          payload: {
-            paymentId: payment.id,
-            paymentReference: payment.reference,
-            amountEgp: payment.totalAmount,
-            reason,
-          },
+          payload: refusalPayload,
         },
         {
           eventType: 'payment.refunded',
-          payload: {
-            paymentId: payment.id,
-            paymentReference: payment.reference,
-            amountEgp: payment.totalAmount,
-            reason,
-          },
+          payload: refusalPayload,
         },
       );
     }
@@ -543,7 +557,26 @@ export class PayBillService {
       this.eventEmitter?.emit(evt.eventType, evt.payload);
     }
   }
-}
+
+  // The payment already committed, so a failed lookup must never change its
+  // outcome: the customer just gets no SMS and support sees the warning.
+  private async findCustomerPhone(accountId: string): Promise<string | undefined> {
+    const accounts = this.accountsRepository;
+    if (!accounts) {
+      return undefined;
+    }
+    try {
+      const stored = await accounts.transaction((tx) =>
+        accounts.findById(accountId, tx),
+      );
+      return stored?.account.phoneNumber;
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`No phone number for account ${accountId}: ${detail}`);
+      return undefined;
+    }
+  }
+    }
 
 function toPayBillResult(data: PaymentWithHistory): PayBillResult {
   const httpStatus = FINAL_PAYMENT_STATUSES.has(data.payment.status)

@@ -24,6 +24,7 @@ import {
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
+  private readonly failureNoticesInFlight = new Set<string>();
 
   constructor(
     @Inject(NOTIFICATION_REPOSITORY)
@@ -55,30 +56,46 @@ export class NotificationsService {
     );
   }
 
+  // A refused payment emits payment.failed and payment.refunded together, and
+  // both land here. The customer gets one failure notice per payment: the first
+  // event claims the payment at once (before any await), and a later duplicate
+  // finds the stored failure notification instead.
   async notifyPaymentFailed(
     event: PaymentFailedNotificationEvent | PaymentRefundedNotificationEvent,
-  ): Promise<{ undeliveredCount: number }> {
-    return this.dispatchChannels(
-      event.paymentId,
-      event.paymentReference,
-      {
-        reference: event.paymentReference,
-        amount: event.amountEgp,
-        reason: event.reason,
-      },
-      [
+  ): Promise<void> {
+    if (this.failureNoticesInFlight.has(event.paymentId)) {
+      return;
+    }
+    this.failureNoticesInFlight.add(event.paymentId);
+    try {
+      const earlier = await this.repository.findByPaymentId(event.paymentId);
+      if (earlier.some((record) => record.templateCode.startsWith('PAYMENT_FAILED_'))) {
+        return;
+      }
+      await this.dispatchChannels(
+        event.paymentId,
+        event.paymentReference,
         {
-          channel: 'SMS',
-          templateCode: 'PAYMENT_FAILED_SMS',
-          recipient: event.recipientPhone,
+          reference: event.paymentReference,
+          amount: event.amountEgp,
+          reason: event.reason,
         },
-        {
-          channel: 'PUSH',
-          templateCode: 'PAYMENT_FAILED_PUSH',
-          recipient: event.recipientDeviceToken,
-        },
-      ],
-    );
+        [
+          {
+            channel: 'SMS',
+            templateCode: 'PAYMENT_FAILED_SMS',
+            recipient: event.recipientPhone,
+          },
+          {
+            channel: 'PUSH',
+            templateCode: 'PAYMENT_FAILED_PUSH',
+            recipient: event.recipientDeviceToken,
+          },
+        ],
+      );
+    } finally {
+      this.failureNoticesInFlight.delete(event.paymentId);
+    }
   }
 
   async listByPayment(paymentId: string): Promise<NotificationRecord[]> {
