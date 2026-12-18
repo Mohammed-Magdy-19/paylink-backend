@@ -1,5 +1,5 @@
 -- move into the A2 migration or seed step once A2 is merged
-INSERT INTO config_entry (key, value, value_type, updated_at, updated_by)
+INSERT INTO config_entries (key, value, value_type, updated_at, updated_by)
 VALUES
   ('payment.single.min', '5.00', 'money', CURRENT_TIMESTAMP, 'seed'),
   ('payment.single.max', '10000.00', 'money', CURRENT_TIMESTAMP, 'seed'),
